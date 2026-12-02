@@ -32,9 +32,10 @@ RUNNER = ["npm", "exec", "--yes", f"--package=meshy-cli@{MIN_CLI}", "--"]
 # Written paths are placeholders resolved from the user's request, never a hardcoded directory.
 WORKSPACE_FLAGS = ("--workspace", "WORKSPACE")
 # 0.8 flags and commands the 1.x CLI does not have: it refuses an unknown flag (exit 2), so a
-# documented command must not carry one. Value: what replaces it.
+# documented command must not carry one. Value: what replaces it. --no-update-check is kept out
+# because the skills never need it: 1.x prints its update notice only on an interactive terminal.
 REMOVED_FLAGS = {
-    "--no-update-check": "nothing (1.x has no such flag)",
+    "--no-update-check": "nothing (no update notice reaches a non-interactive agent)",
     "--async": "nothing (create returns once the task is accepted)",
     "--device": "plain auth login (device sign-in is the default)",
     "--no-wait": "the user's own terminal (no two-step sign-in in 1.x)",

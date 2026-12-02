@@ -18,7 +18,7 @@ timeout · deleting a task · local files.
 - **A global 2.0 or newer** answers `--version`. Do not uninstall or downgrade it; use the
   temporary package for this work and mention the mismatch once.
 - **`unknown flag`** (exit 2, `error.code: "usage"`) on a recipe flag such as `--async`,
-  `--no-update-check` or `--resource` means a 0.8-style command line: rewrite it the 1.x way
+  `--model-type` or `--resource` means a 0.8-style command line: rewrite it the 1.x way
   (Setup, Pipelines) rather than retrying it.
 - **`there is no build for …`** from the npm package: this platform has no 1.x binary. Report the
   platform; do not fall back to an older CLI.

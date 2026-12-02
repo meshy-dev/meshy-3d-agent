@@ -209,7 +209,6 @@ test('a store the CLI cannot write fails with exit 11 before a code is shown or 
 test('flags and commands the 1.x CLI removed are usage errors, not silent no-ops', { skip }, async t => {
   const f = await fixture(t);
   for (const args of [
-    ['balance', 'get', '--no-update-check'],
     ['text-to-3d', 'create', '--mode', 'preview', '--prompt', 'x', '--async'],
     ['auth', 'login', '--device'],
     ['auth', 'login', '--no-wait'],

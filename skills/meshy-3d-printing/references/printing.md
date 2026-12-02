@@ -190,7 +190,7 @@ supported colors 1–16 and depth 3–6.
 The input must carry textures. An unrepaired image-to-3d task made with
 `--texture-model meshy-7` already does: pass it straight to multicolor. `meshy-7.1` geometry
 with the `meshy-7` texture is the pair for printing in color
-(<https://docs.meshy.ai/en/api/models>). If an unrepaired text-to-3d preview is still the
+(<https://docs.meshy.ai/en/api/v2/models>). If an unrepaired text-to-3d preview is still the
 current geometry, texture it using its own preview ID:
 
 ```bash

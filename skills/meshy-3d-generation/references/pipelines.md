@@ -77,7 +77,7 @@ mesh and a texture model paints it. Choose models by project (geometry `ai_model
 | A model to 3D print | `meshy-7.1` | none, or `meshy-7` to print in color |
 | Many drafts at a low cost | `meshy-6-lite` | `meshy-6-lite` |
 
-More: <https://docs.meshy.ai/en/api/models>
+More: <https://docs.meshy.ai/en/api/v2/models>
 
 How the CLI sets each one:
 

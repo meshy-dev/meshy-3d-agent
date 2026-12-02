@@ -2,12 +2,12 @@
 name: meshy-3d-generation
 description: "Generates and edits digital 3D assets with the Meshy CLI: text-to-3D and image-to-3D models, texturing, remeshing and LODs, UV unwrapping, format conversion (GLB, FBX, OBJ, USDZ, STL, 3MF, Blender), rigging, animation, motion clips from text and reference images. Use when the user asks to make, texture, rig, animate or convert a 3D model or game asset. For physical 3D printing use meshy-3d-printing."
 license: MIT
-compatibility: "Needs Node.js 22.12+ and the Meshy CLI 0.8.x, 0.8.6 or later (npm install -g meshy-cli@0.8); network access to the Meshy API."
+compatibility: "Needs the Meshy CLI 1.x, 1.0.0 or later (npm install -g meshy-cli@1); network access to the Meshy API."
 ---
 
 # Meshy 3D Generation
 
-Use Meshy CLI **0.8** (0.8.6 or later) to turn the user's request into a delivered asset. Completion means
+Use Meshy CLI **1.x** (1.0.0 or later) to turn the user's request into a delivered asset. Completion means
 saving the requested files in the requested location and inspecting an available preview.
 Login or task submission alone is not completion. Choose the shortest suitable pipeline and
 reuse existing assets for follow-ups.
@@ -25,37 +25,39 @@ reuse existing assets for follow-ups.
 
 Read the relevant section when needed; recipes are examples to adapt to the requested result,
 not a requirement to execute every stage. An untextured model skips texture generation; an
-existing GLB needs no extra format conversion. Use command help when parameters are uncertain.
+existing GLB needs no extra format conversion. Use `meshy schema RESOURCE create` when
+parameters are uncertain.
 
 ## First use and authorization
 
 In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set) run every command as
 `"$DSH_MESHY_NODE" "$DSH_MESHY_CLI" …`, never a `meshy` on PATH, install nothing, and sign in with
 the `meshy_sign_in` tool. Everywhere else run `meshy --version` before the first command, without
-asking; when it is missing or older than 0.8.6, install it with `npm install -g meshy-cli@0.8`
+asking; when it is missing or a 0.x version, install it with `npm install -g meshy-cli@1`
 and say so in one line ([Setup](references/setup.md), section 1).
 
-Reuse a verified session. If login is needed, run `auth login --device` (with `--region cn` for a
-user in mainland China) as Setup, section 3 describes: show its URL and user code in
-**commentary/progress, not a final answer**, wait on that same command in this turn, verify
-`auth status`, then continue the original request. Browser approval stays with the user;
-credentials never belong in chat, and only the CLI touches its config directory.
+Reuse a working session: `auth status`, then the free `balance get`. If login is needed, run
+`auth login` (with `--region cn` for a user in mainland China) as Setup, section 3 describes:
+show its URL and user code in **commentary/progress, not a final answer**, wait on that same
+command in this turn, confirm with `balance get`, then continue the original request. Browser
+approval stays with the user; credentials never belong in chat, and only the CLI touches its
+config directory.
 
 ## Execution boundaries
 
-- Run API, upload, download and mesh operations through the CLI. Local inputs have a 50 MiB
-  limit, and a local model must be GLB or glTF (rigging, UV unwrap and multicolor: GLB); use the supported
-  URL input route for anything else.
-- Use `--format json --no-update-check` on every command: stdout is one `meshy.cli/v1` envelope,
-  auth included. Resolve `WORKSPACE` from the user's output
-  path and pass it to writes.
+- Run API, upload, download and mesh operations through the CLI. A local model must be GLB or
+  glTF up to 100 MB (rigging, UV unwrap and multicolor: GLB); use the supported URL input route
+  for anything else.
+- Use `--format json` on every command: stdout is one `meshy.cli/v2` envelope, auth included.
+  Resolve `WORKSPACE` from the user's output path and pass it to writes.
 - Know what the model is for before the first paid create: a game asset, a character to rig, a
   render, a 3D print. If the user hasn't said, ask once; the answer picks the route and the models
   ([Pipelines](references/pipelines.md)). A game asset or a face-count budget means smart topology,
-  not a standard model remeshed down.
-- Submit once with `create --async`, retain the owning resource and ID, then `wait` on that
-  task. Keep the agent turn active while awaiting a running command. Follow Troubleshooting
-  on timeout or unknown submission; these do not authorize another paid create.
+  not a standard model remeshed down. A textured create names its `--texture-model`.
+- Submit once with `create`, which returns as soon as the task is accepted; retain its task ID,
+  then `tasks wait` on that task. Keep the agent turn active while awaiting a running command.
+  Follow Troubleshooting on timeout or unknown submission; these do not authorize another paid
+  create.
 - Without a usable photo, recommend making a reference image first and building the model
   from it; text-to-3d is the quicker alternative ([Pipelines](references/pipelines.md), *Start
   from an image*).

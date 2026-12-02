@@ -1,150 +1,62 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
-import { dirname, extname, join, resolve } from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { argv, bytes, glb, harness, json, output, pendingUntil, pick, png, readDoc, shellLines, skip } from './harness.mjs';
 
-// Run with MESHY_CLI_BIN=/absolute/path/to/meshy-or-dist/index.js node --test tests/generation-recipes.test.mjs
-// No install or production requests. The command text comes from the shipped recipe.
-const cli = process.env.MESHY_CLI_BIN;
-const skip = cli ? false : 'Set MESHY_CLI_BIN to the Meshy CLI 0.8.x executable or JS entrypoint';
-const markdown = ['pipelines.md', 'animation.md']
-  .map(name => readFileSync(new URL(`../skills/meshy-3d-generation/references/${name}`, import.meta.url), 'utf8'))
-  .join('\n');
-const deliveryDoc = readFileSync(new URL('../skills/meshy-3d-generation/references/delivery.md', import.meta.url), 'utf8');
-const shellLines = doc => [...doc.matchAll(/```bash\n([\s\S]*?)```/g)]
-  .flatMap(match => match[1].split('\n')).filter(line => line.startsWith('meshy '));
+// The command text comes from the shipped recipes; the CLI under test sends it to a loopback API.
+const markdown = ['pipelines.md', 'animation.md'].map(name => readDoc(`meshy-3d-generation/references/${name}`)).join('\n');
 const commands = shellLines(markdown);
-const deliveryCommands = shellLines(deliveryDoc);
-const viewCommands = shellLines(readFileSync(new URL('../skills/meshy-3d-generation/references/visual-hosts.md', import.meta.url), 'utf8'));
-
-// Deliberately a restricted argv tokenizer, not shell eval. Fail when recipes acquire
-// operators/substitution or multiline shell programs instead of silently skipping them.
-function argv(line, replacements = {}) {
-  assert.ok(!/[`$;|&<>\\]/.test(line), `recipe needs an explicit tokenizer update: ${line}`);
-  const tokens = line.match(/"[^"\n]*"|'[^'\n]*'|[^\s"']+/g) ?? [];
-  assert.equal(tokens.join(' '), line, `unsupported shell syntax: ${line}`);
-  assert.equal(tokens.shift(), 'meshy');
-  return tokens.map(token => {
-    const unquoted = token.replace(/^(["'])(.*)\1$/, '$2');
-    return unquoted.replace(/[A-Z][A-Z_]+/g, key => replacements[key] ?? key);
-  });
-}
-function pick(lines, predicate, what) {
-  const found = lines.filter(predicate);
-  assert.equal(found.length, 1, `expected one matching documented ${what}`);
-  return found[0];
-}
+const deliveryCommands = shellLines(readDoc('meshy-3d-generation/references/delivery.md'));
+const viewCommands = shellLines(readDoc('meshy-3d-generation/references/visual-hosts.md'));
 const recipe = predicate => pick(commands, predicate, 'pipeline recipe');
 const delivered = predicate => pick(deliveryCommands, predicate, 'delivery recipe');
-function json(res, status, value) {
-  res.writeHead(status, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(value));
-}
-// A structurally valid minimal GLB: the CLI refuses anything that is not really glTF.
-function glb() {
-  const chunkJson = Buffer.from('{"asset":{"version":"2.0"}}'.padEnd(28, ' '), 'utf8');
-  const header = Buffer.alloc(12);
-  header.write('glTF', 0, 'ascii');
-  header.writeUInt32LE(2, 4);
-  header.writeUInt32LE(20 + chunkJson.length, 8);
-  const chunk = Buffer.alloc(8);
-  chunk.writeUInt32LE(chunkJson.length, 0);
-  chunk.write('JSON', 4, 'ascii');
-  return Buffer.concat([header, chunk, chunkJson]);
-}
-const task = (id, status = 'SUCCEEDED') => ({ id, status, type: 'text-to-3d-preview', progress: status === 'SUCCEEDED' ? 100 : 40, face_count: 1000 });
+const imageUri = `data:image/png;base64,${png.toString('base64')}`;
+// Fields the v1 API took that v2 refuses; a recipe must never send them again.
+const V1_ONLY = ['model_type', 'text_style_prompt', 'enable_original_uv', 'image_style_url', 'remove_background'];
+
+// A v2 task object, as GET /openapi/v2/tasks/{id} returns it.
+const task = (id, output = null, status = 'SUCCEEDED') => ({
+  id, type: 'text-to-3d-preview', status, progress: status === 'SUCCEEDED' ? 100 : 40, input: {}, output,
+});
 
 async function fixture(t, respond) {
-  const root = await mkdtemp(join(tmpdir(), 'meshy-generation-recipes-'));
-  const home = join(root, 'private-home');
-  const config = join(root, 'private-config');
-  const cwd = join(root, 'working directory');
-  await Promise.all([home, config, cwd].map(path => mkdir(path)));
+  const f = await harness(t, respond, { dirs: ['working directory'] });
   // The default job location; a user-named path is exercised by its own test below.
-  const workspace = join(cwd, 'meshy_output');
-  const requests = [];
-  const server = createServer(async (req, res) => {
-    try {
-      let text = '';
-      for await (const chunk of req) text += chunk;
-      const request = { method: req.method, path: req.url, payload: text ? JSON.parse(text) : null };
-      requests.push(request);
-      respond(request, res, requests.length);
-    } catch (error) {
-      json(res, 500, { message: String(error) });
-    }
-  });
-  await new Promise((done, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', done); });
-  t.after(async () => {
-    await new Promise(done => { server.close(done); server.closeAllConnections(); });
-    await rm(root, { recursive: true, force: true });
-  });
-  const origin = `http://127.0.0.1:${server.address().port}`;
-  // Allowlist launch essentials; no real credentials, proxies, NODE_OPTIONS or personal config.
-  const env = {};
-  for (const name of ['PATH', 'SystemRoot', 'SYSTEMROOT', 'WINDIR', 'PATHEXT']) {
-    if (process.env[name]) env[name] = process.env[name];
-  }
-  Object.assign(env, {
-    HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: join(home, '.config'),
-    MESHY_CONFIG_DIR: config, MESHY_CREDENTIALS_PATH: join(config, 'credentials.json'),
-    MESHY_API_KEY: 'synthetic-generation-test-key',
-    MESHY_BASE_URL_V1: `${origin}/openapi/v1`, MESHY_BASE_URL_V2: `${origin}/openapi/v2`,
-    MESHY_BASE_URL_CREATIVE_LAB: `${origin}/openapi/creative-lab`,
-    MESHY_CLI_NO_UPDATE_NOTIFIER: '1', MESHY_KEYRING: 'file', MESHY_CLI_NO_BROWSER: '1', MESHY_READ_TIMEOUT_MS: '2000',
-  });
-  const bin = resolve(cli);
-  const isJs = ['.js', '.mjs', '.cjs'].includes(extname(bin));
-  async function run(args) {
-    return new Promise((done, reject) => {
-      const child = spawn(isJs ? process.execPath : bin, [...(isJs ? [bin] : []), ...args], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
-      let stdout = '', stderr = '';
-      const timeout = setTimeout(() => { child.kill('SIGKILL'); reject(new Error(`CLI exceeded 15s: ${args.join(' ')}`)); }, 15000);
-      child.stdout.setEncoding('utf8').on('data', data => { stdout += data; });
-      child.stderr.setEncoding('utf8').on('data', data => { stderr += data; });
-      child.once('error', error => { clearTimeout(timeout); reject(error); });
-      child.once('close', code => { clearTimeout(timeout); done({ code, stdout, stderr }); });
-    });
-  }
-  const version = await run(['--version']);
-  assert.equal(version.code, 0, version.stderr);
-  assert.match(version.stdout.trim(), /^0\.8\.\d+$/, 'these recipes require Meshy CLI 0.8.x');
-  const image = join(cwd, 'reference photo.png');
-  const png = Buffer.from('89504e470d0a1a0a0000000000000000', 'hex');
+  const workspace = join(f.cwd, 'meshy_output');
+  const image = join(f.cwd, 'reference photo.png');
   await writeFile(image, png);
   const replacements = {
     PHOTO_PATH: image, IMAGE_PATH: image, FRONT_PATH: image, SIDE_PATH: image, BACK_PATH: image,
-    RESOURCE: 'text-to-3d', ACTION_ID: '1', ACTION_IDS: '10,25,92', TASK_ID: 'source', SOURCE_ID: 'source', TEXTURED_ID: 'source',
+    ACTION_ID: '1', ACTION_IDS: '10,25,92', TASK_ID: 'source', SOURCE_ID: 'source', TEXTURED_ID: 'source',
     WORKSPACE: workspace, JOB_DIR: join(workspace, 'job'), OUTPUT_FILE: join(workspace, 'model.glb'),
   };
   // The documented workspace/job-folder pair for a location the user named themselves.
   async function userLocation(directory, fileName) {
-    const ws = join(cwd, directory);
+    const ws = join(f.cwd, directory);
     await mkdir(ws, { recursive: true });
     return { WORKSPACE: ws, JOB_DIR: join(ws, 'meshy_output', 'job'), OUTPUT_FILE: join(ws, fileName) };
   }
-  return { root, cwd, workspace, origin, requests, replacements, run, userLocation, png, imageUri: `data:image/png;base64,${png.toString('base64')}` };
-}
-function output(result, expectedCode = 0) {
-  assert.equal(result.code, expectedCode, result.stdout + result.stderr);
-  return JSON.parse(result.stdout);
+  return { ...f, workspace, replacements, userLocation };
 }
 
-const routes = {
-  'text-to-3d': '/openapi/v2/text-to-3d', 'image-to-3d': '/openapi/v1/image-to-3d',
-  'multi-image-to-3d': '/openapi/v1/multi-image-to-3d', retexture: '/openapi/v1/retexture',
-  remesh: '/openapi/v1/remesh', convert: '/openapi/v1/convert', resize: '/openapi/v1/resize',
-  'uv-unwrap': '/openapi/v1/uv-unwrap', rigging: '/openapi/v1/rigging', animate: '/openapi/v1/animations',
-  'text-to-image': '/openapi/v1/text-to-image', 'image-to-image': '/openapi/v1/image-to-image',
-  'text-to-motion': '/openapi/v1/text-to-motion',
-};
+// The file server half of a fixture: model and preview bytes under /assets/.
+function asset(req, res) {
+  if (!req.path.startsWith('/assets/')) return false;
+  bytes(res, req, req.path.endsWith('.png') ? png : glb());
+  return true;
+}
 
-test('every documented generation create submits once with the intended payload and owning resource', { skip }, async t => {
-  const f = await fixture(t, (req, res, count) => json(res, req.method === 'POST' ? 200 : 500, { result: `accepted-${count}` }));
+const route = args => `/openapi/v2/${args[0] === 'print' ? `print/${args[1]}` : args[0]}`;
+
+test('every documented generation create submits once, with the intended payload, models and route', { skip }, async t => {
+  let accepted = 0;
+  const f = await fixture(t, (req, res) => {
+    if (req.method !== 'POST') return json(res, 500, { message: 'a create must not read anything' });
+    accepted++;
+    json(res, 202, { id: `accepted-${accepted}`, type: req.path.split('/').at(-1), status: 'PENDING', progress: 0, input: req.payload, output: null });
+  });
   const creates = commands.filter(line => /^meshy \S+ create /.test(line));
   assert.equal(creates.length, 22, 'review workflow coverage when adding/removing a recipe');
   const pairs = new Set(); // geometry + texture model of each image recipe, checked against the guide below
@@ -152,58 +64,69 @@ test('every documented generation create submits once with the intended payload 
     const args = argv(line, f.replacements);
     const count = f.requests.length;
     const result = output(await f.run(args));
-    assert.equal(f.requests.length, count + 1, line);
+    assert.equal(f.requests.length, count + 1, `one request, no polling: ${line}`);
     const request = f.requests[count];
     assert.equal(request.method, 'POST', line);
-    assert.equal(request.path, routes[args[0]], line);
-    assert.equal(result.result.submission.task_id, `accepted-${count + 1}`);
+    assert.equal(request.path, route(args), line);
     assert.equal(result.result.submission.state, 'accepted');
-    assert.equal(result.result.task, null, 'async create must not poll');
+    assert.equal(result.result.submission.task_id, `accepted-${accepted}`);
+    assert.equal(result.result.task.id, `accepted-${accepted}`, 'result.task is the accepted task object');
+    assert.equal(result.result.task.status, 'PENDING', 'a create returns as soon as the task is accepted');
     const p = request.payload;
+    for (const field of V1_ONLY) assert.equal(field in p, false, `${field} is a v1 field: ${line}`);
     switch (args[0]) {
       case 'text-to-3d':
         assert.deepEqual(p.target_formats, ['glb']);
+        // Neither stage names a model: the preview runs the default geometry model and the
+        // refine, whose texture model follows ai_model, matches it.
+        assert.equal(p.ai_model, undefined, line); assert.equal(p.texture_model, undefined, line);
         if (p.mode === 'preview') assert.equal(p.prompt, 'MODEL_DESCRIPTION');
         else { assert.equal(p.mode, 'refine'); assert.equal(p.preview_task_id, 'PREVIEW_ID'); assert.equal(p.enable_pbr, true); assert.equal(p.texture_resolution, '4k'); }
         break;
       case 'image-to-3d':
         assert.deepEqual(p.target_formats, ['glb']);
-        if (p.input_task_id) { assert.equal(p.input_task_id, 'IMAGE_TASK_ID'); assert.equal(p.should_texture, false); }
-        else {
-          assert.equal(p.image_url, f.imageUri);
-          if (p.model_type === 'smart-topology') {
-            // The game rows: Smart Topology painted by Meshy N1, a 2k base color with no PBR maps.
-            assert.equal(p.texture_model, 'meshy-n1', line);
-            assert.notEqual(p.enable_pbr, true, 'Meshy N1 makes no PBR maps');
-            assert.ok([undefined, '2k'].includes(p.texture_resolution), 'Meshy N1 makes 2k only');
-            assert.equal(p.target_polycount, 10000);
-            if (p.ai_model === 'meshy-t2.5') assert.equal(p.pose_mode, 'a-pose', 'the character to rig is posed');
-            else assert.equal(p.ai_model, 'meshy-t2', line);
-            pairs.add(`image-to-3d ${p.ai_model} ${p.texture_model}`);
-          } else if (p.ai_model === 'meshy-6-lite') {
-            assert.equal(p.texture_model, 'meshy-6-lite');
-            assert.ok([undefined, '2k'].includes(p.texture_resolution), 'Meshy 6 Lite makes 2k only');
-            pairs.add(`image-to-3d ${p.ai_model} ${p.texture_model}`);
-          } else {
-            assert.equal(p.model_type, 'standard'); assert.equal(p.ai_model, undefined, 'standard runs the default meshy-7.1');
-            assert.equal(p.texture_model, 'meshy-7'); assert.equal(p.should_texture, true); assert.equal(p.enable_pbr, true); assert.equal(p.texture_resolution, '4k');
-            pairs.add(`image-to-3d meshy-7.1 ${p.texture_model}`);
-          }
+        if (p.input_task_id) {
+          assert.equal(p.input_task_id, 'IMAGE_TASK_ID'); assert.equal(p.should_texture, false);
+          assert.equal(p.texture_model, undefined, 'an untextured model names no texture model'); assert.equal(p.ai_model, undefined);
+          break;
+        }
+        assert.equal(p.image_url, imageUri, 'a local photo is sent inline');
+        assert.notEqual(p.should_texture, false, line);
+        assert.ok(p.texture_model, `a textured create names its texture model: ${line}`);
+        if (p.ai_model === 'meshy-t2.5' || p.ai_model === 'meshy-t2') {
+          // The game rows: Smart Topology painted by Meshy N1, a 2k base color with no PBR maps.
+          assert.equal(p.texture_model, 'meshy-n1', line);
+          assert.notEqual(p.enable_pbr, true, 'Meshy N1 makes no PBR maps');
+          assert.ok([undefined, '2k'].includes(p.texture_resolution), 'Meshy N1 makes 2k only');
+          if (p.ai_model === 'meshy-t2.5') { assert.equal(p.target_polycount, 10000); assert.equal(p.pose_mode, 'a-pose', 'the character to rig is posed'); }
+          pairs.add(`image-to-3d ${p.ai_model} ${p.texture_model}`);
+        } else if (p.ai_model === 'meshy-6-lite') {
+          assert.equal(p.texture_model, 'meshy-6-lite');
+          assert.ok([undefined, '2k'].includes(p.texture_resolution), 'Meshy 6 Lite makes 2k only');
+          pairs.add(`image-to-3d ${p.ai_model} ${p.texture_model}`);
+        } else {
+          assert.equal(p.ai_model, undefined, `the hero recipe runs the default meshy-7.1: ${line}`);
+          assert.equal(p.texture_model, 'meshy-7'); assert.equal(p.enable_pbr, true); assert.equal(p.texture_resolution, '4k');
+          pairs.add(`image-to-3d meshy-7.1 ${p.texture_model}`);
         }
         break;
       case 'multi-image-to-3d':
-        if (p.input_task_id) { assert.equal(p.input_task_id, 'VIEWS_TASK_ID'); assert.equal(p.should_texture, false); assert.equal(p.image_urls, undefined); break; }
-        assert.deepEqual(p.image_urls, [f.imageUri, f.imageUri, f.imageUri]); assert.equal(p.should_texture, true);
+        assert.deepEqual(p.target_formats, ['glb']);
+        if (p.input_task_id) { assert.equal(p.input_task_id, 'VIEWS_TASK_ID'); assert.equal(p.should_texture, false); assert.equal(p.image_urls, undefined); assert.equal(p.texture_model, undefined); break; }
+        assert.deepEqual(p.image_urls, [imageUri, imageUri, imageUri], 'one repeated flag per photo');
         assert.equal(p.ai_model, undefined, 'the default meshy-7.1'); assert.equal(p.texture_model, 'meshy-7'); assert.equal(p.enable_pbr, true); assert.equal(p.texture_resolution, '4k');
         pairs.add(`multi-image-to-3d meshy-7.1 ${p.texture_model}`);
         break;
-      case 'retexture': assert.equal(p.input_task_id, 'source'); assert.equal(p.text_style_prompt, 'TEXTURE_DESCRIPTION'); assert.equal(p.enable_original_uv, true); break;
-      case 'remesh': assert.equal(p.input_task_id, 'source'); assert.equal(p.target_polycount, 30000); assert.equal(p.topology, 'triangle'); break;
+      case 'retexture':
+        assert.equal(p.input_task_id, 'source'); assert.equal(p.texture_model, 'meshy-7'); assert.equal(p.texture_prompt, 'TEXTURE_DESCRIPTION');
+        assert.equal(p.enable_pbr, true); assert.equal(p.texture_resolution, '4k'); assert.deepEqual(p.target_formats, ['glb']);
+        break;
+      case 'remesh': assert.equal(p.input_task_id, 'source'); assert.equal(p.target_polycount, 30000); assert.equal(p.topology, 'triangle'); assert.deepEqual(p.target_formats, ['glb']); break;
       case 'convert': assert.equal(p.input_task_id, 'source'); assert.deepEqual(p.target_formats, ['fbx', 'obj']); break;
       case 'resize': assert.equal(p.input_task_id, 'source'); assert.equal(p.resize_height, 0.15); assert.equal(p.origin_at, 'bottom'); break;
-      case 'uv-unwrap': assert.equal(p.input_task_id, 'source'); break;
-      case 'rigging': assert.equal(p.input_task_id, 'source'); assert.equal(p.height_meters, 1.7); break;
-      case 'animate':
+      case 'uv-unwrap': assert.deepEqual(p, { input_task_id: 'source' }); break;
+      case 'rigging': assert.deepEqual(p, { input_task_id: 'source', height_meters: 1.7 }); break;
+      case 'animations':
         assert.equal(p.rig_task_id, 'RIG_ID');
         if (p.action_ids) { assert.deepEqual(p.action_ids, [10, 25, 92]); assert.equal(p.action_id, undefined); }
         else if (p.motion_task_id) { assert.equal(p.motion_task_id, 'MOTION_ID'); assert.equal(p.action_id, undefined); }
@@ -214,7 +137,7 @@ test('every documented generation create submits once with the intended payload 
         if (p.generate_multi_view) { assert.equal(p.generate_multi_view, true); assert.equal(p.aspect_ratio, undefined, 'multi-view excludes a ratio'); assert.equal(p.prompt, 'VIEWS_DESCRIPTION'); }
         else { assert.equal(p.aspect_ratio, '1:1'); assert.equal(p.prompt, 'DESIGN_DESCRIPTION'); }
         break;
-      case 'image-to-image': assert.equal(p.ai_model, 'gpt-image-2-5-flare'); assert.deepEqual(p.reference_image_urls, [f.imageUri]); assert.equal(p.prompt, 'EDIT_DESCRIPTION'); break;
+      case 'image-to-image': assert.equal(p.ai_model, 'gpt-image-2-5-flare'); assert.deepEqual(p.reference_image_urls, [imageUri]); assert.equal(p.prompt, 'EDIT_DESCRIPTION'); break;
       case 'text-to-motion': assert.equal(p.mode, 'prime'); assert.equal(p.duration, 3); assert.equal(p.prompt, 'MOTION_DESCRIPTION'); break;
       default: assert.fail(`unreviewed recipe resource: ${args[0]}`);
     }
@@ -228,7 +151,7 @@ test('every documented generation create submits once with the intended payload 
 });
 
 test('a description is routed to an approved reference image first, with text-to-3d as the quicker alternative', () => {
-  const doc = readFileSync(new URL('../skills/meshy-3d-generation/references/pipelines.md', import.meta.url), 'utf8');
+  const doc = readDoc('meshy-3d-generation/references/pipelines.md');
   const table = doc.slice(doc.indexOf('## Pick the route from the intent'), doc.indexOf('## Start from an image'));
   const row = table.split('\n').find(line => line.startsWith('| A model from a description |'));
   assert.ok(row, 'the description row exists');
@@ -237,8 +160,8 @@ test('a description is routed to an approved reference image first, with text-to
   assert.doesNotMatch(doc, /only when offered and accepted|does not need a 2D concept/);
 });
 
-// The "choose models by project" guide is the same in every Meshy integration (PRO-4335): wording
-// changes go through the Models page owners, not one integration. No CLI needed.
+// The "choose models by project" guide is the same in every Meshy integration: wording changes go
+// through the Models page owners, not one integration. No CLI needed.
 test('pipelines.md carries the models-by-project guide row for row, with the Models page link', () => {
   const section = markdown.split('## Choose the models by project')[1]?.split('\n## ')[0];
   assert.ok(section, 'pipelines.md has a "Choose the models by project" section');
@@ -257,30 +180,33 @@ test('pipelines.md carries the models-by-project guide row for row, with the Mod
 });
 
 test('a documented download refuses a target outside its explicit workspace', { skip }, async t => {
-  const f = await fixture(t, (req, res) => json(res, 200, task('source')));
+  const f = await fixture(t, (req, res) => asset(req, res) || json(res, 200, task('source', { thumbnail_url: `${f.origin}/assets/thumbnail.png` })));
   const outside = join(f.root, 'outside');
   await mkdir(outside);
-  const line = delivered(command => command.includes('--asset thumbnail.primary'));
+  const line = delivered(command => command.includes('--asset thumbnail_url'));
   const result = await f.run(argv(line, { ...f.replacements, JOB_DIR: outside }));
   assert.notEqual(result.code, 0, 'removing --workspace must make this test fail');
   assert.equal(JSON.parse(result.stdout).ok, false);
   assert.equal(existsSync(join(outside, 'preview-source.png')), false);
-  assert.ok(f.requests.every(req => req.method === 'GET'), 'a refused download never creates a task');
+  assert.ok(f.requests.every(req => req.method !== 'POST'), 'a refused download never creates a task');
 });
 
 test('a timed-out documented wait resumes the accepted task without another submission', { skip }, async t => {
-  const f = await fixture(t, (req, res) => json(res, 200, req.method === 'POST' ? { result: 'accepted-task' } : task('accepted-task', 'IN_PROGRESS')));
+  const f = await fixture(t, (req, res) => (req.method === 'POST'
+    ? json(res, 202, { ...task('accepted-task', null, 'PENDING'), progress: 0 })
+    : json(res, 200, task('accepted-task', null, 'IN_PROGRESS'))));
   const create = recipe(line => line.startsWith('meshy text-to-3d create --mode preview '));
   const accepted = output(await f.run(argv(create, f.replacements))).result.submission.task_id;
-  const args = argv(recipe(line => line.startsWith('meshy RESOURCE wait ')), { ...f.replacements, TASK_ID: accepted });
+  const args = argv(recipe(line => line.startsWith('meshy tasks wait ')), { ...f.replacements, TASK_ID: accepted });
   args[args.indexOf('--timeout') + 1] = '0'; // Deterministic one-query deadline; no sleeps.
   for (let attempt = 0; attempt < 2; attempt++) {
     const result = output(await f.run(args), 8);
     assert.equal(result.error.code, 'timed_out');
-    assert.equal(result.result.task.task_id, accepted);
+    assert.equal(result.result.task.id, accepted);
+    assert.equal(result.error.recovery.command, `meshy tasks wait ${accepted}`, 'the recovery waits on the same task');
   }
   assert.deepEqual(f.requests.map(req => req.method), ['POST', 'GET', 'GET']);
-  assert.ok(f.requests.slice(1).every(req => req.path === `/openapi/v2/text-to-3d/${accepted}`));
+  assert.ok(f.requests.slice(1).every(req => req.path === `/openapi/v2/tasks/${accepted}`), 'tasks wait reads the task by its ID alone');
 });
 
 test('an uncertain response to a documented create preserves unknown state and is never retried', { skip }, async t => {
@@ -288,78 +214,101 @@ test('an uncertain response to a documented create preserves unknown state and i
   const line = recipe(command => command.startsWith('meshy text-to-3d create --mode preview '));
   const result = output(await f.run(argv(line, f.replacements)), 10);
   assert.equal(result.error.code, 'submission_unknown');
+  assert.equal(result.error.recovery.command, 'meshy tasks list', 'troubleshooting.md: look for the task first');
   assert.equal(result.result.submission.state, 'unknown');
   assert.equal(result.result.submission.task_id, null);
   assert.equal(f.requests.length, 1);
   assert.equal(f.requests[0].method, 'POST');
 });
 
+// pipelines.md, "Flags and refusals": what the CLI refuses before sending, what it sends with a
+// warning, and how a combination the API refuses comes back.
+test('the CLI refuses bad flags before sending, sends unknown values with a warning, and an API refusal is exit 4 with no task', { skip }, async t => {
+  let refuse = false;
+  const f = await fixture(t, (req, res) => (refuse
+    ? json(res, 400, { type: 'invalid_request_error', code: 'parameter_invalid_value', message: 'texture_resolution is not supported by meshy-n1', doc_url: null })
+    : json(res, 202, { ...task('accepted', null, 'PENDING'), progress: 0 })));
+  const photo = f.replacements.PHOTO_PATH;
+  const json_ = ['--format', 'json'];
+  for (const args of [
+    ['image-to-3d', 'create', '--image-url', photo, '--texture-model', 'meshy-7', '--enable-pbr', 'true'],
+    ['retexture', 'create', '--input-task-id', 'source', '--texture-model', 'meshy-7', '--texture-prompt', 'worn', '--texture-image-url', photo],
+    ['image-to-3d', 'create', '--image-url', photo, '--model-type', 'standard'],
+  ]) {
+    const refused = output(await f.run([...args, ...json_]), 2);
+    assert.equal(refused.error.code, 'usage', args.join(' '));
+  }
+  assert.equal(f.requests.length, 0, 'a usage error sends nothing');
+
+  const refine = recipe(line => line.startsWith('meshy text-to-3d create --mode refine '));
+  const warned = output(await f.run([...argv(refine, f.replacements), '--ai-model', 'meshy-n1']));
+  assert.deepEqual(warned.warnings.map(w => w.code), ['unknown_value']);
+  assert.equal(f.requests.at(-1).payload.ai_model, 'meshy-n1', 'an unknown value is still sent as asked');
+
+  refuse = true;
+  const posts = f.requests.length;
+  const rejected = output(await f.run(['image-to-3d', 'create', '--image-url', photo, '--texture-model', 'meshy-n1', '--texture-resolution', '4k', ...json_]), 4);
+  assert.equal(rejected.error.code, 'validation');
+  assert.equal(rejected.error.details.code, 'parameter_invalid_value');
+  assert.equal(rejected.result.submission.state, 'rejected');
+  assert.equal(rejected.result.submission.task_id, null, 'no task, so nothing is charged');
+  assert.equal(f.requests.length, posts + 1, 'a refused request is never resent');
+});
+
 // A location the user named — including a directory with a space and non-ASCII characters — must
 // receive the exact file and its sidecar, and nothing may land in the default root.
 test('a user-named output path receives the exact file and its sidecar, and rerunning the same -o is safe', { skip }, async t => {
-  const f = await fixture(t, (req, res) => {
-    if (req.path.startsWith('/assets/')) {
-      const body = glb();
-      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': body.length });
-      res.end(req.method === 'HEAD' ? undefined : body);
-      return;
-    }
-    json(res, 200, { ...task(req.path.split('/').at(-1)), model_urls: { glb: `${f.origin}/assets/model.glb` } });
-  });
+  const f = await fixture(t, (req, res) => asset(req, res) || json(res, 200, task(req.path.split('/').at(-1), { model_urls: { glb: `${f.origin}/assets/model.glb` } })));
   const loc = await f.userLocation('资源 assets', 'chest.glb');
   const bound = { ...f.replacements, ...loc };
-  const deliver = argv(recipe(line => line.includes(' get ') && line.includes('-o "OUTPUT_FILE"')), bound);
-  const result = output(await f.run(deliver));
+  const deliverLine = recipe(line => line.startsWith('meshy tasks get ') && line.includes('-o "OUTPUT_FILE"'));
+  const result = output(await f.run(argv(deliverLine, bound)));
   assert.equal(existsSync(loc.OUTPUT_FILE), true, 'the requested file path is the delivered path');
   assert.deepEqual(result.result.downloads.files.map(file => realpathSync(file.path)), [realpathSync(loc.OUTPUT_FILE)]);
   assert.deepEqual(readFileSync(loc.OUTPUT_FILE), glb());
   const folder = dirname(loc.OUTPUT_FILE);
   assert.deepEqual(readdirSync(folder).sort(), ['chest.glb', 'chest_meta.json'], 'the model and its sidecar are all that is written');
   const meta = JSON.parse(readFileSync(join(folder, 'chest_meta.json'), 'utf8'));
-  assert.equal(meta.resource, 'text-to-3d', 'the sidecar is the task trail: resource');
   assert.equal(meta.task.id, 'source', 'the sidecar is the task trail: task ID');
+  assert.equal(meta.task.type, 'text-to-3d-preview', 'the sidecar is the task trail: task type');
+  assert.deepEqual(meta.saved_files, ['chest.glb']);
   assert.equal(existsSync(f.workspace), false, 'the default root is not used once the user named a location');
 
-  output(await f.run(deliver)); // the same task again replaces its own files instead of failing
+  output(await f.run(argv(deliverLine, bound))); // the same task again replaces its own files instead of failing
   assert.deepEqual(readFileSync(loc.OUTPUT_FILE), glb());
-  // Another task aimed at the same path is refused before a transfer, and the file stays as it was.
-  const refused = output(await f.run(argv(recipe(line => line.includes(' get ') && line.includes('-o "OUTPUT_FILE"')), { ...bound, TASK_ID: 'another' })), 11);
+  // Another task aimed at the same path is refused before a transfer, and the files stay as they were.
+  const refused = output(await f.run(argv(deliverLine, { ...bound, TASK_ID: 'another' })), 11);
   assert.equal(refused.error.code, 'local_io');
+  assert.equal(refused.error.recovery.action, 'choose_path');
   assert.equal(JSON.parse(readFileSync(join(folder, 'chest_meta.json'), 'utf8')).task.id, 'source');
 });
 
 // A preview is fetched and shown when the task has one, and its absence never blocks the model.
 test('the documented preview recipe downloads a thumbnail, and a task without one still lists and delivers', { skip }, async t => {
   const f = await fixture(t, (req, res) => {
-    if (req.path.startsWith('/assets/')) {
-      const body = req.path.endsWith('.png') ? f.png : glb();
-      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': body.length });
-      res.end(req.method === 'HEAD' ? undefined : body);
-      return;
-    }
-    const withPreview = req.path.includes('/source');
-    json(res, 200, {
-      ...task(withPreview ? 'source' : 'converted'),
+    if (asset(req, res)) return;
+    const withPreview = req.path.endsWith('/source');
+    json(res, 200, task(withPreview ? 'source' : 'converted', {
       model_urls: { glb: `${f.origin}/assets/model.glb` },
       ...(withPreview ? { thumbnail_url: `${f.origin}/assets/thumbnail.png` } : {}),
-    });
+    }));
   });
   const listed = output(await f.run(argv(delivered(line => line.includes('--list')), f.replacements)));
-  assert.ok(JSON.stringify(listed).includes('thumbnail.primary'), 'the listing names the preview asset key');
-  output(await f.run(argv(delivered(line => line.includes('--asset thumbnail.primary')), f.replacements)));
-  assert.deepEqual(readFileSync(join(f.replacements.JOB_DIR, 'preview-source.png')), f.png, 'the rendered preview is on disk for the host to display');
+  assert.ok(listed.result.files.some(file => file.key === 'thumbnail_url'), 'the listing names the preview asset key');
+  output(await f.run(argv(delivered(line => line.includes('--asset thumbnail_url')), f.replacements)));
+  assert.deepEqual(readFileSync(join(f.replacements.JOB_DIR, 'preview-source.png')), png, 'the rendered preview is on disk for the host to display');
 
   // A post-processing task carries no thumbnail of its own: listing succeeds and says so.
   const converted = { ...f.replacements, TASK_ID: 'converted' };
   const second = output(await f.run(argv(delivered(line => line.includes('--list')), converted)));
-  assert.equal(JSON.stringify(second).includes('thumbnail'), false, 'no preview is invented for a task without one');
-  const model = output(await f.run(argv(recipe(line => line.includes(' get ') && line.includes('-o "OUTPUT_FILE"')),
+  assert.equal(JSON.stringify(second.result.files).includes('thumbnail'), false, 'no preview is invented for a task without one');
+  const model = output(await f.run(argv(recipe(line => line.startsWith('meshy tasks get ') && line.includes('-o "OUTPUT_FILE"')),
     { ...converted, OUTPUT_FILE: join(f.workspace, 'converted.glb') })));
   assert.equal(model.ok, true, 'a missing preview never blocks the model download');
   assert.ok(f.requests.every(request => request.method !== 'POST'), 'no paid task is created to obtain a picture');
 });
 
-test('the documented viewer serves the delivered model on 127.0.0.1 and returns at once, with no request to the API', { skip }, async t => {
+test('the documented viewer serves the delivered model on 127.0.0.1 and returns at once, with no request to the API', { skip: pendingUntil('view') }, async t => {
   const f = await fixture(t, (req, res) => json(res, 500, { message: 'the viewer must not call the API' }));
   await mkdir(f.workspace, { recursive: true });
   await writeFile(f.replacements.OUTPUT_FILE, glb());
@@ -375,39 +324,30 @@ test('the documented viewer serves the delivered model on 127.0.0.1 and returns 
   assert.equal(f.requests.length, 0);
 });
 
+// delivery.md quotes the estimate from a dry run, which "calls nothing and spends nothing".
+test('the documented estimate lists the steps and their credits without a request', { skip: pendingUntil('make') }, async t => {
+  const f = await fixture(t, (req, res) => json(res, 500, { message: 'a dry run must not call the API' }));
+  const { result } = output(await f.run(argv(delivered(line => line.startsWith('meshy make ')), f.replacements)));
+  assert.ok(Array.isArray(result.steps) && result.steps.length > 0, 'steps[] names what would run');
+  assert.ok(Number.isFinite(result.estimated_credits), 'estimated_credits is the number to quote');
+  assert.equal(f.requests.length, 0);
+});
+
 // A GLB whose JSON declares `triangles` triangles in one mesh; the face counter reads accessor counts only.
-function glbWithTriangles(triangles) {
-  const doc = JSON.stringify({
-    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
-    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
-    accessors: [{ count: triangles * 3 }, { count: triangles * 3 }],
-  });
-  const chunkJson = Buffer.from(doc.padEnd(Math.ceil(doc.length / 4) * 4, ' '), 'utf8');
-  const header = Buffer.alloc(12);
-  header.write('glTF', 0, 'ascii');
-  header.writeUInt32LE(2, 4);
-  header.writeUInt32LE(20 + chunkJson.length, 8);
-  const chunk = Buffer.alloc(8);
-  chunk.writeUInt32LE(chunkJson.length, 0);
-  chunk.write('JSON', 4, 'ascii');
-  return Buffer.concat([header, chunk, chunkJson]);
-}
+const glbWithTriangles = triangles => glb({
+  asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
+  meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
+  accessors: [{ count: triangles * 3 }, { count: triangles * 3 }],
+});
 
 // The API reports no face count, so the UV-unwrap and rigging gates measure the downloaded GLB.
-test('the documented face gates download the model and count it locally; a task response alone stays unknown', { skip }, async t => {
+test('the documented face gates download the model and count it locally; a task response alone stays unknown', { skip: pendingUntil('inspect', 'faces') }, async t => {
   const f = await fixture(t, (req, res) => {
-    if (req.path.startsWith('/assets/')) {
-      const body = glbWithTriangles(1000);
-      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': body.length });
-      res.end(req.method === 'HEAD' ? undefined : body);
-      return;
-    }
-    // No face_count: what the API really returns.
-    const { face_count: _omitted, ...bare } = task('source');
-    json(res, 200, { ...bare, model_urls: { glb: `${f.origin}/assets/model.glb` } });
+    if (req.path.startsWith('/assets/')) return bytes(res, req, glbWithTriangles(1000));
+    json(res, 200, task('source', { model_urls: { glb: `${f.origin}/assets/model.glb` } }));
   });
   const bound = f.replacements;
-  for (const [file, saved, limit] of [['source-SOURCE_ID.glb', 'source-source.glb', '40000'], ['textured-TEXTURED_ID.glb', 'textured-source.glb', '300000']]) {
+  for (const [file, saved, limit] of [['source-SOURCE_ID.glb', 'source-source.glb', '40000'], ['textured-TEXTURED_ID.glb', 'textured-source.glb', '380000']]) {
     const download = output(await f.run(argv(recipe(line => line.startsWith('meshy download ') && line.includes(file)), bound)));
     assert.equal(download.result.downloads.files.length, 1);
     assert.equal(existsSync(join(bound.JOB_DIR, saved)), true);
@@ -424,108 +364,46 @@ test('the documented face gates download the model and count it locally; a task 
     assert.equal(fail.result.face_count, 1000);
   }
   const snapshot = join(f.cwd, 'task.json');
-  await writeFile(snapshot, JSON.stringify((await (await fetch(`${f.origin}/openapi/v2/text-to-3d/source`)).json())));
-  const unknown = output(await f.run(['inspect', 'faces', '--task-json', snapshot, '--max-faces', '40000', '--format', 'json', '--no-update-check']), 13);
+  await writeFile(snapshot, JSON.stringify(task('source', { model_urls: { glb: `${f.origin}/assets/model.glb` } })));
+  const unknown = output(await f.run(['inspect', 'faces', '--task-json', snapshot, '--max-faces', '40000', '--format', 'json']), 13);
   assert.equal(unknown.error.code, 'check_unknown', 'a task without a count is unknown, never a pass');
   assert.ok(f.requests.every(request => request.method === 'GET'), 'no paid task is created to count faces');
 });
 
-// What the references say about defaults and warnings, checked against payloads the CLI really sends.
-test('image generators texture by default, a draft refuses texture settings, and a pose warns about the ratio', { skip }, async t => {
-  const f = await fixture(t, (req, res) => json(res, 200, { result: 'accepted' }));
-  const photo = f.replacements.PHOTO_PATH;
-  const flags = ['--async', '--format', 'json', '--no-update-check'];
-  const textured = output(await f.run(['image-to-3d', 'create', '--image-url', photo, ...flags]));
-  const body = f.requests.at(-1).payload;
-  assert.notEqual(body.should_texture, false, 'texturing is left to the API, which textures by default');
-  assert.equal(body.enable_pbr, true);
-  assert.equal(body.texture_resolution, '4k');
-  assert.equal(textured.result.submission.state, 'accepted');
-
-  const posts = f.requests.length;
-  const refused = output(await f.run(['image-to-3d', 'create', '--image-url', photo, '--should-texture', 'false', '--enable-pbr', 'true', ...flags]), 2);
-  assert.equal(refused.error.code, 'usage');
-  assert.equal(f.requests.length, posts, 'texture settings with a draft are refused before anything is sent');
-
-  const posed = output(await f.run(['text-to-image', 'create', '--ai-model', 'nano-banana-pro', '--prompt', 'a knight', '--pose-mode', 't-pose', '--aspect-ratio', '16:9', ...flags]));
-  assert.deepEqual(posed.warnings.map(item => item.code), ['pose_aspect_ratio']);
-  assert.equal(f.requests.at(-1).payload.aspect_ratio, '16:9', 'the request is still sent as asked');
-});
-
-// pipelines.md, "Choose the models by project": what --texture-model sends, the defaults that follow it,
-// and the settings the CLI refuses before anything is sent.
-test('the texture model is sent only when set, its defaults follow it, and what it cannot take is refused before a POST', { skip }, async t => {
-  const f = await fixture(t, (req, res) => json(res, 200, { result: 'accepted' }));
-  const photo = f.replacements.PHOTO_PATH;
-  const flags = ['--async', '--format', 'json', '--no-update-check'];
-  const sent = async (...args) => { output(await f.run([...args, ...flags])); return f.requests.at(-1).payload; };
-
-  const plain = await sent('image-to-3d', 'create', '--image-url', photo);
-  assert.equal('texture_model' in plain, false, 'left out, the API runs the geometry\'s own texture model');
-  const n1 = await sent('image-to-3d', 'create', '--image-url', photo, '--texture-model', 'meshy-n1');
-  assert.equal(n1.texture_model, 'meshy-n1'); assert.notEqual(n1.enable_pbr, true); assert.ok([undefined, '2k'].includes(n1.texture_resolution));
-  const lite = await sent('image-to-3d', 'create', '--image-url', photo, '--texture-model', 'meshy-6-lite');
-  assert.equal(lite.texture_model, 'meshy-6-lite'); assert.ok([undefined, '2k'].includes(lite.texture_resolution));
-  const liteGeometry = await sent('image-to-3d', 'create', '--image-url', photo, '--data', '{"ai_model":"meshy-6-lite"}');
-  assert.equal(liteGeometry.ai_model, 'meshy-6-lite');
-  assert.ok([undefined, '2k'].includes(liteGeometry.texture_resolution), 'Meshy 6 Lite geometry runs its own 2k texture model');
-  const smart = await sent('image-to-3d', 'create', '--image-url', photo, '--model-type', 'smart-topology', '--texture-model', 'meshy-n1');
-  assert.equal(smart.ai_model, 'meshy-t2.5', 'smart topology defaults to meshy-t2.5');
-  const multi = await sent('multi-image-to-3d', 'create', '--image-urls', `${photo},${photo}`, '--texture-model', 'meshy-n1');
-  assert.equal(multi.texture_model, 'meshy-n1'); assert.notEqual(multi.enable_pbr, true);
-
-  const posts = f.requests.length;
-  for (const args of [
-    ['image-to-3d', 'create', '--image-url', photo, '--texture-model', 'meshy-n1', '--enable-pbr', 'true'],
-    ['image-to-3d', 'create', '--image-url', photo, '--texture-model', 'meshy-n1', '--texture-resolution', '4k'],
-    ['image-to-3d', 'create', '--image-url', photo, '--texture-model', 'meshy-n1', '--texture-prompt', 'worn leather'],
-    ['image-to-3d', 'create', '--image-url', photo, '--texture-model', 'meshy-n1', '--remove-lighting', 'true'],
-    ['image-to-3d', 'create', '--image-url', photo, '--texture-model', 'meshy-6-lite', '--texture-resolution', '8k'],
-    ['image-to-3d', 'create', '--image-url', photo, '--texture-model', 'meshy-n1', '--should-texture', 'false'],
-    ['multi-image-to-3d', 'create', '--image-urls', `${photo},${photo}`, '--texture-model', 'meshy-6-lite'],
-  ]) {
-    const refused = output(await f.run([...args, ...flags]), 2);
-    assert.equal(refused.error.code, 'usage', args.join(' '));
-  }
-  assert.equal(f.requests.length, posts, 'a refused texture setting sends nothing');
-});
-
-// `-o` is described in pipelines.md: primary files only, the rest listed as skipped, --all-assets for everything.
-test('-o saves the primary files, lists what it leaves on the server, and --all-assets saves the rest', { skip }, async t => {
-  const f = await fixture(t, (req, res) => {
-    if (req.path.startsWith('/assets/')) {
-      const body = req.path.endsWith('.png') ? f.png : glb();
-      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': body.length });
-      res.end(req.method === 'HEAD' ? undefined : body);
-      return;
-    }
-    json(res, 200, {
-      ...task('source'), model_urls: { glb: `${f.origin}/assets/model.glb` }, thumbnail_url: `${f.origin}/assets/thumbnail.png`,
-      texture_urls: [{ base_color: `${f.origin}/assets/base.png` }],
-    });
-  });
-  const common = ['--workspace', f.workspace, '--format', 'json', '--no-update-check'];
-  const dir = output(await f.run(['text-to-3d', 'wait', 'source', '-o', join(f.workspace, 'out'), ...common]));
-  assert.deepEqual(dir.result.downloads.files.map(file => file.key).sort(), ['model.glb', 'thumbnail.primary']);
-  assert.deepEqual(dir.result.downloads.skipped, [{ key: 'texture.0.base_color', reason: 'embedded_textures' }]);
-  const all = output(await f.run(['text-to-3d', 'wait', 'source', '-o', join(f.workspace, 'all'), '--all-assets', ...common]));
-  assert.deepEqual(all.result.downloads.files.map(file => file.key).sort(), ['model.glb', 'texture.0.base_color', 'thumbnail.primary']);
-  const file = output(await f.run(['text-to-3d', 'wait', 'source', '-o', join(f.workspace, 'chest.glb'), ...common]));
-  assert.deepEqual(file.result.downloads.files.map(entry => entry.key), ['model.glb']);
+// pipelines.md, "Asset delivery and recovery": a directory gets the primary files, the rest is listed
+// as skipped, `download --all` saves everything and a file path gets the one model.
+test('-o saves the primary files and lists what it leaves on the server, and download --all saves the rest', { skip }, async t => {
+  const f = await fixture(t, (req, res) => asset(req, res) || json(res, 200, task('source', {
+    model_urls: { glb: `${f.origin}/assets/model.glb` }, thumbnail_url: `${f.origin}/assets/thumbnail.png`,
+    texture_urls: [{ base_color: `${f.origin}/assets/base.png` }],
+  })));
+  const common = ['--workspace', f.workspace, '--format', 'json'];
+  const keys = envelope => envelope.result.downloads.files.map(file => file.key).sort();
+  const dir = output(await f.run(['tasks', 'wait', 'source', '-o', join(f.workspace, 'out'), ...common]));
+  assert.deepEqual(keys(dir), ['model_urls.glb', 'thumbnail_url']);
+  assert.deepEqual(dir.result.downloads.skipped, [{ key: 'texture_urls.0.base_color', reason: 'embedded_textures' }]);
+  assert.equal(existsSync(join(f.workspace, 'out', 'meta.json')), true, 'a directory gets meta.json');
+  const all = output(await f.run(['download', 'source', '--all', '-o', join(f.workspace, 'all'), ...common]));
+  assert.deepEqual(keys(all), ['model_urls.glb', 'texture_urls.0.base_color', 'thumbnail_url']);
+  const file = output(await f.run(['tasks', 'get', 'source', '-o', join(f.workspace, 'chest.glb'), ...common]));
+  assert.deepEqual(keys(file), ['model_urls.glb']);
   assert.equal(existsSync(join(f.workspace, 'chest.glb')), true);
-  const refused = output(await f.run(['text-to-3d', 'wait', 'source', '-o', join(f.workspace, 'x.glb'), '--all-assets', ...common]), 2);
-  assert.equal(refused.error.code, 'usage', '--all-assets needs a directory');
+  assert.ok(f.requests.every(request => request.method !== 'POST'));
 });
 
 // troubleshooting.md closes an unknown submission with the documented `operations` commands.
 test('the documented operations commands close out an unknown submission without a hidden second create', { skip }, async t => {
   let fail = true;
-  const f = await fixture(t, (req, res) => (fail ? json(res, 500, { message: 'synthetic uncertain upstream failure' }) : json(res, 200, { result: 'task-new' })));
-  const troubleshooting = readFileSync(new URL('../skills/meshy-3d-generation/references/troubleshooting.md', import.meta.url), 'utf8');
-  const documentedOps = shellLines(troubleshooting).filter(line => line.startsWith('meshy operations '));
+  const f = await fixture(t, (req, res) => {
+    if (req.method === 'GET') return json(res, 200, task(req.path.split('/').at(-1), null, 'IN_PROGRESS'));
+    if (fail) return json(res, 500, { message: 'synthetic uncertain upstream failure' });
+    json(res, 202, { ...task('task-new', null, 'PENDING'), progress: 0 });
+  });
+  const documentedOps = shellLines(readDoc('meshy-3d-generation/references/troubleshooting.md')).filter(line => line.startsWith('meshy operations '));
   assert.equal(documentedOps.length, 3, 'list, resolve --task-id and resolve --not-created');
-  const op = predicate => documentedOps.find(predicate);
+  const op = predicate => pick(documentedOps, predicate, 'operations command');
   const create = argv(recipe(line => line.startsWith('meshy text-to-3d create --mode preview ')), f.replacements);
+  const another = create.map(arg => (arg === 'MODEL_DESCRIPTION' ? 'another model' : arg));
   const posts = () => f.requests.filter(request => request.method === 'POST').length;
 
   const first = output(await f.run(create), 10);
@@ -540,11 +418,11 @@ test('the documented operations commands close out an unknown submission without
   assert.equal(replay.result.submission.task_id, 'task-found', 'a replay returns the bound task');
   assert.equal(posts(), 1, 'binding a task sends nothing');
 
-  const second = output(await f.run(create.map(arg => (arg === 'MODEL_DESCRIPTION' ? 'another model' : arg))), 10);
+  const second = output(await f.run(another), 10);
   const released = second.result.submission.operation_id;
   output(await f.run(argv(op(line => line.includes('--not-created')), { OPERATION_ID: released })));
   fail = false;
-  const resubmitted = output(await f.run([...create.map(arg => (arg === 'MODEL_DESCRIPTION' ? 'another model' : arg)), '--operation-id', released]));
+  const resubmitted = output(await f.run([...another, '--operation-id', released]));
   assert.equal(resubmitted.result.submission.task_id, 'task-new');
   assert.equal(posts(), 3, 'a released ID submits again, once: that is a new paid create');
 });
@@ -553,29 +431,23 @@ test('the documented operations commands close out an unknown submission without
 test('a part-way -o failure keeps its sidecar, and running error.recovery.command finishes the delivery', { skip }, async t => {
   let thumbnailDown = true;
   const f = await fixture(t, (req, res) => {
-    if (req.path.startsWith('/assets/')) {
-      if (thumbnailDown && req.method === 'GET' && req.path.endsWith('.png')) { res.writeHead(503); res.end('busy'); return; }
-      const body = req.path.endsWith('.png') ? f.png : glb();
-      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': body.length });
-      res.end(req.method === 'HEAD' ? undefined : body);
-      return;
-    }
-    json(res, 200, { ...task('source'), model_urls: { glb: `${f.origin}/assets/model.glb` }, thumbnail_url: `${f.origin}/assets/thumbnail.png` });
+    if (thumbnailDown && req.method === 'GET' && req.path.endsWith('.png')) { res.writeHead(503); res.end('busy'); return; }
+    if (asset(req, res)) return;
+    json(res, 200, task('source', { model_urls: { glb: `${f.origin}/assets/model.glb` }, thumbnail_url: `${f.origin}/assets/thumbnail.png` }));
   });
   const target = join(f.workspace, 'my model');
-  const common = ['--workspace', f.workspace, '--format', 'json', '--no-update-check'];
-  const failed = output(await f.run(['text-to-3d', 'get', 'source', '-o', target, ...common]), 7);
+  const failed = output(await f.run(['tasks', 'get', 'source', '-o', target, '--workspace', f.workspace, '--format', 'json']), 7);
   assert.equal(failed.result.downloads.state, 'partial');
   assert.equal(existsSync(join(target, 'model.glb')), true, 'the file that landed stays');
   assert.equal(existsSync(join(target, 'meta.json')), true, 'the sidecar is written for what landed');
   const recovery = failed.error.recovery.command;
-  assert.match(recovery, /^meshy text-to-3d get source -o /, recovery);
+  assert.match(recovery, /^meshy tasks get source -o /, recovery);
   const args = recovery.match(/'[^']*'|\S+/g).slice(1).map(token => token.replace(/^'(.*)'$/, '$1'));
-  assert.ok(args.includes(target), 'the recovery names the absolute target, whatever the working directory');
+  assert.ok(args.includes(target) || args.includes(realpathSync(target)), 'the recovery names the absolute target, whatever the working directory');
 
   thumbnailDown = false;
-  const done = output(await f.run([...args, '--format', 'json', '--no-update-check']));
-  assert.deepEqual(done.result.downloads.files.map(file => file.key).sort(), ['model.glb', 'thumbnail.primary']);
+  const done = output(await f.run([...args, '--format', 'json']));
+  assert.deepEqual(done.result.downloads.files.map(file => file.key).sort(), ['model_urls.glb', 'thumbnail_url']);
   assert.equal(existsSync(join(target, 'thumbnail.png')), true);
   assert.ok(f.requests.every(request => request.method !== 'POST'), 'recovery never creates a task');
 });

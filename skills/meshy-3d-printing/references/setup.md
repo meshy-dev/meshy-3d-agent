@@ -2,7 +2,8 @@
 
 Shared by the generation and print workflows. Three things are settled before any job
 starts: **how to run the CLI**, **whether a session already exists**, and **where files go**.
-The supported CLI is **0.8.x, from 0.8.6,** on **Node.js 22.12 or newer**.
+The supported CLI is **1.x, from 1.0.0**. npm installs it; the installed `meshy` is a native
+binary, so no particular Node.js version is needed.
 
 Contents: 1 runner · 2 reuse a session · 3 first login · 4 where files go · 5 one session
 everywhere · 6 API keys · 7 the China site.
@@ -26,77 +27,82 @@ retry once they say they approved; or ask them to sign in from Settings → Mesh
 else:
 
 ```bash
-node --version
 meshy --version
 ```
 
 | Observation | What to do |
 |---|---|
-| `meshy --version` prints 0.8.6 or a later 0.8.x | run `meshy` |
-| no `meshy` command, or a version older than 0.8.6 | install the newest 0.8.x (below), then run `meshy` |
-| 0.9 or newer | keep it, since something else may rely on it, and run the temporary package |
-| no Node.js, or Node older than 22.12 | stop and report it: the user installs Node.js 22.12+ |
+| `meshy --version` prints 1.0.0 or a later 1.x | run `meshy` |
+| no `meshy` command, or a 0.x version | install the newest 1.x (below), then run `meshy` |
+| 2.0 or newer | keep it, since something else may rely on it, and run the temporary package |
 
 ```bash
-npm install -g meshy-cli@0.8
+npm install -g meshy-cli@1
 ```
 
 Check and install without asking first; say in one line that you are installing it. Install at
-most once: when `meshy --version` still reports a version older than 0.8.6 afterwards, the
-registry this machine uses lags npm, so report that instead of installing again. Never use `sudo`
-or change system policy: when the install is refused (permissions, a managed machine, a sandbox), use the temporary package
-instead. It runs the same CLI without installing anything: put `npm exec --yes
---package=meshy-cli@0.8.6 --` in front of the same arguments, and the exit code and the JSON on
-stdout are forwarded unchanged. Recipes are written as `meshy …`; example:
+most once: when `meshy --version` still reports a 0.x version afterwards, another `meshy` comes
+first on `PATH` or the registry this machine uses lags npm, so report that instead of installing
+again. Never use `sudo` or change system policy: when the install is refused (permissions, a
+managed machine, a sandbox), use the temporary package instead. It runs the same CLI without
+installing anything: put `npm exec --yes --package=meshy-cli@1.0.0 --` in front of the same
+arguments, and the exit code and the JSON on stdout are forwarded unchanged. Recipes are written
+as `meshy …`; example:
 
 ```bash
-npm exec --yes --package=meshy-cli@0.8.6 -- meshy auth status --format json --no-update-check
+npm exec --yes --package=meshy-cli@1.0.0 -- meshy auth status --format json
 ```
 
 The first such call downloads the package into the npm cache; later calls reuse it. It names an
 exact version because `npm exec` keeps reusing whatever matching version it cached first. On Windows
-both commands go through `npm.cmd`. A missing `npm` with a working Node.js means the host
-stripped npm: report that and ask the user to install the CLI themselves.
+both commands go through `npm.cmd`. No `npm` at all means the user installs Node.js (any current
+release ships npm) or the CLI themselves: report that and stop.
 
 ## 2. Reuse a working session before logging in
 
 ```bash
-meshy auth status --format json --no-update-check
+meshy auth status --format json
 ```
 
-Every command, auth included, prints one `meshy.cli/v1` envelope on stdout (`ok`, `result`,
-`error`, `warnings`). For `auth status` read `result.authenticated`, `result.verified`,
-`result.source` and `result.hint` together with the exit code. `ok` only says the command ran:
-the unauthenticated and unverified answers below are `ok: true` with exit 3.
+Every command, auth included, prints one `meshy.cli/v2` envelope on stdout (`schema_version`,
+`command`, `ok`, `result`, `error`, `warnings`). `auth status` only reads the stored credential,
+without a network call, so it says whether a credential exists, not whether the site still
+accepts it:
 
-- `authenticated: true`, `verified: true`, exit 0: continue with this account. **No new login.**
-  `result.account` names who is signed in when the site reports it, and may be `null`.
-- `authenticated: false`, exit 3: no usable credential; log in (next section).
-- `authenticated: true`, `verified: false`, exit 3: a credential exists but verification failed —
-  which includes network and server errors, not just rejection. Do not start a login or delete
-  credentials; see [troubleshooting.md](troubleshooting.md).
+- exit 0, `result.authenticated: true`: a credential exists. `result.source` says where it came
+  from (`env`, `env-file`, `host` or `file`), `result.kind` whether it is an `api_key` or an
+  `oauth` login, and `result.account` who is signed in when the site reported it (may be
+  absent). Confirm it with the free balance call below.
+- exit 3, `ok: false`, `error.code: "auth"`, `result.authenticated: false`: no usable credential;
+  log in (next section). `result.needs_login`, when present, says the site stopped accepting the
+  stored login.
 
-`auth status --offline` skips the balance and account calls but can still refresh OAuth over the
-network.
-Use local `doctor` for a diagnostic that must avoid the network entirely.
+```bash
+meshy balance get --format json
+```
+
+Exit 0 means the session works: continue with this account. **No new login.** Exit 3
+(`error.code: "auth"`) means the site refused the credential: when `source` is `file`, log in
+again; when it is `env` or `env-file`, the key itself was refused, so tell the user rather than
+logging in (that key would still win over a login, section 6). Any other failure, such as exit 7
+`network`, is not an auth problem: do not start a login or delete credentials; see
+[troubleshooting.md](troubleshooting.md).
 
 ## 3. First login: one browser approval, then resume the original request
 
-An agent subprocess normally has no TTY, so `auth login` resolves to the device flow on its
-own; pass `--device` to make that explicit and deterministic.
-
 ```bash
-meshy auth login --device --format json --no-update-check
+meshy auth login --format json
 ```
 
 In mainland China, or when the user asks for the China site, add `--region cn`
 ([section 7](#7-the-china-site)): the code is then entered at `meshy.cn`.
 
-The CLI writes the verification instruction to **stderr**, then polls until the user approves or
-the code expires:
+The CLI signs in with a device code. It writes the instruction to **stderr**, then polls until
+the user approves or the code expires (about 10 minutes):
 
 ```text
-Enter code WXYZ-1234 at https://www.meshy.ai/device
+To sign in, open https://www.meshy.ai/device and enter the code WXYZ-1234
+  (or open https://www.meshy.ai/device?user_code=WXYZ-1234)
 ```
 
 Read that instruction as soon as it appears (ignore preceding npm notices) and show the URL
@@ -117,57 +123,41 @@ is not a code expiry. While it polls, do not start a second login, kill it or po
 yourself; send a brief progress note during a long wait. A host whose own skill says it wakes the
 session when a background command exits follows that procedure instead.
 
-On approval the CLI prints the envelope with `result.status: "logged_in"` and
-`result.verified: true` to stdout and exits 0. Then:
+On approval the CLI prints the envelope with `result.status: "logged_in"` to stdout and exits 0.
+Then:
 
-1. Re-run `auth status`; `verified: true` is the proof, not the exit code of `login`.
+1. Run `meshy balance get --format json`; its exit 0 is the proof that the login works.
 2. **Continue the request the user originally made**, with the same inputs, output path and
    budget they already gave. Logging in is not the deliverable.
 
 Failure branches — each is a different recovery, so read the error rather than retrying blindly:
 
-- **Browser never opened / user is on another device**: the URL and code in the stderr line are
+- **Browser never opened / user is on another device**: the URL and code in the stderr lines are
   all they need; they can open it anywhere they are signed in to Meshy.
-- **Code expired or was denied** (the login exits non-zero after polling, with an error envelope
-  whose `error.details.oauth_error` names the reason, such as `access_denied` or
-  `expired_token`): run the *same* login command again for a fresh code. Never re-run a paid
-  create because a login timed out.
-- **`device_flow_not_supported`**: this API host has no device endpoint. Ask the user to run
-  `meshy auth login` in their own desktop terminal (loopback + browser), or to store their own
-  key with `meshy auth login --with-key <key>` privately. Never ask for the key in chat.
-- **Network blocked by a sandbox** (the login fails within a second with `error.details.code:
-  "oauth_network"` and a `fetch failed` message, before any URL or code appears): the shell
-  cannot reach Meshy, so no login can finish there. Run the *same* command again with network
-  access or outside the sandbox, asking the user to allow it if the host requires approval. Do
-  not follow the error's `--with-key` hint, probe the network with `curl`, or look for a
-  credential to reuse (section 5).
+- **Code expired or was denied** (exit 3 after polling, `error.code: "auth"`, with
+  `error.details.oauth_error` naming the reason, such as `access_denied` or `expired_token`):
+  run the *same* login command again for a fresh code. Never re-run a paid create because a
+  login timed out.
+- **Network blocked by a sandbox** (exit 7 within a second, `error.code: "network"`, a message
+  about reading the OAuth metadata, before any URL or code appears): the shell cannot reach
+  Meshy, so no login can finish there. Run the *same* command again with network access or
+  outside the sandbox, asking the user to allow it if the host requires approval. Do not follow
+  the error's `--with-key` hint, probe the network with `curl`, or look for a credential to
+  reuse (section 5).
+- **Credentials directory not writable** (exit 11, `error.code: "local_io"`, "cannot write the
+  credentials file", before any code appears): the login could not be stored here, so the CLI
+  does not ask the user to approve it. Run the same command outside the sandbox.
+- **The site offers no device sign-in** (exit 3, `error.code: "auth"`, `error.recovery.action:
+  "use_api_key"`): ask the user to store their own key with `meshy auth login --with-key <key>`
+  privately in their own terminal. Never ask for the key in chat.
 - **The host cannot wait in the turn** (no tool reads a running command, or progress messages
-  reach the user only when the turn ends): use the two-step sign-in below.
+  reach the user only when the turn ends): ask the user to run `meshy auth login` in their own
+  terminal, as the same OS user, and to reply when it says they are signed in. Then confirm
+  with `auth status` and `balance get` and continue. There is no split two-step login in 1.x.
 
-### Two-step sign-in
-
-Step one returns at once (add `--region cn` for the China site):
-
-```bash
-meshy auth login --device --no-wait --format json --no-update-check
-```
-
-It prints `result.verification_url` (the code is already in the link), `result.user_code` and
-`result.flow_id`. Keep FLOW_ID in your notes, end the turn with the link and the code, and ask the
-user to approve and reply. When they reply:
-
-```bash
-meshy auth login --device-flow FLOW_ID --format json --no-update-check
-```
-
-It waits while the approval is still pending, saves the session and prints
-`result.status: "logged_in"`; verify `auth status` and continue the original request. An expired
-or unknown flow means running step one again. A host whose question tool reaches the user can
-instead ask with the link and wait for the answer in the same turn, then run step two.
-
-Do not use `--manual` from an agent — it prompts on stdin for a pasted code. Never show a token, a device
-code or a signed URL to the user or copy one into chat or a file: task results and sidecars
-carry signed URLs, so report paths and task IDs instead of pasting them.
+Never show a token, a device code or a signed URL to the user or copy one into chat or a file:
+task results and sidecars carry signed URLs, so report paths and task IDs instead of pasting
+them. Do not pass `auth status --show-token`.
 
 ## 4. Where files go
 
@@ -186,17 +176,16 @@ override: a path the user asked for wins. When the named directory is itself cal
 Quote paths with spaces or non-ASCII characters as single shell arguments; they need no other
 special handling.
 
-Every command that writes a file (`-o`, `download`, `--save-json`, mesh preparation) carries
+Every command that writes a file (`-o`, `download`, mesh preparation) carries
 `--workspace WORKSPACE`, so the CLI refuses any path that escapes it or follows a symlink out of
-it; a `create` or `wait` that saves nothing needs no workspace. Keep one workspace per job:
-previews, intermediate downloads and delivered files all live inside it. Say the output location
-when the job starts.
+it (exit 11, `local_io`); a `create`, `get` or `wait` that saves nothing needs no workspace.
+Keep one workspace per job: previews, intermediate downloads and delivered files all live inside
+it. Say the output location when the job starts.
 
-Existing files are never silently replaced. `download` refuses to overwrite unless `--overwrite`
-is passed, and `-o` refuses a target that holds anything but its own task's earlier output
-(rerunning the same `-o` for the same task is fine). So an existing `chest.glb` is a decision — a
-new name or, for `download`, an explicit overwrite — covered by what the user already authorized,
-not a silent clobber. The sidecar `-o` leaves beside a model is described in
+Existing files are never replaced: `-o` and `download` refuse a target that holds anything but
+the same task's earlier output (rerunning the same command for the same task is fine). So an
+existing `chest.glb` from somewhere else is a decision — pick a new name the user's request
+covers, or ask — not a silent clobber. The sidecar written beside a model is described in
 [delivery.md](delivery.md).
 
 ## 5. One session, both skills, any directory
@@ -204,56 +193,61 @@ not a silent clobber. The sidecar `-o` leaves beside a model is described in
 The default store is `~/.config/meshy/credentials.v2.json` (mode 0600); the key or tokens in it
 are encrypted under a key the OS keeps (Keychain, DPAPI or the Secret Service; a `master.key`
 file where none is usable). Generation and printing, in either plugin, reuse it when run as the
-same OS user with the same CLI configuration. Changing the working directory does not require
-another login. Different users, machines, containers or configuration directories do not
-automatically share sessions.
+same OS user with the same CLI configuration, and 0.8 releases of the CLI read the same file.
+Changing the working directory does not require another login. Different users, machines,
+containers or configuration directories do not automatically share sessions.
 
 `MESHY_CONFIG_DIR` changes the config directory; `MESHY_CREDENTIALS_PATH` overrides the
 credential file. Keep these settings consistent. Only the CLI touches the config directory: never
 read, copy, move, edit or delete a file there, never look for credentials anywhere else, and do
 not copy tokens between plugins.
-`auth list` reports profile kinds with masked credentials. `auth use <name>` changes the shared
-active profile, so do not switch it independently in concurrent workflows.
+`auth status` lists the stored `profiles` and the `active_profile`. `--profile NAME` picks a
+stored login for one command; `auth login --profile NAME` stores a login under that name and
+makes it the shared active profile, so do not log in to another profile independently in
+concurrent workflows.
 
-The CLI refreshes stored OAuth tokens near expiry on its own. Where it cannot write the store (a
-sandboxed shell) it leaves the login alone instead: a still-valid token keeps working, and an
-expired one is exit 3 saying the directory is not writable — run the command outside the sandbox
-rather than signing in again inside it.
+The CLI refreshes stored OAuth tokens as commands need it. Where it cannot write the store (a
+sandboxed shell) it leaves the login alone instead: a still-valid token keeps working, and one
+due for a refresh fails with exit 11 saying the credentials file must be writable — run the
+command outside the sandbox rather than signing in again inside it.
 
 ## 6. Existing API keys remain supported
 
-Credential priority is `--api-key` > `MESHY_API_KEY` > explicit `--api-key-file` > the DeepSeek
-Harness plugin's session > stored active profile. An existing environment key overrides browser login; report `source` when
-diagnosing account selection, and do not change the user's environment or account implicitly.
+Credential priority is `MESHY_API_KEY` > explicit `--api-key-file` > the DeepSeek Harness
+plugin's session > stored profile (`--profile`, else the active one). An existing environment
+key overrides browser login; report `source` when diagnosing account selection, and do not
+change the user's environment or account implicitly. `--profile` is refused while an
+environment key, a key file or the plugin's session supplies the credential.
 
 In DeepSeek Harness an exported `MESHY_API_KEY` never reaches the CLI (dsh removes
 credential-shaped variables); the plugin's sign-in (section 1) or an explicit `--api-key-file` is
 used instead.
 
 There is no automatic `.env` discovery. If the user chooses a project key file, pass its
-explicit path on authenticated commands. **`auth status` ignores `--api-key-file`**,
-so verify that branch with a free balance call instead:
+explicit path on authenticated commands. `auth status --api-key-file ./.env` reports it as
+`source: "env-file"` but does not check the key, so verify that branch with a free balance call:
 
 ```bash
-meshy balance --api-key-file ./.env --format json --no-update-check
+meshy balance get --api-key-file ./.env --format json
 ```
 
-The CLI reads only the key from that file. Do not source or display it. Never ask for an API
-key when browser login is available, and never copy keys or tokens into the conversation,
-shell profiles or a new skill-managed file. Share masked status and actionable errors only.
+The CLI reads only `MESHY_API_KEY` from that file and never executes it. Do not source or display
+it. Never ask for an API key when browser login is available, and never copy keys or tokens into
+the conversation, shell profiles or a new skill-managed file. Share masked status and actionable
+errors only.
 
 ## 7. The China site
 
 One Meshy account works on both sites with the same credits; only the hosts differ. When the user
 is in mainland China
-or asks for the China site, sign in with `--region cn` instead of the plain device login in
+or asks for the China site, sign in with `--region cn` instead of the plain login in
 section 3, with the same persistent-session procedure (the code is entered at `meshy.cn`):
 
 ```bash
-meshy auth login --device --region cn --format json --no-update-check
+meshy auth login --region cn --format json
 ```
 
 The CLI remembers the region on the profile, so later commands call `api.meshy.cn` on their own;
 `--region global` on a new login switches back. For an API-key session set `MESHY_REGION=cn`
-instead — it is not credential-shaped, so it survives DeepSeek Harness too. `doctor` shows the
-resolved origins. Do not move a user to the China site unasked.
+instead — it is not credential-shaped, so it survives DeepSeek Harness too. `auth status` shows
+the resolved API origin in `result.base_url`. Do not move a user to the China site unasked.

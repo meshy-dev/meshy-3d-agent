@@ -2,8 +2,8 @@
 
 Use [Setup](setup.md) for the runner, login and path rules, [Delivery](delivery.md) for cost,
 previews and hand-over, and [Troubleshooting](troubleshooting.md) for recovery. These recipes
-target **Meshy CLI 0.8** (0.8.6 or later) on Node.js 22.12+. Parameter details come from each command's `--help`;
-the skill carries no API client.
+target **Meshy CLI 1.x** (1.0.0 or later). Parameter details come from
+`meshy schema RESOURCE create`; the skill carries no API client.
 
 Contents: 0 local-only work · state · print size · 1 white prints · 2 analysis and repair · 3 multicolor ·
 4 split into parts. Creative Lab products are in [creative-lab](creative-lab.md).
@@ -14,9 +14,9 @@ These commands are local: no credential, no balance check, no network, no cost. 
 already has the geometry and only wants it prepared or opened, this is the whole job.
 
 ```bash
-meshy slicer detect --format json --no-update-check
-meshy mesh prepare-print "SOURCE_OBJ" --height-mm 75 --output "OUTPUT_FILE" --workspace "WORKSPACE" --format json --no-update-check
-meshy slicer open --slicer SLICER_ID --file "OUTPUT_FILE" --format json --no-update-check
+meshy slicer detect --format json
+meshy mesh prepare-print "SOURCE_OBJ" --height-mm 75 --output "OUTPUT_FILE" --workspace "WORKSPACE" --format json
+meshy slicer open --slicer SLICER_ID --file "OUTPUT_FILE" --format json
 ```
 
 `mesh prepare-print` rotates Y-up to Z-up, scales to the requested height, centers XY and
@@ -32,20 +32,21 @@ Only leave this section when the job actually needs Meshy to make or change a mo
 ## Carry state explicitly
 
 Uppercase tokens are placeholders, not literal arguments or shell variables. Read each JSON
-result before forming the next command. Keep `{resource, task_id, parent_task_id}` for each
-stage in your notes: these recipes deliver with `download` and `mesh prepare-print`, which leave
-no sidecar. `WORKSPACE`, `JOB_DIR` and `OUTPUT_FILE` come from the user's requested location as
-resolved in [Setup](setup.md). All create commands use `--async`; read `result.submission.task_id`
-as the ID named in the next step, and `wait` blocks until that task is terminal. Pass
+result before forming the next command. Keep `{type, task_id, parent_task_id}` for each stage in
+your notes: `download` leaves a sidecar with the task beside what it saves, but
+`mesh prepare-print` leaves none. `WORKSPACE`, `JOB_DIR` and `OUTPUT_FILE` come from the user's
+requested location as resolved in [Setup](setup.md). A create returns as soon as the task is
+accepted: read `result.submission.task_id` as the ID named in the next step, and
+`meshy tasks wait ID --timeout 600 --format json` blocks until that task is terminal. Pass
 `--workspace WORKSPACE` on every command that writes a file (download, `-o`, mesh preparation);
 create and wait write nothing there. Local CLI credential and journal storage is controlled
 separately by CLI configuration.
 
-For an existing job, use its originating resource and task ID (Delivery says where to find
-them). Never query an image task through text-to-3d. An ID is not interchangeable with its asset URL. `--input-task-id` is
-only for task types the destination command explicitly accepts; otherwise take a supported model
-URL from the completed task, or its downloaded local model. Never pass both source forms and
-hope the right one wins.
+For an existing job, use its task ID (Delivery says where to find it); `tasks get` reads any
+task by ID alone. An ID is not interchangeable with its asset URL. `--input-task-id` is only for
+task types the destination command explicitly accepts; otherwise take a supported model URL
+from the completed task, or its downloaded local model. Never pass both source forms: the CLI
+refuses them together.
 
 ## Print size
 
@@ -63,8 +64,8 @@ Choose **one** creation route. The user's photo (local JPG/PNG/WebP or a support
 straight to image-to-3d:
 
 ```bash
-meshy image-to-3d create --image-url INPUT_IMAGE --should-texture false --target-formats glb,obj --async --format json --no-update-check
-meshy image-to-3d wait IMAGE_ID --timeout 600 --format json --no-update-check
+meshy image-to-3d create --image-url INPUT_IMAGE --should-texture=false --target-formats glb,obj --format json
+meshy tasks wait IMAGE_ID --timeout 600 --format json
 ```
 
 Without a usable photo — a description, or a sketch, silhouette, line drawing or logo, which
@@ -74,103 +75,107 @@ once, with text-to-3d (below) named as the quicker alternative with nothing to r
 yes covers the cost of every stage of the route they pick, not the image, which they still approve
 before the model. Describe one solid object, whole and unobstructed, on a plain background in soft
 studio light, with the shape requirements the user stated (depth, proportions, what must not be
-thin). From a sketch, use image-to-image on it instead; wait on that resource the same way. When
-depth, sides or back matter, add `--generate-multi-view true` for front, side and back views:
+thin). From a sketch, use image-to-image on it instead; wait on that task the same way. When
+depth, sides or back matter, add `--generate-multi-view` for front, side and back views:
 
 ```bash
-meshy text-to-image create --ai-model gpt-image-2-5-flare --prompt "A single solid owl figurine on a broad flat base, whole object in view, plain background, soft studio light" --async --format json --no-update-check
-meshy image-to-image create --ai-model gpt-image-2-5-flare --prompt "Turn this outline into one solid, rounded object, whole object in view, plain background, soft studio light" --reference-image-urls INPUT_IMAGE --async --format json --no-update-check
-meshy text-to-image create --ai-model gpt-image-2-5-flare --prompt "A single solid owl figurine on a broad flat base" --generate-multi-view true --async --format json --no-update-check
-meshy text-to-image wait DESIGN_ID --timeout 600 --format json --no-update-check
+meshy text-to-image create --ai-model gpt-image-2-5-flare --prompt "A single solid owl figurine on a broad flat base, whole object in view, plain background, soft studio light" --format json
+meshy image-to-image create --ai-model gpt-image-2-5-flare --prompt "Turn this outline into one solid, rounded object, whole object in view, plain background, soft studio light" --reference-image-urls INPUT_IMAGE --format json
+meshy text-to-image create --ai-model gpt-image-2-5-flare --prompt "A single solid owl figurine on a broad flat base" --generate-multi-view --format json
+meshy tasks wait DESIGN_ID --timeout 600 --format json
 ```
 
-Download the image with `download --kind image`, show it and end your turn; your own look at it is
-not approval. Continue once the user approves it, adjusting it with image-to-image
-`--input-task-id DESIGN_ID` until they do (unless they said not to stop for review). A multi-view
-task can return fewer than three views; look at them. Then make the model from that task: one
-image feeds image-to-3d, multi-view output feeds multi-image-to-3d.
+Save the image with `tasks get DESIGN_ID -o "JOB_DIR/design" --workspace "WORKSPACE"`, show it
+and end your turn; your own look at it is not approval. Continue once the user approves it,
+adjusting it with image-to-image `--input-task-id DESIGN_ID` until they do (unless they said not
+to stop for review). A multi-view task can return fewer than three views; look at them. Then make
+the model from that task: one image feeds image-to-3d, multi-view output feeds
+multi-image-to-3d.
 
 ```bash
-meshy image-to-3d create --input-task-id DESIGN_ID --should-texture false --target-formats glb,obj --async --format json --no-update-check
-meshy multi-image-to-3d create --input-task-id DESIGN_ID --should-texture false --target-formats glb,obj --async --format json --no-update-check
+meshy image-to-3d create --input-task-id DESIGN_ID --should-texture=false --target-formats glb,obj --format json
+meshy multi-image-to-3d create --input-task-id DESIGN_ID --should-texture=false --target-formats glb,obj --format json
 ```
 
-Wait on the resource that made the model, as above. Text-to-3d goes straight from words to
+Wait on the task that made the model, as above. Text-to-3d goes straight from words to
 untextured geometry: faster, but the only way to steer it is to reword the prompt and pay for
 another model. Run it when the user picks it, asks for a quick draft, or names text-to-3d:
 
 ```bash
-meshy text-to-3d create --mode preview --prompt "A sturdy small owl figurine on a broad flat base" --target-formats glb,obj --async --format json --no-update-check
-meshy text-to-3d wait TEXT_ID --timeout 600 --format json --no-update-check
+meshy text-to-3d create --mode preview --prompt "A sturdy small owl figurine on a broad flat base" --target-formats glb,obj --format json
+meshy tasks wait TEXT_ID --timeout 600 --format json
 ```
 
-`--should-texture false` is deliberate for a white print: the CLI textures an image by default,
-and texturing is a paid stage nobody asked for. Only after `SUCCEEDED`, set SOURCE_ID and
-SOURCE_RESOURCE to that task. Run analysis below when required; if repair changes the model, set CURRENT_RESOURCE/CURRENT_ID to the repair task
-instead. Otherwise CURRENT equals SOURCE. Download from **CURRENT**, not an earlier preview:
+`--should-texture=false` is deliberate for a white print: the API textures an image by default,
+and texturing is a paid stage nobody asked for (a textured create would also need a
+`--texture-model`). Only after `SUCCEEDED`, set SOURCE_ID to that task. Run analysis below when
+required; if repair changes the model, set CURRENT_ID to the repair task instead. Otherwise
+CURRENT equals SOURCE. Download from **CURRENT**, not an earlier preview:
 
 ```bash
-meshy download --resource CURRENT_RESOURCE --task-id CURRENT_ID --model-format obj --output-dir "JOB_DIR/white-model" --workspace "WORKSPACE" --format json --no-update-check
+meshy download CURRENT_ID --asset model_urls.obj -o "JOB_DIR/white-model" --workspace "WORKSPACE" --format json
 ```
 
-OBJ selection includes MTL/textures when present. Read `result.downloads.files` to identify
-OBJ_PATH, then prepare it with the local recipe in section 0, writing to the user's requested
-location. A repaired model is GLB only, so after a repair this is the normal path: if OBJ is absent, use
-`download --list` to inspect actual assets and propose conversion of the **current** model to OBJ; conversion is an additional paid operation, not a
-reason to regenerate. Use `convert create --help` for its source/target parameters. GLB may
-instead be delivered for a slicer that supports it. Replace 75 mm with the requested height
-(15 cm = 150 mm).
+An OBJ saved into a directory comes with its MTL and textures when present. Read
+`result.downloads.files[].path` to identify OBJ_PATH, then prepare it with the local recipe in
+section 0, writing to the user's requested location. A repaired model is GLB only, so after a
+repair this is the normal path: when `download CURRENT_ID --list` shows no `model_urls.obj`,
+propose conversion of the **current** model to OBJ (`meshy convert create --input-task-id
+CURRENT_ID --target-formats obj`); conversion is an additional paid operation, not a reason to
+regenerate. GLB may instead be delivered for a slicer that supports it. Replace 75 mm with the
+requested height (15 cm = 150 mm).
 
 ## 2. Analyze, optionally repair, preserve lineage
 
 Analysis is free and returns a report, not model assets. By ID it takes a successful
-image-to-3d, multi-image-to-3d, text-to-3d, remesh or retexture task made with Meshy 6 or newer,
-or a repair result (see help). Other sources, such as a Creative Lab build, use a supported
-**model URL** instead of assuming their IDs are accepted.
+text-to-3d, image-to-3d, multi-image-to-3d or retexture task made with Meshy 5.3 or newer
+(Smart Topology included), a remesh of one, or a repair result. Convert, resize and multicolor
+tasks, a remesh of an uploaded file and Creative Lab builds use a supported **model URL**
+instead of assuming their IDs are accepted.
 
 ```bash
-meshy analyze-printability create --input-task-id SOURCE_ID --async --format json --no-update-check
-meshy analyze-printability wait ANALYSIS_ID --timeout 600 --format json --no-update-check
+meshy print analyze create --input-task-id SOURCE_ID --format json
+meshy tasks wait ANALYSIS_ID --timeout 600 --format json
 ```
 
-When the printer or the print size is known, add `--printer-type fdm|sla|full_color` and the
-planned size, `--intended-print-height-mm N` (GLB input only) or `--intended-print-longest-side-mm
-N`, to the analysis create. It then also checks wall thickness at that size against the
-printer's minimum (FDM 1.0 mm, SLA 0.8 mm, full colour 2.0 mm) and reports it in
-`printability.thin_walls`; this takes longer. Either one alone is enough: a printer alone is
-checked at 150 mm tall (an STL at its own size; an OBJ, FBX or glTF URL at 150 mm on its longest
-side), a size alone assumes FDM. Use the user's real
-size rather than inventing one. Without either, wall thickness is not checked.
+Every analysis also checks walls too thin to print, against the printer's minimum (FDM 1.0 mm,
+SLA 0.8 mm, full colour 2.0 mm), and reports it in `printability.thin_walls`. Without a printer
+or a size it assumes FDM at 150 mm tall (an STL at its own size; an OBJ, FBX or glTF URL at
+150 mm on its longest side). When the printer or the print size is known, add
+`--printer-type fdm|sla|full_color` and the planned size, `--intended-print-height-mm N` (GLB
+input only) or `--intended-print-longest-side-mm N`, to the analysis create. Use the user's real
+size rather than inventing one; the size only sets the check, it does not scale the model.
 
-Read `result.task.printability`, distinguish task completion from report
-`healthy`/`warning`/`error`, and describe holes, non-manifold or degenerate geometry and volume
-findings. A missing report is unknown, not healthy. Repair errors when the intended print
-requires it; discuss relevant warnings. Retain existing user authorization; ask only if this
-additional paid repair is outside it.
+Read `result.task.output.printability`: `status` (`healthy`, `warning`, `error` or `unknown`,
+the worse of the mesh checks and `thin_walls.status`), `error_count`, `warning_count`,
+`metrics` (holes, non-manifold edges, degenerate faces, watertightness, volume) and
+`thin_walls.thin_area_ratio`. Distinguish task completion from the verdict and describe the
+findings. A missing report (`printability: null`) or `unknown` is not healthy. Repair errors
+when the intended print requires it; discuss relevant warnings. Retain existing user
+authorization; ask only if this additional paid repair is outside it.
 
 ```bash
-meshy repair-printability create --input-task-id SOURCE_ID --async --format json --no-update-check
-meshy repair-printability wait REPAIR_ID --timeout 600 --format json --no-update-check
+meshy print repair create --input-task-id SOURCE_ID --format json
+meshy tasks wait REPAIR_ID --timeout 600 --format json
 ```
 
-Repair also takes ANALYSIS_ID as its `--input-task-id`, unless that analysis was made from an
-STL, FBX or glTF URL; repair those with the same `--model-url`. An analysis that checked wall thickness
-hands over its printer and size, so that repair also thickens walls that are too thin (only when
-more than 5% of the surface is); `--printer-type` and a print size on the repair set or override
-them. A repair keeps the model's scale and, from a task ID, returns GLB. Pass ANALYSIS_ID to
-repair only, never to another model endpoint.
+Repair also takes ANALYSIS_ID as its `--input-task-id` when that analysis read a task, a GLB or an
+OBJ; repair an analysis of an STL, FBX or glTF URL with the same `--model-url`. Repair takes the
+analysis's printer and size, or the defaults; `--printer-type` and a print size on the repair set
+or override them. When more than 5% of the surface is too thin it thickens the walls, and the
+repaired model has about 1,000,000 faces; `output.print_repair_report.route` says which repair
+ran. A repair keeps the model's scale and, from a task ID, returns GLB. Pass ANALYSIS_ID to repair
+only, never to another model endpoint.
 
 For uploaded models replace `--input-task-id SOURCE_ID` with `--model-url MODEL_SOURCE` in
-create. Both accept GLB, glTF, OBJ, FBX or STL from an http(s) URL, and repair returns the
-input's format; a **local** file must be GLB or glTF, and the CLI refuses a local STL/OBJ/FBX
-(exit 2) before sending it. Local input and base64 data URIs have a **50 MiB CLI limit**; this
-is stricter than the API's advertised limit and is not raised by passing a file to `--data`. An
-http(s) model URL can be larger (up to 400 MB for analysis and repair) and is not subject to it.
+create. Both accept GLB, glTF, OBJ, FBX or STL from an http(s) URL (up to 400 MB), and repair
+returns the input's format. A **local** file is sent inline, which the API takes only as GLB or
+glTF up to 100 MB: it refuses a local STL, OBJ or FBX (exit 4, no task), so ask for an http(s)
+link instead.
 
-Set CURRENT_RESOURCE=`repair-printability`, CURRENT_ID=REPAIR_ID. Inspect its model assets.
-Re-analyze with `--input-task-id REPAIR_ID`, and use that repaired model for printing,
-conversion and texturing. Repair discards textures; a previously textured source cannot stand
-in for the repaired mesh.
+Set CURRENT_ID=REPAIR_ID. Inspect its model assets. Re-analyze with `--input-task-id REPAIR_ID`,
+and use that repaired model for printing, conversion and texturing. Repair discards textures; a
+previously textured source cannot stand in for the repaired mesh.
 
 ## 3. Multicolor 3MF
 
@@ -181,23 +186,23 @@ Print, Elegoo Slicer and Anycubic Slicer Next as multicolor-capable; report the 
 not an assumed install. Default to 4 colors/depth 4 unless the request specifies otherwise;
 supported colors 1–16 and depth 3–6.
 
-The input must carry textures. An unrepaired image-to-3d task made with the CLI's default
-texturing already does: pass it straight to `multi-color-print`. That default is `meshy-7.1`
-geometry with the `meshy-7` texture, the pair for printing in color
-(<https://docs.meshy.ai/en/api/models>), so it needs no `--texture-model`. If an unrepaired text-to-3d preview is still the current geometry,
-texture it using its own preview ID:
+The input must carry textures. An unrepaired image-to-3d task made with
+`--texture-model meshy-7` already does: pass it straight to multicolor. `meshy-7.1` geometry
+with the `meshy-7` texture is the pair for printing in color
+(<https://docs.meshy.ai/en/api/models>). If an unrepaired text-to-3d preview is still the
+current geometry, texture it using its own preview ID:
 
 ```bash
-meshy text-to-3d create --mode refine --preview-task-id TEXT_ID --target-formats glb --async --format json --no-update-check
-meshy text-to-3d wait TEXTURED_ID --timeout 600 --format json --no-update-check
+meshy text-to-3d create --mode refine --preview-task-id TEXT_ID --target-formats glb --format json
+meshy tasks wait TEXTURED_ID --timeout 600 --format json
 ```
 
 Refine cannot texture an image-to-3d, imported or repaired model. Retexture takes the current task by
-ID: the image task, or after a repair the repair task (its GLB):
+ID: the white image task, or after a repair the repair task (its GLB):
 
 ```bash
-meshy retexture create --input-task-id CURRENT_ID --text-style-prompt "Natural owl colors with a warm brown body and cream face" --target-formats glb --async --format json --no-update-check
-meshy retexture wait TEXTURED_ID --timeout 600 --format json --no-update-check
+meshy retexture create --input-task-id CURRENT_ID --texture-model meshy-7 --texture-prompt "Natural owl colors with a warm brown body and cream face" --target-formats glb --format json
+meshy tasks wait TEXTURED_ID --timeout 600 --format json
 ```
 
 Pass a model URL or the downloaded GLB only when the ID is refused; a URL taken from a task
@@ -207,10 +212,10 @@ CURRENT_ID here is REPAIR_ID; this preserves lineage instead of mistakenly retur
 original mesh. After `SUCCEEDED`, an accepted textured task can be passed to multicolor:
 
 ```bash
-meshy multi-color-print create --input-task-id TEXTURED_ID --max-colors 4 --max-depth 4 --async --format json --no-update-check
-meshy multi-color-print wait MULTICOLOR_ID --timeout 600 --format json --no-update-check
-meshy download --resource multi-color-print --task-id MULTICOLOR_ID --model-format 3mf --output-dir "JOB_DIR/multicolor" --workspace "WORKSPACE" --format json --no-update-check
-meshy slicer open --slicer SLICER_ID --file DOWNLOADED_3MF_PATH --format json --no-update-check
+meshy print multi-color create --input-task-id TEXTURED_ID --max-colors 4 --max-depth 4 --format json
+meshy tasks wait MULTICOLOR_ID --timeout 600 --format json
+meshy download MULTICOLOR_ID --asset model_urls.3mf -o "JOB_DIR/multicolor" --workspace "WORKSPACE" --format json
+meshy slicer open --slicer SLICER_ID --file DOWNLOADED_3MF_PATH --format json
 ```
 
 `--style realistic` (the default) samples colours from the texture and is the only style that
@@ -232,26 +237,30 @@ Merely converting GLB to 3MF does not substitute for multicolor segmentation.
 
 Use Auto Split when the user wants the model printed in pieces: to fit the build plate, to print
 parts in different colours, or to avoid supports. It takes a successful image-to-3d,
-multi-image-to-3d, text-to-3d preview, remesh, convert or resize task whose model was generated
-with Meshy 6 or 7 (see help). It refuses Smart Topology (meshy-t2/t2.5) models, repair and
-retexture results, and any model from outside Meshy, even after a remesh, convert or resize; do
-not pay for one of those steps to get a model in. Split the generation task, or its
-remesh/convert/resize, before any repair.
+multi-image-to-3d or text-to-3d task (preview or refine) whose model was generated with Meshy 6
+or 7, including `meshy-6-lite`, or a retexture, remesh, convert or resize of one. It refuses Smart
+Topology (meshy-t2/t2.5) models, repair results, and any model from outside Meshy, even after a
+remesh, convert or resize; do not pay for one of those steps to get a model in. Split before any
+repair.
 
 ```bash
-meshy auto-split create --input-task-id SOURCE_ID --mode by_parts --prompt "head, body, base" --target-formats glb,3mf --layout on_plate --async --format json --no-update-check
-meshy auto-split wait SPLIT_ID --timeout 600 --format json --no-update-check
-meshy download --resource auto-split --task-id SPLIT_ID --model-format 3mf --output-dir "JOB_DIR/parts" --workspace "WORKSPACE" --format json --no-update-check
+meshy print split create --input-task-id SOURCE_ID --mode by_parts --prompt "head, body, base" --target-formats glb,3mf --layout on_plate --format json
+meshy tasks wait SPLIT_ID --timeout 600 --format json
+meshy download SPLIT_ID --asset model_urls.3mf -o "JOB_DIR/parts" --workspace "WORKSPACE" --format json
 ```
 
 `--mode auto` (the default) lets Meshy choose the cuts and needs no prompt. `by_parts` cuts along
 the 1–10 parts named in `--prompt`, in any language; name the pieces rather than describing the
 model. Geometry the prompt does not name becomes one more part. When Meshy reads no part names from the
 prompt, it splits along the parts it finds in the model's reference image, still charges, and
-marks the task `prompt_ignored: true`: check that field and tell the user (with no reference
-image, or fewer than 2 parts found in it, the request fails with 400 and no charge). Above 8,000,000 faces, remesh first. `by_color` cuts along named colour regions and needs an image-to-3d or multi-image-to-3d
-source. GLB always comes back; every other format except STL keeps each part as its own object,
-and STL fuses them into one solid, so do not deliver STL for separate parts. `--layout on_plate`
-lays the parts out ready to slice, `assembled` keeps them in place. `--connectors true` adds
-mortise-and-tenon joints at each cut. The parts get flat colours and the input texture is not
-carried over: for a print in several colours, assign a filament per part in the slicer.
+marks the task `prompt_ignored: true` (`result.task.prompt_ignored`): check that field and tell
+the user (with no reference image, or fewer than 2 parts found in it, the request fails with 400
+and no charge). Above 8,000,000 faces, remesh first. `by_color` cuts along named colour regions
+and needs an image-to-3d or multi-image-to-3d source. GLB always comes back; every other format
+except STL keeps each part as its own object, and STL fuses them into one solid, so do not
+deliver STL for separate parts. STL and 3MF are scaled down to 150 mm on the longest side when
+larger. `--layout on_plate` lays the parts out ready to slice, `assembled` keeps them in place.
+`--connectors` adds mortise-and-tenon joints at each cut where Meshy can place them. The parts get
+flat colours unless `--keep-texture` keeps the input's texture on them (GLB, FBX, USDZ and Blend
+hold it; 3MF and STL stay geometry only); for a print in several colours, assign a filament per
+part in the slicer.

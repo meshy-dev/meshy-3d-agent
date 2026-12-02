@@ -12,7 +12,8 @@ these need 1.x. A login made with CLI 0.8 keeps working.
   CLI, and the temporary package is `npm exec --yes --package=meshy-cli@1.0.0 -- meshy`.
 - Commands print the `meshy.cli/v2` envelope. `--no-update-check` and `--async` are gone: a
   create returns once the task is accepted, and `meshy tasks wait TASK_ID` and
-  `meshy tasks get TASK_ID` read every kind of task by its ID. `create --wait` is mentioned as a
+  `meshy tasks get TASK_ID` read any API task by its ID (Creative Lab tasks through
+  `meshy creative-lab`). `create --wait` is mentioned as a
   shortcut; the recipes keep create and wait apart so the ID is noted first.
 - `result.task` is the v2 task object: results are under `output` (for example
   `result.task.output.printability`), the request under `input`.
@@ -34,11 +35,11 @@ these need 1.x. A login made with CLI 0.8 keeps working.
 - The CLI no longer refuses texture combinations locally: the API answers 400 (exit 4,
   `error.details.code`) before a task exists, and nothing is charged.
 - Downloads: `meshy download TASK_ID --list`, `--asset KEY` and `--all`, with `-o`; `download`
-  writes a sidecar too. Sidecars record the whole task (`task.id`, `task.type`). Previous tasks
-  are found with `meshy tasks list --type …`.
+  writes a sidecar too. Sidecars record the whole task (`task.id`, `task.type`). Previous API tasks
+  are found with `meshy tasks list --type …`; Creative Lab tasks are not listed there.
 - Exit 9 is `error.code: "credit"` with `error.details.code` (`insufficient_credits`,
-  `credit_limit_reached`, `plan_upgrade_required`); an unknown submission reconciles through
-  `meshy tasks list`.
+  `credit_limit_reached`, `plan_upgrade_required`); an unknown submission is matched against
+  the paged `meshy tasks list` of its type, and stays unknown when no task matches.
 - Printing: `meshy print analyze|repair|multi-color|split create`. Every analysis checks thin
   walls (FDM at 150 mm tall unless told otherwise); split takes refine and retexture results and
   can keep the texture (`--keep-texture`). Rigging takes up to 380,000 triangles.

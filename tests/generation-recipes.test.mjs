@@ -13,6 +13,10 @@ const viewCommands = shellLines(readDoc('meshy-3d-generation/references/visual-h
 const recipe = predicate => pick(commands, predicate, 'pipeline recipe');
 const delivered = predicate => pick(deliveryCommands, predicate, 'delivery recipe');
 const imageUri = `data:image/png;base64,${png.toString('base64')}`;
+// Distinct bytes per view, so the request shows which photo went where.
+const VIEWS = ['front', 'side', 'back'];
+const viewImage = view => Buffer.concat([png, Buffer.from(view)]);
+const viewUri = view => `data:image/png;base64,${viewImage(view).toString('base64')}`;
 // Fields the v1 API took that v2 refuses; a recipe must never send them again.
 const V1_ONLY = ['model_type', 'text_style_prompt', 'enable_original_uv', 'image_style_url', 'remove_background'];
 
@@ -27,8 +31,10 @@ async function fixture(t, respond) {
   const workspace = join(f.cwd, 'meshy_output');
   const image = join(f.cwd, 'reference photo.png');
   await writeFile(image, png);
+  const view = name => join(f.cwd, `${name} view.png`);
+  await Promise.all(VIEWS.map(name => writeFile(view(name), viewImage(name))));
   const replacements = {
-    PHOTO_PATH: image, IMAGE_PATH: image, FRONT_PATH: image, SIDE_PATH: image, BACK_PATH: image,
+    PHOTO_PATH: image, IMAGE_PATH: image, FRONT_PATH: view('front'), SIDE_PATH: view('side'), BACK_PATH: view('back'),
     ACTION_ID: '1', ACTION_IDS: '10,25,92', TASK_ID: 'source', SOURCE_ID: 'source', TEXTURED_ID: 'source',
     WORKSPACE: workspace, JOB_DIR: join(workspace, 'job'), OUTPUT_FILE: join(workspace, 'model.glb'),
   };
@@ -113,7 +119,7 @@ test('every documented generation create submits once, with the intended payload
       case 'multi-image-to-3d':
         assert.deepEqual(p.target_formats, ['glb']);
         if (p.input_task_id) { assert.equal(p.input_task_id, 'VIEWS_TASK_ID'); assert.equal(p.should_texture, false); assert.equal(p.image_urls, undefined); assert.equal(p.texture_model, undefined); break; }
-        assert.deepEqual(p.image_urls, [imageUri, imageUri, imageUri], 'one repeated flag per photo');
+        assert.deepEqual(p.image_urls, VIEWS.map(viewUri), 'one repeated flag per photo, front view first');
         assert.equal(p.ai_model, undefined, 'the default meshy-7.1'); assert.equal(p.texture_model, 'meshy-7'); assert.equal(p.enable_pbr, true); assert.equal(p.texture_resolution, '4k');
         pairs.add(`multi-image-to-3d meshy-7.1 ${p.texture_model}`);
         break;

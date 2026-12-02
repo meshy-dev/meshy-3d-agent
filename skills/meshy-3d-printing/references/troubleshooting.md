@@ -74,25 +74,29 @@ there was one. OAuth errors also name `error.details.oauth_error`.
 
 A create may have reached Meshy even if the response was lost. On `submission_unknown`
 (exit 10), retain the original operation ID (`result.submission.operation_id`, the local journal
-record of that create) and follow `error.recovery.command` (`meshy tasks list`) to see the
-account's newest tasks. Correlate candidate tasks with the submitted request (type, `input`,
-`created_at`), then close the record:
+record of that create; `meshy operations show OPERATION_ID` gives its `started_at`). Then list
+the tasks of that type on the same account, newest first, and request the next `--page-num`
+while `has_more` is `true` and the page's oldest task is still newer than `started_at`:
 
 ```bash
+meshy tasks list --type TASK_TYPE --page-size 100 --format json
 meshy operations list --state unknown --format json
 meshy operations resolve OPERATION_ID --task-id TASK_ID --format json
 meshy operations resolve OPERATION_ID --not-created --format json
 ```
 
-`--task-id` binds the task the list showed: a replay of that operation ID returns it with no new
-request, and you carry on with `tasks get`/`tasks wait`. `--not-created` releases the ID when the
-list shows no matching task; the original create run again with `--operation-id OPERATION_ID`
-then submits it, which is a new paid create, so only within the user's existing authorization. A
-record still at `started` (the process was killed mid-request) is resolved the same way, and
-`operations show OPERATION_ID` reads one record. These commands are local and need no sign-in.
-If the outcome stays ambiguous, report that uncertainty and wait for a decision. Do not generate
-another operation ID or resubmit automatically. Changing authentication or account during
-recovery can also cause an operation conflict.
+`TASK_TYPE` is the create's type, such as `image-to-3d`. A task created after `started_at` whose
+`input` matches the request is that create: bind it with `--task-id`, so a replay of that
+operation ID returns it with no new request, and carry on with `tasks get`/`tasks wait`. Finding
+no match does not prove that nothing was created: keep the record unknown and tell the user that
+the request may already have been accepted and charged. Only when the user, told that, chooses to
+submit again, release the ID with `--not-created`; the original create run again with
+`--operation-id OPERATION_ID` is then a new paid create. Creative Lab tasks are not in
+`tasks list`, so an unknown Creative Lab submission stays unknown: report it. A record still at
+`started` (the process was killed mid-request) is reconciled the same way. These `operations`
+commands are local and need no sign-in. Do not generate another operation ID or resubmit
+automatically. Changing authentication or account during recovery can also cause an operation
+conflict.
 
 If a task ID is already known, retrieve or wait on **that same task** with `tasks get` /
 `tasks wait`. A polling timeout, or a task paused at 99%, does not cancel the remote task.
@@ -133,9 +137,9 @@ only the files the same task's earlier run saved there, which its sidecar names.
 
 If generation succeeded but a download or a local step failed, keep the successful task and
 repair only the failed step. A part-way transfer (exit 7 or 130) still writes its sidecar for the
-files that landed, and `error.recovery.command` is the same `tasks get … -o …` with absolute
-paths: run it as printed once the cause is gone, and it replaces what landed and fetches the
-rest. A process killed hard mid-transfer leaves files without a sidecar; the rerun then refuses
-them, so choose a new path, or ask the user before deleting those partial files. A `download`
-with the same selection can likewise be re-run for the rest. Never restart generation to obtain
-a missing file.
+files that landed, and `error.recovery.command` repeats the failed command (`tasks get … -o …` or
+`download …`) with the same file selection and absolute paths: run it once the cause is gone,
+through the runner resolved in setup, and it replaces what landed and fetches the rest. A
+process killed hard mid-transfer leaves files without a sidecar; the rerun then refuses them, so
+choose a new path, or ask the user before deleting those partial files. Never restart generation
+to obtain a missing file.

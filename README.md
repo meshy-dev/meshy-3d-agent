@@ -197,8 +197,9 @@ pass, so set it.
 
 ## Upgrade and rollback
 
-Old task IDs remain usable: `meshy tasks get` or `meshy tasks wait` reads a task of any type by
-its ID, tasks made with CLI 0.8 included; never recreate a task just to migrate. CLI 1.x keeps
+Old task IDs remain usable: `meshy tasks get` or `meshy tasks wait` reads an API task of any type
+by its ID, tasks made with CLI 0.8 included, and `meshy creative-lab PRODUCT STAGE get` reads a
+Creative Lab task; never recreate a task just to migrate. CLI 1.x keeps
 0.8's sign-in, so an existing login keeps working. Going back to the 0.9.x skills needs CLI 0.8
 again (`npm install -g meshy-cli@0.8`). CLI 0.7.0 removed the project store (`meshy project`, `--project` and `--stage`
 are gone), so a `metadata.json` or `history.json` left by an older version is not read: take the

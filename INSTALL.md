@@ -80,8 +80,13 @@ meshy auth status --format json
 meshy balance get --format json
 ```
 
-If `auth status` reports `"authenticated": true` and `balance get` exits 0, skip to Step 4.
-Otherwise, sign in:
+If `balance get` exits 0, the session works: skip to Step 4. Sign in only when `auth status`
+exits 3 (no credential), or when `balance get` exits 3 and `auth status` showed `"source": "file"`
+(the site stopped accepting the stored login). Exit 3 on a key from `env` or `env-file` means
+that key was refused, and a login would not replace it: tell the user. Any other failure, such as
+exit 7 (`network`), is not a sign-in problem: follow the
+[troubleshooting reference](https://github.com/meshy-dev/meshy-3d-agent/blob/main/skills/meshy-3d-generation/references/troubleshooting.md) instead of
+signing in. To sign in:
 
 ```bash
 meshy auth login --format json
@@ -108,7 +113,8 @@ meshy auth status --format json
 meshy balance get --format json
 ```
 
-Tell the user the setup is done and how many credits they have. Nothing has been spent. If your
+When `balance get` exits 0, tell the user the setup is done and how many credits they have;
+otherwise handle the failure as in Step 3. Nothing has been spent. If your
 agent loads skills only at startup, ask the user to start a new session. Tell every user that
 creating tasks needs a Pro plan or above (plans and prices: <https://www.meshy.ai/pricing>):
 neither command above shows the plan, so a Free account looks the same here. Don't suggest an

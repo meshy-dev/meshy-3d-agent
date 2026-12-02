@@ -136,8 +136,9 @@ Look in this order and stop at the first confident match:
 2. The sidecar next to an earlier delivery: `<name>_meta.json`, or `meta.json` in a delivery
    directory, holds `task.id` and `task.type`. Find it with the host's file tools; there is no
    CLI command for it.
-3. The account's recent tasks, newest first, narrowed to one type when you know it
-   (`text-to-3d-preview`, `text-to-3d-refine`, `image-to-3d`, `rig`, `animate`, `remesh`, …):
+3. The account's recent API tasks (not Creative Lab ones), newest first, narrowed to one type
+   when you know it (`text-to-3d-preview`, `text-to-3d-refine`, `image-to-3d`, `rig`, `animate`,
+   `remesh`, …):
 
 ```bash
 meshy tasks list --type image-to-3d --page-size 10 --format json
@@ -155,8 +156,8 @@ and what that costs.
 
 Then run the one step that is actually missing: `remesh` for a polygon budget, `convert` for a
 format, `resize` for a physical size, `retexture` for a new look, `rigging`/`animations` for
-motion, `mesh prepare-print` for a print-ready OBJ. `tasks get` reads a task of any type by its ID
-alone.
+motion, `mesh prepare-print` for a print-ready OBJ. `tasks get` reads an API task of any type by its ID
+alone; Creative Lab tasks are read with `meshy creative-lab PRODUCT STAGE get`.
 
 Ask only when the reference is genuinely ambiguous (several candidates, none obviously the one),
 and then ask with the candidates listed — never by asking the user to find a task ID. A missing

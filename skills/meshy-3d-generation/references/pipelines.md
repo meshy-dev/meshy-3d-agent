@@ -129,7 +129,8 @@ sidecar of each delivered file (see the last section). Then:
 meshy tasks wait TASK_ID --timeout 600 --format json
 ```
 
-`tasks wait` and `tasks get` read every kind of task by its ID alone. `result.task` is the task
+`tasks wait` and `tasks get` read every API task by its ID alone (Creative Lab tasks have
+their own `meshy creative-lab` commands). `result.task` is the task
 object: `status`, `progress`, `input` (the request), `output` (the files and results, `null`
 until it SUCCEEDED), `consumed_credits` and `task_error`. Every later create chains by ID
 (`--input-task-id`, `--preview-task-id`, `--rig-task-id`), and every chained create has a

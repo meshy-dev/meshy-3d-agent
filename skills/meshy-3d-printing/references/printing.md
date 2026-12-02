@@ -43,7 +43,8 @@ create and wait write nothing there. Local CLI credential and journal storage is
 separately by CLI configuration.
 
 For an existing job, use its task ID (Delivery says where to find it); `tasks get` reads any
-task by ID alone. An ID is not interchangeable with its asset URL. `--input-task-id` is only for
+API task by ID alone; a Creative Lab task is read as Creative Lab describes. An ID is not
+interchangeable with its asset URL. `--input-task-id` is only for
 task types the destination command explicitly accepts; otherwise take a supported model URL
 from the completed task, or its downloaded local model. Never pass both source forms: the CLI
 refuses them together.

@@ -82,6 +82,7 @@ test('the documented white, analysis, repair, multicolor and split creates submi
   const f = await fixture(t);
   const creates = printing.filter(line => argv(line).includes('create'));
   assert.equal(creates.length, 13, 'review workflow coverage when adding/removing a recipe');
+  let multiView = 0;
   for (const line of creates) {
     const args = argv(line, f.tokens);
     const before = f.posts().length;
@@ -107,7 +108,7 @@ test('the documented white, analysis, repair, multicolor and split creates submi
       case 'image-to-image':
         // A reference image for a print: one model chosen up front, and multi-view never with a ratio.
         assert.equal(p.ai_model, 'gpt-image-2-5-flare');
-        if (p.generate_multi_view) assert.equal(p.aspect_ratio, undefined);
+        if (p.generate_multi_view === true) { multiView++; assert.equal(p.aspect_ratio, undefined); }
         if (resource === 'image-to-image') assert.match(p.reference_image_urls[0], /^data:image\/png;base64,/);
         break;
       case 'text-to-3d':
@@ -129,6 +130,7 @@ test('the documented white, analysis, repair, multicolor and split creates submi
       default: assert.fail(`unreviewed recipe resource: ${resource}`);
     }
   }
+  assert.equal(multiView, 1, 'printing.md asks for front, side and back views when depth matters');
 });
 
 test('the documented image-first white model chains the approved image task into image-to-3d', { skip }, async t => {

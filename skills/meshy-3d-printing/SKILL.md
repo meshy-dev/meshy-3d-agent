@@ -75,7 +75,8 @@ touches its config directory.
   Every command uses `--format json` and prints one `meshy.cli/v2` envelope; writes carry the
   resolved `--workspace WORKSPACE`. Read returned paths and IDs rather than guessing.
 - Submit cloud tasks once with `create`, which returns as soon as the task is accepted; retain
-  their IDs and lineage, and `tasks wait` on the same task. Keep the turn active during waits. Unknown submission and interrupted
+  their IDs and lineage, and wait on the same task (`tasks wait`; a Creative Lab task with its
+  product's own `wait`). Keep the turn active during waits. Unknown submission and interrupted
   downloads are recovery cases, not permission to generate again.
 - Work within the approved scope and budget; propose additional paid stages before spending.
   Delivery describes applicable estimates. Local preparation and printability analysis are free.

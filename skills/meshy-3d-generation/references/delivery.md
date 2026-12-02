@@ -61,8 +61,8 @@ and point at the account page rather than retrying.
 
 ## Waiting: the CLI polls, you narrate
 
-`create` returns an accepted ID; `tasks wait` on it blocks until the task is terminal and polls
-internally, at the pace the API asks for. Do not write a polling loop, do not shorten `--timeout` to poll by hand,
+`create` returns an accepted ID; `tasks wait` on it (for Creative Lab, the product's own `wait`)
+blocks until the task is terminal and polls internally, at the pace the API asks for. Do not write a polling loop, do not shorten `--timeout` to poll by hand,
 and do not finish your turn while a stage is still unfinished.
 
 Say what is running before each wait — the stage, the task ID and that generation typically
@@ -157,7 +157,8 @@ and what that costs.
 Then run the one step that is actually missing: `remesh` for a polygon budget, `convert` for a
 format, `resize` for a physical size, `retexture` for a new look, `rigging`/`animations` for
 motion, `mesh prepare-print` for a print-ready OBJ. `tasks get` reads an API task of any type by its ID
-alone; Creative Lab tasks are read with `meshy creative-lab PRODUCT STAGE get`.
+alone; a Creative Lab task is read with its product's own `meshy creative-lab … get` (the
+printing skill's Creative Lab reference).
 
 Ask only when the reference is genuinely ambiguous (several candidates, none obviously the one),
 and then ask with the candidates listed — never by asking the user to find a task ID. A missing

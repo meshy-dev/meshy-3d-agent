@@ -65,7 +65,7 @@ test('printing recipes carry the JSON flag and an explicit workspace on writes, 
     const a = argv(line);
     assert.equal(a.slice(-2).join(' '), '--format json', `ends with --format json: ${line}`);
     for (const removed of ['--no-update-check', '--async', '--output-schema', '--project', '--stage', '--output-dir', '--resource']) {
-      assert.ok(!a.includes(removed), `the CLI refuses ${removed}: ${line}`);
+      assert.ok(!a.includes(removed), `a 1.x recipe does not pass ${removed}: ${line}`);
     }
     if (a.some(x => ['prepare-print', '--output', '-o'].includes(x))) {
       assert.ok(a.includes('--workspace'), line);
@@ -77,6 +77,8 @@ test('printing recipes carry the JSON flag and an explicit workspace on writes, 
   assert.match(doc, /base_stl.*only if listed/);
   assert.match(doc, /model\.obj\.zip/);
 });
+
+const MULTI_VIEW_PROMPT = 'A single solid owl figurine on a broad flat base';
 
 test('the documented white, analysis, repair, multicolor and split creates submit the expected payloads', { skip }, async t => {
   const f = await fixture(t);
@@ -108,6 +110,8 @@ test('the documented white, analysis, repair, multicolor and split creates submi
       case 'image-to-image':
         // A reference image for a print: one model chosen up front, and multi-view never with a ratio.
         assert.equal(p.ai_model, 'gpt-image-2-5-flare');
+        // printing.md's multi-view recipe is the short owl prompt; no other reference image asks for views.
+        assert.equal(p.generate_multi_view === true, p.prompt === MULTI_VIEW_PROMPT, `multi-view only on the multi-view recipe: ${line}`);
         if (p.generate_multi_view === true) { multiView++; assert.equal(p.aspect_ratio, undefined); }
         if (resource === 'image-to-image') assert.match(p.reference_image_urls[0], /^data:image\/png;base64,/);
         break;

@@ -10,8 +10,9 @@ these need 1.x. A login made with CLI 0.8 keeps working.
 
 - Requirements: Meshy CLI 1.0.0 or later. Node.js 22.12 is no longer required; npm installs the
   CLI, and the temporary package is `npm exec --yes --package=meshy-cli@1.0.0 -- meshy`.
-- Commands print the `meshy.cli/v2` envelope. `--no-update-check` and `--async` are gone: a
-  create returns once the task is accepted, and `meshy tasks wait TASK_ID` and
+- Commands print the `meshy.cli/v2` envelope. Recipes no longer pass `--no-update-check` (1.x
+  shows its update notice only on an interactive terminal), and `--async` is gone: a create
+  returns once the task is accepted, and `meshy tasks wait TASK_ID` and
   `meshy tasks get TASK_ID` read any API task by its ID (Creative Lab tasks through
   `meshy creative-lab`). `create --wait` is mentioned as a
   shortcut; the recipes keep create and wait apart so the ID is noted first.

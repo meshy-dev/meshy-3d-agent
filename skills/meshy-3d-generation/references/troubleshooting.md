@@ -75,8 +75,9 @@ there was one. OAuth errors also name `error.details.oauth_error`.
 A create may have reached Meshy even if the response was lost. On `submission_unknown`
 (exit 10), retain the original operation ID (`result.submission.operation_id`, the local journal
 record of that create; `meshy operations show OPERATION_ID` gives its `started_at`). Then list
-the tasks of that type on the same account, newest first, and request the next `--page-num`
-while `has_more` is `true` and the page's oldest task is still newer than `started_at`:
+the API tasks of that type on the same account, newest first, and request the next `--page-num`
+while `has_more` is `true` and the page's oldest task is still newer than `started_at` (an RFC 3339
+time; a task's `created_at` is Unix milliseconds):
 
 ```bash
 meshy tasks list --type TASK_TYPE --page-size 100 --format json
@@ -85,10 +86,16 @@ meshy operations resolve OPERATION_ID --task-id TASK_ID --format json
 meshy operations resolve OPERATION_ID --not-created --format json
 ```
 
-`TASK_TYPE` is the create's type, such as `image-to-3d`. A task created after `started_at` whose
-`input` matches the request is that create: bind it with `--task-id`, so a replay of that
-operation ID returns it with no new request, and carry on with `tasks get`/`tasks wait`. Finding
-no match does not prove that nothing was created: keep the record unknown and tell the user that
+`TASK_TYPE` is the type the task carries, not always the command name: `image-to-3d`,
+`text-to-3d` (preview and refine), `rig` for rigging, `animate` for animations. A task created
+after `started_at` whose `input` matches the request is a candidate, not proof. Bind it with
+`--task-id` only when it is the only candidate and its `input` shows it is this request; a replay
+of that operation ID then returns it with no new request, and you carry on with
+`tasks get`/`tasks wait`. A local file comes back as a URL, not the data URI that was sent, so
+such a request is confirmed only by the user. With several candidates (another create with the
+same input may be running) or one you cannot confirm, keep the record unknown, show the user the
+candidate IDs and bind the one they confirm. Finding no candidate, or failing to read the list,
+does not prove that nothing was created: keep the record unknown and tell the user that
 the request may already have been accepted and charged. Only when the user, told that, chooses to
 submit again, release the ID with `--not-created`; the original create run again with
 `--operation-id OPERATION_ID` is then a new paid create. Creative Lab tasks are not in
@@ -99,7 +106,7 @@ automatically. Changing authentication or account during recovery can also cause
 conflict.
 
 If a task ID is already known, retrieve or wait on **that same task** with `tasks get` /
-`tasks wait`. A polling timeout, or a task paused at 99%, does not cancel the remote task.
+`tasks wait` (a Creative Lab task with its product's own `get` / `wait`). A polling timeout, or a task paused at 99%, does not cancel the remote task.
 Resume waiting; do not create a replacement. `tasks wait` already rides out a rate limit, a
 server error or a slow response on a status check and polls again, so one of those is not a
 reason to stop either.

@@ -31,9 +31,9 @@ LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 RUNNER = ["npm", "exec", "--yes", f"--package=meshy-cli@{MIN_CLI}", "--"]
 # Written paths are placeholders resolved from the user's request, never a hardcoded directory.
 WORKSPACE_FLAGS = ("--workspace", "WORKSPACE")
-# 0.8 flags and commands the 1.x CLI does not have: it refuses an unknown flag (exit 2), so a
-# documented command must not carry one. Value: what replaces it. --no-update-check is kept out
-# because the skills never need it: 1.x prints its update notice only on an interactive terminal.
+# 0.8 flags a 1.x recipe must not pass: the 1.x CLI refuses an unknown flag (exit 2).
+# --no-update-check is listed too, whether or not the CLI accepts it: the skills never need it,
+# since the update notice shows only on an interactive terminal. Value: what replaces the flag.
 REMOVED_FLAGS = {
     "--no-update-check": "nothing (no update notice reaches a non-interactive agent)",
     "--async": "nothing (create returns once the task is accepted)",
@@ -118,7 +118,7 @@ def validate_skill(folder):
                 continue
             require("--format" in argv and argv[argv.index("--format") + 1] == "json", f"{file}: missing JSON output")
             for flag, instead in REMOVED_FLAGS.items():
-                require(flag not in argv, f"{file}: {flag} does not exist in CLI 1.x; use {instead}: {shlex.join(argv)}")
+                require(flag not in argv, f"{file}: a 1.x recipe does not pass {flag}; use {instead}: {shlex.join(argv)}")
             require(argv[1] not in REMOVED_COMMANDS, f"{file}: meshy {argv[1]} does not exist in CLI 1.x; use meshy {REMOVED_COMMANDS.get(argv[1])}")
             require(argv[1] not in API_RESOURCES or argv[2] in ("create", "check"), f"{file}: meshy {argv[1]} {argv[2]}: read tasks with meshy tasks get/wait")
             require(argv[1:2] != ["balance"] or argv[2:3] == ["get"], f"{file}: the balance is meshy balance get")

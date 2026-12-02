@@ -39,8 +39,9 @@ these need 1.x. A login made with CLI 0.8 keeps working.
   writes a sidecar too. Sidecars record the whole task (`task.id`, `task.type`). Previous API tasks
   are found with `meshy tasks list --type …`; Creative Lab tasks are not listed there.
 - Exit 9 is `error.code: "credit"` with `error.details.code` (`insufficient_credits`,
-  `credit_limit_reached`, `plan_upgrade_required`); an unknown submission is matched against
-  the paged `meshy tasks list` of its type, and stays unknown when no task matches.
+  `credit_limit_reached`, `plan_upgrade_required`); for an unknown submission the paged
+  `meshy tasks list` of its type gives candidates only, and the record stays unknown until the
+  user, or evidence beyond the list, confirms one.
 - Printing: `meshy print analyze|repair|multi-color|split create`. Every analysis checks thin
   walls (FDM at 150 mm tall unless told otherwise); split takes refine and retexture results and
   can keep the texture (`--keep-texture`). Rigging takes up to 380,000 triangles.

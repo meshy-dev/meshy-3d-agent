@@ -88,15 +88,15 @@ meshy operations resolve OPERATION_ID --not-created --format json
 
 `TASK_TYPE` is the type the task carries, not always the command name: `image-to-3d`,
 `text-to-3d` (preview and refine), `rig` for rigging, `animate` for animations. A task created
-after `started_at` whose `input` matches the request is a candidate, not proof. Bind it with
-`--task-id` only when it is the only candidate and its `input` shows it is this request; a replay
-of that operation ID then returns it with no new request, and you carry on with
-`tasks get`/`tasks wait`. A local file comes back as a URL, not the data URI that was sent, so
-such a request is confirmed only by the user. With several candidates (another create with the
-same input may be running) or one you cannot confirm, keep the record unknown, show the user the
-candidate IDs and bind the one they confirm. Finding no candidate, or failing to read the list,
-does not prove that nothing was created: keep the record unknown and tell the user that
-the request may already have been accepted and charged. Only when the user, told that, chooses to
+after `started_at` whose `input` matches the request is only a lead: the list does not say which
+create made a task, and another session on the same account may have sent the same request. Even
+a single candidate is bound with `--task-id` only on evidence beyond the list: the user confirms
+the task is this request, or this create's task ID was kept somewhere else. Until then keep the
+record unknown and show the user the candidate IDs. Once bound, a replay of that operation ID
+returns the task with no new request, and you carry on with `tasks get`/`tasks wait`. Some
+unknown submissions therefore cannot be resumed automatically. Finding no candidate, or failing
+to read the list, does not prove that nothing was created: keep the record unknown and tell the
+user that the request may already have been accepted and charged. Only when the user, told that, chooses to
 submit again, release the ID with `--not-created`; the original create run again with
 `--operation-id OPERATION_ID` is then a new paid create. Creative Lab tasks are not in
 `tasks list`, so an unknown Creative Lab submission stays unknown: report it. A record still at

@@ -17,13 +17,14 @@ interchangeable.
 
 Substitute PRODUCT in the commands below with
 exactly `figure`, `vinyl-figure`, `brick-figure`, `lamp`, `keychain`, `fridge-magnet` or `keycap`.
-`fidget-pixel` uses the same wait and download commands; only its prototype create below
-adds `--type`:
+`fidget-pixel` uses the same wait and file commands; only its prototype create below
+adds `--type`. Creative Lab tasks are read through their own product commands: `tasks get`,
+`tasks wait`, `download` and `tasks delete` answer not found for them.
 
 ```bash
-meshy creative-lab PRODUCT prototype create --image-url INPUT_IMAGE --name "print product" --async --format json --no-update-check
-meshy creative-lab PRODUCT prototype wait PROTOTYPE_ID --timeout 600 --format json --no-update-check
-meshy download --resource creative-lab.PRODUCT.prototype --task-id PROTOTYPE_ID --list --format json --no-update-check
+meshy creative-lab PRODUCT prototype create --image-url INPUT_IMAGE --name "print product" --format json
+meshy creative-lab PRODUCT prototype wait PROTOTYPE_ID --timeout 600 --format json
+meshy creative-lab PRODUCT prototype download PROTOTYPE_ID --list --format json
 ```
 
 A keychain can carry a name: add `--name-text "TEXT"` (up to 10 characters, CJK included) to
@@ -32,21 +33,21 @@ inherits it, while `--name` only labels the task. The fidget board's
 prototype needs the subject type, `person` (a chibi sprite) or `other` (a bead-art icon):
 
 ```bash
-meshy creative-lab fidget-pixel prototype create --image-url INPUT_IMAGE --type person --name "print product" --async --format json --no-update-check
+meshy creative-lab fidget-pixel prototype create --image-url INPUT_IMAGE --type person --name "print product" --format json
 ```
 
-Review the returned concept image (lamp also supplies a lampshade GLB). Select the image's actual
-asset key from the list if downloading a preview; do not guess a key. Continue to the intended
+Review the returned concept image (lamp also supplies a lampshade GLB). Take the image's actual
+key from the list when saving a preview; do not guess a key. Continue to the intended
 build if already authorized; ask only for a needed design choice or new cost outside the agreed
 scope. Each create below is an **alternative**, not builds to run in sequence:
 
 ```bash
-meshy creative-lab figure build create --input-task-id PROTOTYPE_ID --async --format json --no-update-check
-meshy creative-lab lamp build create --input-task-id PROTOTYPE_ID --model-format stl --options '{"diameter_mm":180,"light_source_preset":"none"}' --async --format json --no-update-check
-meshy creative-lab keychain build create --input-task-id PROTOTYPE_ID --model-format obj --options '{"size_mm":50}' --async --format json --no-update-check
-meshy creative-lab fridge-magnet build create --input-task-id PROTOTYPE_ID --model-format obj --options '{"size_mm":60}' --async --format json --no-update-check
-meshy creative-lab keycap build create --input-task-id PROTOTYPE_ID --candidate-id CANDIDATE_ID --async --format json --no-update-check
-meshy creative-lab fidget-pixel build create --input-task-id PROTOTYPE_ID --async --format json --no-update-check
+meshy creative-lab figure build create --input-task-id PROTOTYPE_ID --format json
+meshy creative-lab lamp build create --input-task-id PROTOTYPE_ID --model-format stl --options '{"diameter_mm":180,"light_source_preset":"none"}' --format json
+meshy creative-lab keychain build create --input-task-id PROTOTYPE_ID --model-format obj --options '{"size_mm":50}' --format json
+meshy creative-lab fridge-magnet build create --input-task-id PROTOTYPE_ID --model-format obj --options '{"size_mm":60}' --format json
+meshy creative-lab keycap build create --input-task-id PROTOTYPE_ID --candidate-id CANDIDATE_ID --format json
+meshy creative-lab fidget-pixel build create --input-task-id PROTOTYPE_ID --format json
 ```
 
 Figure, vinyl figure and brick figure have **no** build `--options` or `--model-format`; build the
@@ -73,48 +74,53 @@ Each product's page at `https://docs.meshy.ai/en/api/creative-lab-PRODUCT` has t
 The collapsible fidget has a single stage, straight from the photo, with no prototype to review:
 
 ```bash
-meshy creative-lab fidget-collapsible create --image-url INPUT_IMAGE --async --format json --no-update-check
-meshy creative-lab fidget-collapsible wait BUILD_ID --timeout 600 --format json --no-update-check
+meshy creative-lab fidget-collapsible create --image-url INPUT_IMAGE --format json
+meshy creative-lab fidget-collapsible wait BUILD_ID --timeout 600 --format json
 ```
 
-Download it with `--resource creative-lab.fidget-collapsible --model-format stl`. For every
-two-stage product, read BUILD_ID from the chosen create, note PROTOTYPE_ID as its parent, wait:
+List and save its files with `meshy creative-lab fidget-collapsible download BUILD_ID` as below. For
+every two-stage product, read BUILD_ID from the chosen create, note PROTOTYPE_ID as its parent,
+wait:
 
 ```bash
-meshy creative-lab PRODUCT build wait BUILD_ID --timeout 600 --format json --no-update-check
-meshy download --resource creative-lab.PRODUCT.build --task-id BUILD_ID --list --format json --no-update-check
+meshy creative-lab PRODUCT build wait BUILD_ID --timeout 600 --format json
+meshy creative-lab PRODUCT build download BUILD_ID --list --format json
 ```
 
-Choose the actual delivered asset, not a guessed filename:
+Choose the actual delivered file from that list (`result.files`), by its key, not a guessed
+filename:
 
-| Product / requested output | Selector | Delivered form |
+| Product / requested output | File to pick in the list | Delivered form |
 |---|---|---|
-| Figure | `--model-format obj` or `--model-format glb` | OBJ with MTL/texture dependencies, or GLB |
-| Lamp STL | `--asset model.lamp_stl` | `lamp.stl` |
-| Lamp fixture mount | `--asset model.base_stl`, **only if listed** | `base.stl` |
-| Lamp ZIP | `--asset model.bundle_zip` | `bundle.zip` |
-| Keychain / fridge-magnet GLB | `--model-format glb` | GLB |
-| Keychain / fridge-magnet OBJ | `--asset model.obj` | **model.obj.zip**, containing OBJ/MTL/texture |
-| Keychain / fridge-magnet ZIP | `--asset model.bundle_zip` | ZIP bundle |
+| Figure | the OBJ (with its MTL/texture dependencies) or the GLB | OBJ with MTL/texture dependencies, or GLB |
+| Lamp STL | `model_urls.lamp_stl` | `lamp.stl` |
+| Lamp fixture mount | `model_urls.base_stl`, **only if listed** | `base.stl` |
+| Lamp ZIP | `model_urls.bundle_zip` | `bundle.zip` |
+| Keychain / fridge-magnet GLB | the GLB | GLB |
+| Keychain / fridge-magnet OBJ | `model_urls.obj`, an archive | **model.obj.zip**, containing OBJ/MTL/texture |
+| Keychain / fridge-magnet ZIP | `model_urls.bundle_zip` | ZIP bundle |
 | Vinyl / brick figure | as Figure | as Figure |
-| Keycap GLB | `--model-format glb` | GLB, real-world millimetres |
-| Keycap OBJ | `--asset model.obj_zip` | ZIP bundle with OBJ/MTL/texture |
-| Fidget board | `--model-format 3mf` | one 3MF, one object per piece |
-| Collapsible fidget | `--model-format stl` (resource `creative-lab.fidget-collapsible`) | STL; a preview GLB when listed |
+| Keycap GLB | the GLB | GLB, real-world millimetres |
+| Keycap OBJ | `model_urls.obj_zip` | **model.obj.zip**, with OBJ/MTL/texture |
+| Fidget board | the 3MF | one 3MF, one object per piece |
+| Collapsible fidget | the STL | STL; a preview GLB when listed |
 
-A concrete lamp-shade download (only for the STL build):
+A concrete lamp-shade download (only for the STL build), with LAMP_STL_KEY the key the list shows
+(`model_urls.lamp_stl`):
 
 ```bash
-meshy download --resource creative-lab.lamp.build --task-id BUILD_ID --asset model.lamp_stl --output-dir "JOB_DIR/lamp" --workspace "WORKSPACE" --format json --no-update-check
+meshy creative-lab lamp build download BUILD_ID --asset LAMP_STL_KEY -o "JOB_DIR/lamp" --workspace "WORKSPACE" --format json
 ```
 
-For another listed asset, adapt the resource, selector and stage-specific output directory.
-Repeat `--asset` to select multiple actual parts. The CLI does not extract archives; do not label
+For another listed file, adapt the product, stage, key and stage-specific output directory.
+Repeat `--asset` to select multiple actual parts; without `--asset`, `download` (and `get … -o`)
+saves the default files the list marks. The CLI does not extract archives; do not label
 a downloaded ZIP as print-ready OBJ. Check the product's actual units
 and orientation in the slicer; the generic Y-up rotation is not a blanket requirement for product
 STL/3MF/relief bundles. A figure OBJ that is Y-up can use the local preparation recipe.
 
 For multicolor figure/keychain/magnet, obtain the **textured build GLB** (request GLB for relief
-builds when that is the intended route), then use `multi-color-print --model-url` as in the multicolor
-section of [printing](printing.md). Never feed an OBJ ZIP or lamp STL into the GLB/FBX multicolor input. A second build is a
-separate paid operation, so choose the intended output up front.
+builds when that is the intended route), then use `print multi-color create --model-url` as in the
+multicolor section of [printing](printing.md). Never feed an OBJ ZIP or lamp STL into the GLB/FBX
+multicolor input. A second build is a separate paid operation, so choose the intended output up
+front.

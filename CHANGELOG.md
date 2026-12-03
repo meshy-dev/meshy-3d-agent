@@ -1,5 +1,61 @@
 # Changelog
 
+## [1.0.0] - Unreleased
+
+The skills now drive Meshy CLI 1.x, a native binary installed with `npm install -g meshy-cli@1`,
+and the Meshy v2 API. Install it before updating the skills: the 0.9.x skills need CLI 0.8, and
+these need 1.x. A login made with CLI 0.8 keeps working.
+
+### Changed
+
+- Requirements: Meshy CLI 1.0.0 or later. Node.js 22.12 is no longer required; npm installs the
+  CLI, and the temporary package is `npm exec --yes --package=meshy-cli@1.0.0 -- meshy`.
+- Commands print the `meshy.cli/v2` envelope. Recipes no longer pass `--no-update-check` (1.x
+  shows its update notice only on an interactive terminal), and `--async` is gone: a create
+  returns once the task is accepted, and `meshy tasks wait TASK_ID` and
+  `meshy tasks get TASK_ID` read any API task by its ID (Creative Lab tasks through
+  `meshy creative-lab`). `create --wait` is mentioned as a
+  shortcut; the recipes keep create and wait apart so the ID is noted first.
+- `result.task` is the v2 task object: results are under `output` (for example
+  `result.task.output.printability`), the request under `input`.
+- Sign-in is `meshy auth login` (device code by default) with the new stderr wording. `auth status`
+  only reads the stored credential, so the skills confirm a session with the free
+  `meshy balance get`. The two-step sign-in (`--no-wait`, `--device-flow`) does not exist in 1.x:
+  a host that cannot wait in the turn asks the user to sign in from their own terminal.
+  `auth list`/`auth use` are gone (`auth status` lists the profiles); `--api-key` is gone
+  (`MESHY_API_KEY` or `--api-key-file`).
+- Text-to-3d is one create (no `--mode`; the preview → refine pair stops working on
+  2027-03-15). A printed white model from text passes `--should-texture=false`, and colour comes
+  from retexture as for image models.
+- Every textured text-to-3d, image-to-3d, multi-image-to-3d and retexture recipe names its
+  `--texture-model`, which the v2 API requires. Smart topology and Meshy 6 Lite are `--ai-model` values
+  (`--model-type` and `--data` are gone); the `meshy-t2` default is 4,000 triangles. PBR and 4K
+  are asked for explicitly, since the API defaults to 2K without PBR.
+- Retexture uses `--texture-prompt`, `--texture-image-url` and `--uv-mode` (default `auto` keeps
+  usable UVs). Image commands use `--background` (transparent by default) in place of
+  `--remove-background`.
+- Boolean flags are switches (`--enable-pbr`, `--should-texture=false`); image lists repeat the
+  flag once per image.
+- The CLI no longer refuses texture combinations locally: the API answers 400 (exit 4,
+  `error.details.code`) before a task exists, and nothing is charged.
+- Downloads: `meshy download TASK_ID --list`, `--asset KEY` and `--all`, with `-o`; `download`
+  writes a sidecar too. Sidecars record the whole task (`task.id`, `task.type`). Previous API tasks
+  are found with `meshy tasks list --type …`; Creative Lab tasks are not listed there.
+- Exit 9 is `error.code: "credit"` with `error.details.code` (`insufficient_credits`,
+  `credit_limit_reached`, `plan_upgrade_required`); for an unknown submission the paged
+  `meshy tasks list` of its type (a Creative Lab one: its product's own `list`) gives candidates
+  only, and the record stays unknown until the user, or evidence beyond the list, confirms one.
+- Printing: `meshy print analyze|repair|multi-color|split create`. Every analysis checks thin
+  walls (FDM at 150 mm tall unless told otherwise); split takes text-to-3d and retexture results
+  and can keep the texture (`--keep-texture`). Rigging takes up to 380,000 triangles.
+- Creative Lab files are listed with `meshy creative-lab PRODUCT STAGE download ID --list` and
+  saved with `download ID --asset KEY -o DIR` (keys such as `model_urls.lamp_stl`).
+- Estimates: `meshy make "…" --dry-run` names the one create it would send and its
+  `estimated_credits`.
+- A local model is sent inline: GLB or glTF up to 100 MB. The 50 MiB CLI limit is gone.
+- `validate_skills.py` refuses 0.8-only flags and commands in documented commands, and the
+  contract tests run against the Go CLI's v2 requests.
+
 ## [0.9.8] - 2026-11-18
 
 ### Added

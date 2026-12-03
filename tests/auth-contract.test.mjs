@@ -1,439 +1,242 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
-import { join, resolve, extname } from 'node:path';
+import { chmod, readFile, readdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { test } from 'node:test';
+import { argv, harness, json, output, pick, readDoc, shellLines, skip } from './harness.mjs';
 
-// Set MESHY_CLI_BIN to a built CLI entrypoint (.js/.mjs/.cjs) or executable.
-// No install, real account, browser, paid endpoint, or personal config is used.
-const cli = process.env.MESHY_CLI_BIN;
-const skip = cli ? false : 'Set MESHY_CLI_BIN to test the real Meshy CLI 0.8.x';
+// setup.md, run as documented against a loopback authorization server and v2 API.
+// No real account, browser, paid endpoint or personal config is used.
+const setup = shellLines(readDoc('meshy-3d-generation/references/setup.md'));
+const documented = predicate => argv(pick(setup, predicate, 'setup command'));
+const LOGIN = documented(line => line === 'meshy auth login --format json');
+const STATUS = documented(line => line.startsWith('meshy auth status '));
+const BALANCE = documented(line => line === 'meshy balance get --format json');
+const BALANCE_KEY_FILE = documented(line => line.includes('--api-key-file'));
+const LOGIN_CN = documented(line => line.includes('--region cn'));
+const INSTRUCTION = /To sign in, open (\S+) and enter the code (\S+)/;
+// chmod cannot take write access away from root or on Windows.
+const noChmod = process.platform === 'win32' || process.getuid?.() === 0 ? 'needs a POSIX user who can lose write access' : false;
 
-async function fixture(t, handler) {
-  const root = await mkdtemp(join(tmpdir(), 'meshy-skill-auth-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
-  const server = createServer(handler);
-  await new Promise((done, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', done);
-  });
-  t.after(() => new Promise(done => {
-    server.close(done);
-    server.closeAllConnections();
-  }));
-  const origin = `http://127.0.0.1:${server.address().port}`;
-  const config = join(root, 'config');
-  const home = join(root, 'home');
-  const cwdA = join(root, 'generation');
-  const cwdB = join(root, 'printing');
-  await Promise.all([config, home, cwdA, cwdB].map(dir => mkdir(dir)));
-  // Allow only process-launch essentials; inherited Meshy secrets/overrides,
-  // NODE_OPTIONS, proxies and update notifier configuration cannot leak in.
-  const env = {};
-  for (const key of ['PATH', 'SystemRoot', 'SYSTEMROOT', 'WINDIR', 'PATHEXT']) {
-    if (process.env[key]) env[key] = process.env[key];
-  }
-  Object.assign(env, {
-    HOME: home, USERPROFILE: home, MESHY_CONFIG_DIR: config,
-    MESHY_CREDENTIALS_PATH: join(config, 'credentials.json'),
-    MESHY_BASE_URL_V1: `${origin}/openapi/v1`,
-    MESHY_BASE_URL_V2: `${origin}/openapi/v2`,
-    MESHY_BASE_URL_CREATIVE_LAB: `${origin}/openapi/creative-lab`,
-    MESHY_CLI_NO_UPDATE_NOTIFIER: '1', MESHY_KEYRING: 'file', MESHY_CLI_NO_BROWSER: '1',
-    MESHY_READ_TIMEOUT_MS: '2000',
-  });
-  const bin = resolve(cli);
-  const isJs = ['.js', '.mjs', '.cjs'].includes(extname(bin));
-  const execPath = isJs ? process.execPath : bin;
-  const execArgs = isJs ? [bin] : [];
-  function runRaw(args, cwd = cwdA, timeoutMs = 15000) {
-    return new Promise((done, reject) => {
-      const child = spawn(execPath, [...execArgs, ...args], { env, cwd, stdio: ['ignore', 'pipe', 'pipe'] });
-      let stdout = '', stderr = '';
-      const timer = setTimeout(() => { child.kill('SIGKILL'); reject(new Error('CLI exceeded its test deadline')); }, timeoutMs);
-      child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
-      child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
-      child.once('error', err => { clearTimeout(timer); reject(err); });
-      child.once('close', code => { clearTimeout(timer); done({ code, stdout, stderr }); });
-    });
-  }
-  async function run(args, cwd = cwdA) {
-    const commandArgs = [...(isJs ? [bin] : []), ...args, '--format', 'json', '--no-update-check'];
-    return new Promise((done, reject) => {
-      const child = spawn(isJs ? process.execPath : bin, commandArgs, {
-        env, cwd, stdio: ['ignore', 'pipe', 'pipe'],
+// An access token shaped as the server's: a JWT whose iss is the server's origin. Nothing here checks the signature.
+function mint(origin, name, lifetime) {
+  const enc = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  return `${enc({ alg: 'RS256', typ: 'at+jwt' })}.${enc({ iss: origin, jti: name, iat: now, exp: now + lifetime })}.sig`;
+}
+
+// A Meshy authorization server and the free balance read on one origin. `state` steers it:
+// `answers` are the token endpoint's replies to device-code polls before it issues tokens,
+// `lifetime` the first login's token lifetime, `refresh` 'ok' or an OAuth error code.
+function authServer(state) {
+  state.issued = [];
+  return (req, res) => {
+    const origin = state.origin;
+    if (req.path === '/.well-known/oauth-authorization-server') {
+      return json(res, 200, {
+        issuer: origin, token_endpoint: `${origin}/oauth/token`, revocation_endpoint: `${origin}/oauth/revoke`,
+        ...(state.noDevice ? {} : { device_authorization_endpoint: `${origin}/oauth/device_authorization` }),
+        grant_types_supported: ['refresh_token', 'urn:ietf:params:oauth:grant-type:device_code'],
       });
-      let stdout = '', stderr = '';
-      const timer = setTimeout(() => { child.kill(); reject(new Error('CLI exceeded 15 seconds')); }, 15000);
-      child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
-      child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
-      child.once('error', err => { clearTimeout(timer); reject(err); });
-      child.once('close', code => {
-        clearTimeout(timer);
-        try { done({ code, data: args.includes('--version') ? stdout.trim() : JSON.parse(stdout), stderr, stdout }); }
-        catch { reject(new Error(`CLI produced non-JSON output (exit ${code}): ${stderr}`)); }
+    }
+    if (req.path === '/oauth/device_authorization') {
+      return json(res, 200, {
+        device_code: 'synthetic-device-code-never-shown', user_code: state.userCode ?? 'WXYZ-1234',
+        verification_uri: state.verificationUri ?? 'https://www.meshy.ai/device',
+        verification_uri_complete: `${state.verificationUri ?? 'https://www.meshy.ai/device'}?user_code=${state.userCode ?? 'WXYZ-1234'}`,
+        expires_in: 300, interval: 1,
       });
-    });
-  }
-  const version = await run(['--version']);
-  assert.equal(version.code, 0);
-  assert.match(version.data, /^0\.8\.\d+$/, 'these contracts target Meshy CLI 0.8.x');
-  async function storeOauth(expiresAt = Date.now() + 3600000) {
-    await writeFile(env.MESHY_CREDENTIALS_PATH, JSON.stringify({
-      auth_version: 1, active_profile: 'shared', profiles: {
-        shared: { kind: 'oauth', access_token: 'synthetic-access-token',
-          refresh_token: 'synthetic-refresh-token', expires_at: expiresAt,
-          login_id: 'synthetic-login' },
-      },
-    }), { mode: 0o600 });
-  }
-  return {
-    root, cwdA, cwdB, run, runRaw, storeOauth, env, execPath, execArgs,
-    readStore: async () => JSON.parse(await readFile(env.MESHY_CREDENTIALS_PATH, 'utf8')),
+    }
+    if (req.path === '/oauth/token') {
+      const form = new URLSearchParams(req.payload);
+      assert.equal(form.get('client_id'), 'meshy-cli');
+      if (form.get('grant_type') === 'refresh_token' && state.refresh !== 'ok') return json(res, 400, { error: state.refresh });
+      if (form.get('grant_type') !== 'refresh_token' && state.answers?.length) {
+        const answer = typeof state.answers[0] === 'function' ? state.answers.shift()() : state.answers.shift();
+        if (answer) return json(res, 400, { error: answer });
+      }
+      const n = state.issued.length + 1;
+      const lifetime = n === 1 ? (state.lifetime ?? 3600) : 3600;
+      const tokens = { access_token: mint(origin, `access-${n}`, lifetime), refresh_token: `synthetic-refresh-${n}`, token_type: 'Bearer', expires_in: lifetime, user_id: 'synthetic-user' };
+      state.issued.push(tokens);
+      return json(res, 200, tokens);
+    }
+    if (req.path === '/openapi/v2/balance') return json(res, 200, { balance: 42, monthly_credits: 10, permanent_credits: 32, monthly_resets_at: null });
+    json(res, 404, { type: 'invalid_request_error', code: 'route_not_found', message: 'no such route', doc_url: null });
   };
 }
 
-function balance(res) {
-  res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ balance: 42 }));
+async function fixture(t, state = {}) {
+  const f = await harness(t, authServer(state), { apiKey: null, dirs: ['generation', 'printing'] });
+  state.origin = f.origin;
+  return { ...f, state, generation: f.paths[0], printing: f.paths[1] };
 }
 
-test('an existing OAuth profile is reused across generation and printing working directories', { skip }, async t => {
-  const requests = [];
-  const f = await fixture(t, (req, res) => {
-    requests.push({ path: req.url, auth: req.headers.authorization });
-    balance(res);
-  });
-  await f.storeOauth();
-  for (const cwd of [f.cwdA, f.cwdB]) {
-    const output = await f.run(['auth', 'status'], cwd);
-    assert.equal(output.code, 0);
-    assert.equal(output.data.schema_version, 'meshy.cli/v1', 'auth status prints the same envelope as every command');
-    assert.equal(output.data.command, 'auth.status');
-    assert.equal(output.data.ok, true);
-    assert.equal(output.data.result.authenticated, true);
-    assert.equal(output.data.result.verified, true);
-    assert.equal(output.data.result.source, 'file');
-    assert.equal(output.data.result.profile, 'shared');
-    assert.ok(!output.stdout.includes('synthetic-access-token'));
-    assert.ok(!output.stdout.includes('synthetic-refresh-token'));
-  }
-  assert.deepEqual(requests, [0, 1].map(() => ({
-    path: '/openapi/v1/balance', auth: 'Bearer synthetic-access-token',
-  })), 'only balance checks occur; no additional authorization or refresh');
-});
-
-test('status distinguishes absent credentials from a failed network verification despite shared exit 3', { skip }, async t => {
-  let requests = 0;
-  const f = await fixture(t, (req) => { requests++; req.socket.destroy(); });
-  const missing = await f.run(['auth', 'status']);
-  assert.equal(missing.code, 3);
-  assert.equal(missing.data.ok, true, 'ok says the command ran; the answer is in result and the exit code');
-  assert.equal(missing.data.result.authenticated, false);
-  assert.equal(requests, 0);
-  await f.storeOauth();
-  const disconnected = await f.run(['auth', 'status']);
-  assert.equal(disconnected.code, 3);
-  assert.equal(disconnected.data.ok, true);
-  assert.equal(disconnected.data.result.authenticated, true);
-  assert.equal(disconnected.data.result.verified, false);
-  assert.match(disconnected.data.result.hint, /network|connectivity/i);
-  assert.ok(requests > 0);
-});
-
-test('expired OAuth refreshes once and another working directory reuses the rotated session', { skip }, async t => {
-  const requests = [];
-  const refreshBodies = [];
-  const f = await fixture(t, (req, res) => {
-    requests.push({ method: req.method, path: req.url, auth: req.headers.authorization });
-    if (req.method === 'POST' && req.url === '/openapi/v1/oauth/token') {
-      let body = '';
-      req.setEncoding('utf8').on('data', chunk => { body += chunk; });
-      req.on('end', () => {
-        refreshBodies.push(JSON.parse(body));
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({
-          access_token: 'synthetic-rotated-access', refresh_token: 'synthetic-rotated-refresh',
-          token_type: 'Bearer', expires_in: 3600,
-        }));
-      });
-      return;
-    }
-    if (req.method === 'GET' && req.url === '/openapi/v1/balance') {
-      balance(res);
-      return;
-    }
-    res.writeHead(404);
-    res.end('{}');
-  });
-  await f.storeOauth(Date.now() - 1000);
-  const startedAt = Date.now();
-  const first = await f.run(['auth', 'status'], f.cwdA);
-  assert.equal(first.code, 0);
-  assert.equal(first.data.result.verified, true);
-  const stored = await f.readStore();
-  assert.equal(stored.active_profile, 'shared');
-  assert.equal(stored.profiles.shared.login_id, 'synthetic-login');
-  assert.ok(stored.profiles.shared.expires_at > startedAt + 3500000);
-  const raw = await readFile(f.env.MESHY_CREDENTIALS_PATH, 'utf8');
-  for (const secret of ['synthetic-rotated-access', 'synthetic-rotated-refresh']) {
-    assert.ok(!raw.includes(secret), 'the rotated tokens are stored encrypted, never in the clear');
-  }
-
-  const second = await f.run(['balance'], f.cwdB);
-  assert.equal(second.code, 0);
-  assert.equal(second.data.ok, true);
-  assert.equal(second.data.result.balance, 42);
-  assert.deepEqual(refreshBodies, [{
-    grant_type: 'refresh_token', refresh_token: 'synthetic-refresh-token', client_id: 'meshy-cli',
-  }]);
-  assert.deepEqual(requests, [
-    { method: 'POST', path: '/openapi/v1/oauth/token', auth: undefined },
-    ...[0, 1].map(() => ({
-      method: 'GET', path: '/openapi/v1/balance', auth: 'Bearer synthetic-rotated-access',
-    })),
-  ], 'one refresh and two reads; no new authorization flow');
-  for (const output of [first, second]) {
-    for (const secret of ['synthetic-refresh-token', 'synthetic-rotated-access', 'synthetic-rotated-refresh']) {
-      assert.ok(!`${output.stdout}${output.stderr}`.includes(secret), 'full tokens stay out of CLI output');
-    }
-  }
-});
-
-test('explicit key-file uses balance verification without requiring a stored profile', { skip }, async t => {
-  const requests = [];
-  const f = await fixture(t, (req, res) => {
-    requests.push({ path: req.url, auth: req.headers.authorization });
-    balance(res);
-  });
-  const keyFile = join(f.root, 'project.env');
-  await writeFile(keyFile, 'MESHY_API_KEY=msy_synthetic_key_file\n', { mode: 0o600 });
-  const output = await f.run(['balance', '--api-key-file', keyFile]);
-  assert.equal(output.code, 0);
-  assert.equal(output.data.ok, true);
-  assert.equal(output.data.result.balance, 42);
-  assert.deepEqual(requests, [{ path: '/openapi/v1/balance', auth: 'Bearer msy_synthetic_key_file' }]);
-  assert.ok(!output.stdout.includes('msy_synthetic_key_file'));
-});
-
-// setup.md "Two-step sign-in": step one returns at once with the link and a flow id and prints no
-// device code (the agent relays it to a chat); step two finishes that flow after the approval.
-test('two-step sign-in returns the link without the device code, then --device-flow finishes it', { skip }, async t => {
-  const DEVICE_CODE = 'synthetic-two-step-device-code';
-  let approved = false;
-  const f = await fixture(t, (req, res) => {
-    const reply = (status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
-    if (req.url === '/openapi/v1/oauth/device_authorization') {
-      return reply(200, {
-        device_code: DEVICE_CODE, user_code: 'TWOS-TEP1',
-        verification_uri: 'https://www.meshy.ai/device',
-        verification_uri_complete: 'https://www.meshy.ai/device?user_code=TWOS-TEP1',
-        expires_in: 300, interval: 1,
-      });
-    }
-    if (req.url === '/openapi/v1/oauth/token') {
-      if (!approved) return reply(400, { error: 'authorization_pending' });
-      return reply(200, { access_token: 'synthetic-two-step-access', refresh_token: 'synthetic-two-step-refresh', token_type: 'Bearer', expires_in: 3600, user_id: 'synthetic-user' });
-    }
-    if (req.url === '/openapi/v1/balance') return balance(res);
-    reply(404, {});
-  });
-
-  const start = await f.run(['auth', 'login', '--device', '--no-wait']);
-  assert.equal(start.code, 0, start.stderr);
-  assert.equal(start.data.result.status, 'device_flow_started');
-  assert.equal(start.data.result.verification_url, 'https://www.meshy.ai/device?user_code=TWOS-TEP1', 'the link carries the code');
-  assert.equal(start.data.result.user_code, 'TWOS-TEP1');
-  assert.ok(!`${start.stdout}${start.stderr}`.includes(DEVICE_CODE), 'step one prints no device code');
-
-  approved = true; // the user approved on their phone and replied
-  const finish = await f.run(['auth', 'login', '--device-flow', start.data.result.flow_id]);
-  assert.equal(finish.code, 0, finish.stderr);
-  assert.equal(finish.data.result.status, 'logged_in');
-  assert.equal(finish.data.result.verified, true);
-  for (const secret of [DEVICE_CODE, 'synthetic-two-step-access', 'synthetic-two-step-refresh']) {
-    assert.ok(!`${finish.stdout}${finish.stderr}`.includes(secret), 'no bearer secret is printed');
-  }
-  const status = await f.run(['auth', 'status'], f.cwdB);
-  assert.equal(status.data.result.verified, true);
-});
+const secretsIn = (state, ...outputs) => {
+  const text = outputs.map(o => `${o.stdout}${o.stderr}`).join('');
+  return ['synthetic-device-code-never-shown', ...state.issued.flatMap(t => [t.access_token, t.refresh_token])].filter(s => text.includes(s));
+};
 
 // CLI-level contract only: delayed synthetic approval completes the original process.
 // This does NOT prove an agent keeps its turn alive; that needs a host behavioral check.
-test('device login publishes the verification URL and code before it exits, then stores a verified session', { skip }, async t => {
-  const DEVICE_CODE = 'synthetic-device-code-never-shown';
-  let approved = false;
-  let codeDisplayed = false;
-  let pendingResponses = 0;
-  const requests = [];
-  const f = await fixture(t, (req, res) => {
-    requests.push(`${req.method} ${req.url}`);
-    const reply = (status, body) => {
-      res.writeHead(status, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(body));
-    };
-    if (req.url === '/openapi/v1/oauth/device_authorization') {
-      return reply(200, {
-        device_code: DEVICE_CODE, user_code: 'WXYZ-1234',
-        verification_uri: 'https://www.meshy.ai/device',
-        verification_uri_complete: 'https://www.meshy.ai/device?user_code=WXYZ-1234',
-        expires_in: 300, interval: 1,
-      });
-    }
-    if (req.url === '/openapi/v1/oauth/token') {
-      // Approval only happens once the test has seen the code on stderr: if the CLI buffered
-      // that line until exit, this flow could never complete and the test would fail.
-      if (!approved) {
-        assert.equal(codeDisplayed, true, 'the user can see the instruction during the pending period');
-        pendingResponses++;
-        if (pendingResponses === 2) approved = true; // browser approval after multiple waits
-        return reply(400, { error: 'authorization_pending' });
-      }
-      return reply(200, {
-        access_token: 'synthetic-device-access', refresh_token: 'synthetic-device-refresh',
-        token_type: 'Bearer', expires_in: 3600, user_id: 'synthetic-user',
-      });
-    }
-    if (req.url === '/openapi/v1/balance') return balance(res);
-    reply(404, {});
-  });
-
-  const login = await new Promise((done, reject) => {
-    const child = spawn(f.execPath, [...f.execArgs, 'auth', 'login', '--device', '--format', 'json', '--no-update-check'],
-      { env: f.env, cwd: f.cwdA, stdio: ['ignore', 'pipe', 'pipe'] });
-    let stdout = '', stderr = '', codeSeenWhileRunning = false;
-    const timer = setTimeout(() => { child.kill('SIGKILL'); reject(new Error('device login did not publish a code in time')); }, 20000);
-    child.stderr.setEncoding('utf8').on('data', chunk => {
-      stderr += chunk;
-      if (!codeSeenWhileRunning && /Enter code \S+ at https?:\/\/\S+/.test(stderr)) {
-        codeSeenWhileRunning = true;   // the user could act on it now, not after the process ends
-        codeDisplayed = true;        // showing the link must not complete the login
-      }
-    });
-    child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
-    child.once('error', error => { clearTimeout(timer); reject(error); });
-    child.once('close', code => { clearTimeout(timer); done({ code, stdout, stderr, codeSeenWhileRunning }); });
-  });
-
-  assert.equal(pendingResponses, 2, 'the same process survives multiple pending responses');
-  assert.equal(requests.filter(r => r.endsWith('/oauth/device_authorization')).length, 1);
-  assert.equal(login.codeSeenWhileRunning, true, 'the code is readable before the login process exits');
-  assert.equal(login.code, 0, login.stderr);
-  const match = /Enter code (\S+) at (https?:\/\/\S+)/.exec(login.stderr);
-  assert.equal(match[1], 'WXYZ-1234', 'the user code is shown verbatim');
-  assert.equal(match[2], 'https://www.meshy.ai/device', 'the verification URL is shown verbatim');
-  const envelope = JSON.parse(login.stdout);
-  assert.equal(envelope.schema_version, 'meshy.cli/v1');
+test('the documented login shows the link and code while it waits, and one stored session then serves both skills', { skip }, async t => {
+  let seen = false;
+  const pending = () => { assert.equal(seen, true, 'the user can read the instruction while the login waits'); return 'authorization_pending'; };
+  const f = await fixture(t, { answers: [pending, pending] });
+  const login = await f.run(LOGIN, { onStderr: text => { if (INSTRUCTION.test(text)) seen = true; } });
+  const envelope = output(login);
   assert.equal(envelope.command, 'auth.login');
-  assert.equal(envelope.ok, true);
   assert.equal(envelope.result.status, 'logged_in');
-  assert.equal(envelope.result.verified, true);
-  for (const secret of [DEVICE_CODE, 'synthetic-device-access', 'synthetic-device-refresh']) {
-    assert.ok(!`${login.stdout}${login.stderr}`.includes(secret), 'no bearer secret is printed to the user');
-  }
+  assert.equal(envelope.result.kind, 'oauth');
+  const [, url, code] = INSTRUCTION.exec(login.stderr);
+  assert.equal(url, 'https://www.meshy.ai/device', 'the verification URL is shown verbatim');
+  assert.equal(code, 'WXYZ-1234', 'the user code is shown verbatim');
+  assert.equal(f.state.answers.length, 0, 'the same process survives multiple pending polls');
+  assert.equal(f.requests.filter(r => r.path === '/oauth/device_authorization').length, 1);
 
-  // The original request can now continue, in the other skill's working directory, with no new flow.
-  const before = requests.length;
-  const status = await f.run(['auth', 'status'], f.cwdB);
-  assert.equal(status.code, 0);
-  assert.equal(status.data.result.verified, true);
-  assert.equal(status.data.result.source, 'file');
-  assert.deepEqual(requests.slice(before), ['GET /openapi/v1/balance'], 'no second authorization is started');
+  // The original request continues in the other skill's working directory, with no new flow.
+  const before = f.requests.length;
+  const status = output(await f.run(STATUS, { cwd: f.printing }));
+  assert.equal(status.result.authenticated, true);
+  assert.equal(status.result.source, 'file');
+  assert.equal(status.result.kind, 'oauth');
+  assert.equal(f.requests.length, before, 'auth status only reads the stored credential');
+  const balance = output(await f.run(BALANCE, { cwd: f.printing }));
+  assert.equal(balance.result.balance, 42);
+  assert.deepEqual(f.requests.slice(before).map(r => [r.path, r.auth]), [['/openapi/v2/balance', `Bearer ${f.state.issued[0].access_token}`]]);
+  assert.deepEqual(secretsIn(f.state, login, status, balance), [], 'no device code or token is printed');
 });
 
-// A denied or expired code is recoverable by asking for a new one, and never by spending money.
-test('a denied device code fails without clearing the flow or touching a paid endpoint', { skip }, async t => {
-  const requests = [];
-  const f = await fixture(t, (req, res) => {
-    requests.push(`${req.method} ${req.url}`);
-    res.writeHead(req.url.endsWith('/token') ? 400 : 200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify(req.url.endsWith('/token') ? { error: 'access_denied' } : {
-      device_code: 'synthetic-denied-code', user_code: 'DENY-0000',
-      verification_uri: 'https://www.meshy.ai/device', expires_in: 300, interval: 1,
-    }));
-  });
-  const login = await f.runRaw(['auth', 'login', '--device', '--format', 'json', '--no-update-check']);
-  assert.notEqual(login.code, 0, 'a denied approval is an error the agent must report');
-  assert.match(login.stderr, /Enter code DENY-0000 at https:\/\/www\.meshy\.ai\/device/);
-  const envelope = JSON.parse(login.stdout);
-  assert.equal(envelope.ok, false, 'the failure is an envelope on stdout, not bare text');
-  assert.equal(envelope.command, 'auth.login');
+test('status reports a missing credential as exit 3 and says where a present one came from, without a request', { skip }, async t => {
+  const f = await fixture(t);
+  const missing = output(await f.run(STATUS), 3);
+  assert.equal(missing.ok, false);
+  assert.equal(missing.error.code, 'auth');
+  assert.equal(missing.result.authenticated, false);
+  const env = output(await f.run(STATUS, { extraEnv: { MESHY_API_KEY: 'msy_synthetic_env_key' } }));
+  assert.equal(env.result.source, 'env');
+  assert.equal(env.result.kind, 'api_key');
+  await writeFile(join(f.generation, '.env'), 'MESHY_API_KEY=msy_synthetic_key_file\n', { mode: 0o600 });
+  const keyFile = output(await f.run([...STATUS, '--api-key-file', './.env']));
+  assert.equal(keyFile.result.source, 'env-file');
+  assert.deepEqual(f.requests, [], 'auth status never calls the API');
+
+  // setup.md section 6: the key file is verified with the free balance call, and never printed.
+  const balance = await f.run(BALANCE_KEY_FILE);
+  assert.equal(output(balance).result.balance, 42);
+  assert.deepEqual(f.requests.map(r => [r.path, r.auth]), [['/openapi/v2/balance', 'Bearer msy_synthetic_key_file']]);
+  assert.ok(![balance.stdout, balance.stderr, keyFile.stdout].join('').includes('msy_synthetic_key_file'));
+});
+
+test('an expired login is refreshed once and reused from the other directory; a refused refresh asks for a new login', { skip }, async t => {
+  const f = await fixture(t, { lifetime: 1, refresh: 'ok' });
+  output(await f.run(LOGIN));
+  await sleep(1100); // the first access token has expired
+  const first = output(await f.run(BALANCE));
+  assert.equal(first.result.balance, 42);
+  const second = output(await f.run(BALANCE, { cwd: f.printing }));
+  assert.equal(second.result.balance, 42);
+  const tokenCalls = f.requests.filter(r => r.path === '/oauth/token');
+  assert.equal(tokenCalls.filter(r => r.payload.includes('grant_type=refresh_token')).length, 1, 'one refresh serves both directories');
+  const rotated = `Bearer ${f.state.issued[1].access_token}`;
+  assert.deepEqual(f.requests.filter(r => r.path === '/openapi/v2/balance').map(r => r.auth), [rotated, rotated]);
+  const files = await readdir(f.config);
+  const store = await readFile(join(f.config, files.find(name => name.startsWith('credentials'))), 'utf8');
+  for (const secret of [f.state.issued[1].access_token, f.state.issued[1].refresh_token]) {
+    assert.ok(!store.includes(secret), 'the rotated tokens are stored sealed, never in the clear');
+  }
+
+  // setup.md section 2: once the site refuses the login, the command is exit 3 and status says needs_login.
+  f.state.refresh = 'invalid_grant';
+  f.state.issued.length = 0;
+  f.state.lifetime = 1;
+  output(await f.run(LOGIN));
+  await sleep(1100);
+  const refused = output(await f.run(BALANCE), 3);
+  assert.equal(refused.error.code, 'auth');
+  const status = output(await f.run(STATUS, { cwd: f.printing }), 3);
+  assert.equal(status.result.authenticated, false);
+  assert.ok(status.result.needs_login, 'status says the site stopped accepting the stored login');
+});
+
+// setup.md section 3, "Failure branches": each failure is told apart by its exit code and error.
+test('a denied code, a blocked network and a site without device sign-in fail differently, and never touch a paid endpoint', { skip }, async t => {
+  const denied = await fixture(t, { answers: ['access_denied'] });
+  const login = await denied.run(LOGIN);
+  const envelope = output(login, 3);
+  assert.equal(envelope.error.code, 'auth');
   assert.equal(envelope.error.details.oauth_error, 'access_denied', 'the OAuth reason is machine-readable');
-  assert.deepEqual(requests, ['POST /openapi/v1/oauth/device_authorization', 'POST /openapi/v1/oauth/token']);
+  assert.match(login.stderr, INSTRUCTION, 'the code was shown before the denial');
+  assert.deepEqual(denied.requests.map(r => r.path), ['/.well-known/oauth-authorization-server', '/oauth/device_authorization', '/oauth/token']);
+
+  const unreachable = await fixture(t);
+  const offline = await unreachable.run(LOGIN, { extraEnv: { MESHY_BASE_URL_V2: 'http://127.0.0.1:9/openapi/v2' } });
+  const network = output(offline, 7);
+  assert.equal(network.error.code, 'network');
+  assert.match(network.error.message, /OAuth metadata/);
+  assert.doesNotMatch(offline.stderr, INSTRUCTION, 'no code appears before the network failure');
+
+  const keyOnly = await fixture(t, { noDevice: true });
+  const noDevice = output(await keyOnly.run(LOGIN), 3);
+  assert.equal(noDevice.error.code, 'auth');
+  assert.equal(noDevice.error.recovery.action, 'use_api_key');
+  assert.ok(keyOnly.requests.every(r => !r.path.startsWith('/openapi/v2/')));
 });
 
-// The skills used to pass --output-schema v1 and to keep a `meshy project` folder. Both were removed
-// (0.5.0 and 0.7.0), so a stale recipe must fail loudly with exit 2 instead of being ignored.
-test('the removed --output-schema, --project, --stage and `meshy project` are usage errors, not silent no-ops', { skip }, async t => {
-  const requests = [];
-  const f = await fixture(t, (req, res) => { requests.push(req.url); balance(res); });
-  const stale = [
-    [['balance', '--output-schema', 'v1'], /unknown option '--output-schema'/],
-    [['text-to-3d', 'wait', 'task', '--project', 'dir'], /unknown option '--project'/],
-    [['text-to-3d', 'wait', 'task', '--stage', 'preview'], /unknown option '--stage'/],
-    [['download', '--resource', 'text-to-3d', '--task-id', 'task', '--project', 'dir'], /unknown option '--project'/],
-    [['project', 'init'], /unknown command 'project'/],
-  ];
-  for (const [args, message] of stale) {
-    const result = await f.runRaw([...args, '--format', 'json', '--no-update-check']);
-    assert.equal(result.code, 2, args.join(' '));
-    const envelope = JSON.parse(result.stdout);
-    assert.equal(envelope.ok, false);
-    assert.equal(envelope.error.code, 'usage');
-    assert.match(envelope.error.message, message);
+// setup.md sections 3 and 5: a sandbox that cannot write the store stops before the user approves anything.
+test('a store the CLI cannot write fails with exit 11 before a code is shown or a refresh is sent', { skip: skip || noChmod }, async t => {
+  const f = await fixture(t, { lifetime: 1, refresh: 'ok' });
+  output(await f.run(LOGIN));
+  await chmod(f.config, 0o500);
+  try {
+    const deviceRequests = f.requests.filter(r => r.path === '/oauth/device_authorization').length;
+    const login = await f.run(LOGIN);
+    const local = output(login, 11);
+    assert.equal(local.error.code, 'local_io');
+    assert.doesNotMatch(login.stderr, INSTRUCTION, 'the user is not asked to approve a login that cannot be stored');
+    assert.equal(f.requests.filter(r => r.path === '/oauth/device_authorization').length, deviceRequests);
+
+    await sleep(1100); // the stored token is due for a refresh
+    const due = output(await f.run(BALANCE), 11);
+    assert.equal(due.error.code, 'local_io');
+    assert.equal(f.requests.filter(r => r.payload?.includes?.('grant_type=refresh_token')).length, 0, 'no refresh is sent that could not be kept');
+  } finally {
+    await chmod(f.config, 0o700); // let the harness remove the folder
   }
-  assert.deepEqual(requests, [], 'nothing is sent for a rejected command line');
+});
+
+// Recipes written for the 0.x CLI must fail loudly with exit 2 instead of being ignored.
+test('flags and commands the 1.x CLI removed are usage errors, not silent no-ops', { skip }, async t => {
+  const f = await fixture(t);
+  for (const args of [
+    ['text-to-3d', 'create', '--mode', 'preview', '--prompt', 'x', '--async'],
+    ['auth', 'login', '--device'],
+    ['auth', 'login', '--no-wait'],
+    ['balance', 'get', '--output-schema', 'v1'],
+    ['tasks', 'wait', 'task', '--project', 'dir'],
+    ['download', '--resource', 'text-to-3d', '--task-id', 'task'],
+    ['image-to-3d', 'create', '--image-url', 'https://example.com/a.png', '--should-texture', 'false'],
+    ['project', 'init'],
+  ]) {
+    const result = output(await f.run([...args, '--format', 'json'], { extraEnv: { MESHY_API_KEY: 'msy_synthetic' } }), 2);
+    assert.equal(result.error.code, 'usage', args.join(' '));
+  }
+  assert.deepEqual(f.requests, [], 'nothing is sent for a rejected command line');
 });
 
 // setup.md section 7: a user on the China site signs in with `--region cn`; the region sticks to the profile.
-test('the documented China-site login works through the device flow, and the region is remembered for later commands', { skip }, async t => {
-  const setup = await readFile(new URL('../skills/meshy-3d-generation/references/setup.md', import.meta.url), 'utf8');
-  const documented = [...setup.matchAll(/```bash\n([\s\S]*?)```/g)].flatMap(match => match[1].split('\n')).filter(line => line.includes('--region cn'));
-  assert.equal(documented.length, 1, 'setup.md documents exactly one China-site login');
-  const requests = [];
-  const f = await fixture(t, (req, res) => {
-    requests.push(`${req.method} ${req.url}`);
-    const reply = (status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
-    if (req.url === '/openapi/v1/oauth/device_authorization') {
-      return reply(200, { device_code: 'synthetic-cn-device', user_code: 'CNCN-1234', verification_uri: 'https://meshy.cn/device', expires_in: 300, interval: 1 });
-    }
-    if (req.url === '/openapi/v1/oauth/token') {
-      return reply(200, { access_token: 'synthetic-cn-access', refresh_token: 'synthetic-cn-refresh', token_type: 'Bearer', expires_in: 3600 });
-    }
-    if (req.url === '/openapi/v1/balance') return balance(res);
-    reply(404, {});
-  });
-  const args = documented[0].split(' ').slice(1);
-  assert.deepEqual(args.slice(0, 4), ['auth', 'login', '--device', '--region']);
-  const login = await f.runRaw(args);
-  assert.equal(login.code, 0, login.stderr);
-  assert.match(login.stderr, /Enter code CNCN-1234 at https:\/\/meshy\.cn\/device/);
-  const envelope = JSON.parse(login.stdout);
-  assert.equal(envelope.result.status, 'logged_in');
-  assert.equal(envelope.result.verified, true);
+test('the documented China-site login signs in, and the region picks the hosts of later commands', { skip }, async t => {
+  const f = await fixture(t, { verificationUri: 'https://www.meshy.cn/device', userCode: 'CNCN-1234' });
+  const login = await f.run(LOGIN_CN);
+  assert.equal(output(login).result.status, 'logged_in');
+  assert.match(login.stderr, /To sign in, open https:\/\/www\.meshy\.cn\/device and enter the code CNCN-1234/);
 
-  // With no explicit base URL (nothing here talks to the network) the region picks the hosts.
-  const bare = { ...f.env };
-  for (const key of Object.keys(bare)) if (key.startsWith('MESHY_BASE_URL')) delete bare[key];
-  const local = (extra, args2) => new Promise((done, reject) => {
-    const child = spawn(f.execPath, [...f.execArgs, ...args2, '--format', 'json', '--no-update-check'], { env: { ...bare, ...extra }, cwd: f.cwdA, stdio: ['ignore', 'pipe', 'pipe'] });
-    let stdout = '', stderr = '';
-    child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
-    child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
-    child.once('error', reject);
-    child.once('close', code => { try { done({ code, data: JSON.parse(stdout), stderr }); } catch { reject(new Error(`non-JSON (exit ${code}): ${stdout} ${stderr}`)); } });
-  });
-  const origins = async extra => (await local(extra, ['doctor'])).data.result.checks.find(check => check.id === 'base_urls').detail;
-  assert.match(await origins({}), /api\.meshy\.ai/, 'global is the default');
-
-  const stored = await local({}, ['auth', 'login', '--with-key', 'msy_synthetic_region_key', '--no-verify', '--region', 'cn']);
-  assert.equal(stored.code, 0, stored.stderr);
-  assert.equal((await f.readStore()).profiles.default.region, 'cn', 'the region is stored on the profile');
-  assert.match(await origins({}), /v1 https:\/\/api\.meshy\.cn\/openapi\/v1/, 'later commands call the China host with no flag');
-  await local({}, ['auth', 'login', '--with-key', 'msy_synthetic_region_key', '--no-verify', '--region', 'global']);
-  assert.match(await origins({}), /api\.meshy\.ai/, '--region global switches back');
-  assert.match(await origins({ MESHY_REGION: 'cn' }), /api\.meshy\.cn/, 'MESHY_REGION=cn is the API-key session variant');
-  assert.ok(requests.every(request => request.includes('/openapi/v1/')), 'the loopback served only the device flow and the balance check');
+  // With no explicit base URL the region picks the hosts; auth status reads them without a request.
+  const bare = { MESHY_BASE_URL_V2: '' };
+  const origin = async extra => output(await f.run(STATUS, { extraEnv: { ...bare, ...extra } })).result.base_url;
+  output(await f.run(['auth', 'login', '--with-key', 'msy_synthetic_region_key', '--region', 'cn', '--format', 'json'], { extraEnv: bare }));
+  assert.equal(await origin({}), 'https://api.meshy.cn/openapi/v2', 'later commands call the China host with no flag');
+  output(await f.run(['auth', 'login', '--with-key', 'msy_synthetic_region_key', '--region', 'global', '--format', 'json'], { extraEnv: bare }));
+  assert.equal(await origin({}), 'https://api.meshy.ai/openapi/v2', '--region global switches back');
+  assert.equal(await origin({ MESHY_API_KEY: 'msy_synthetic', MESHY_REGION: 'cn' }), 'https://api.meshy.cn/openapi/v2', 'MESHY_REGION=cn is the API-key session variant');
 });

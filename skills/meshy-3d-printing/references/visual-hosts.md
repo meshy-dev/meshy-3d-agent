@@ -18,7 +18,7 @@ do not render, name the path instead.
 uploads nothing:
 
 ```bash
-meshy view "OUTPUT_FILE" --detach --no-open --format json --no-update-check
+meshy view "OUTPUT_FILE" --detach --no-open --format json
 ```
 
 It returns at once with `result.url` (`http://127.0.0.1:PORT/`). A background process serves

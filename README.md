@@ -1,8 +1,9 @@
 # Meshy 3D Agent
 
-Meshy skills for creating digital assets and preparing 3D prints. All three skills drive
-**Meshy CLI 0.8** (0.8.6 or later, `meshy`) on **Node.js 22.12+**. They are instructions and references only —
-no bundled runtime scripts. Current release: **0.9.8**.
+Meshy skills for creating digital assets and preparing 3D prints. The skills drive
+**Meshy CLI 1.x** (1.0.0 or later, `meshy`), a native binary installed with npm, and the Meshy v2
+API. They are instructions and references only — no bundled runtime scripts.
+Current release: **1.0.0**.
 
 **Requires a paid Meshy plan (Pro or above),** and generation spends Meshy credits. Sign in with
 your Meshy account; no API key needed. A Free account can sign in, but creating tasks is refused
@@ -34,25 +35,25 @@ name none — with a rendered preview alongside it and the task IDs for whatever
 
 Two more things worth knowing:
 
-- **The agent installs the CLI.** With Node 22.12+ and no `meshy` (or an older one), it runs
-  `npm install -g meshy-cli@0.8`. Where a global install is not allowed, or a newer CLI is
-  already installed, it runs the pinned package temporarily instead
-  (`npm exec --yes --package=meshy-cli@0.8.6 -- meshy …`).
+- **The agent installs the CLI.** With no `meshy` (or a 0.x one), it runs
+  `npm install -g meshy-cli@1`. Where a global install is not allowed, or a newer major version
+  is already installed, it runs the pinned package temporarily instead
+  (`npm exec --yes --package=meshy-cli@1.0.0 -- meshy …`).
 - **Local print work needs no account.** Rescaling an OBJ or opening a 3MF in a slicer runs
   entirely on your machine — no login, no balance check, no credits.
 
 ### Doing it by hand instead
 
 ```bash
-npm install -g meshy-cli@0.8
+npm install -g meshy-cli@1
 meshy --version
 meshy auth login
-meshy auth status --format json --no-update-check
+meshy balance get --format json
 ```
 
-Run `meshy auth login` from a desktop terminal and approve in your browser; in SSH, CI or
-container sessions use `meshy auth login --device` and open the verification URL it prints.
-Keep the login process alive until you have approved. The CLI stores and refreshes the session;
+`meshy auth login` prints a link and a code, opens the link when it runs in a terminal, and
+waits until you approve in your browser; in SSH, CI or container sessions open the printed link
+on any device. Keep the login process alive until you have approved. The CLI stores and refreshes the session;
 both skills reuse it under the same OS user and CLI configuration, in any directory. On the China
 site add `--region cn` to the login; the CLI remembers the region for later commands.
 
@@ -103,7 +104,7 @@ skills are listed. Clone into that folder rather than symlinking to it: Cursor s
 that points outside `~/.cursor/plugins/local`. On Enterprise plans an admin has to allow local
 plugin imports first.
 
-You need Node.js 22.12+ and the paid Meshy plan described at the top of this page. The skills
+You need npm (to install the CLI) and the paid Meshy plan described at the top of this page. The skills
 quote an estimate in credits and stay within the budget you approve before starting a paid task.
 
 Cursor's agent runs terminal commands in a sandbox that blocks most network access, so the first
@@ -142,22 +143,25 @@ REST API with an API key. It is gone; its task IDs remain usable from the CLI.
 The CLI sends prompts, media and task requests to the resolved Meshy API origins (normally
 `api.meshy.ai`, or `api.meshy.cn` on the China site); OAuth opens Meshy's browser page. Asset downloads and input URL preflights
 contact their media hosts without the API credential. npm is contacted when the CLI is installed
-or run as a temporary package; workflow commands disable the update notifier. An unexpected
-custom API or login origin must be resolved before credentials are sent.
+or run as a temporary package. An unexpected custom API or login origin must be resolved before
+credentials are sent.
 
 CLI profiles normally live in `~/.config/meshy/credentials.v2.json` with mode 0600, their keys
-and tokens encrypted under a key the OS keeps (Keychain, DPAPI or the Secret Service).
-`MESHY_CONFIG_DIR` moves the config root, including operation and device-flow state;
-`MESHY_CREDENTIALS_PATH` overrides only the credential file. The skills never read or copy tokens,
-and never print a token, device code or signed URL.
-`auth use` changes the shared active profile, so concurrent tasks should not switch accounts
-independently. Profile sharing is local, not automatic across machines or containers.
+and tokens encrypted under a key the OS keeps (Keychain, DPAPI or the Secret Service) or, where
+no OS store is usable (CI, containers, many SSH sessions), a 0600 `master.key` beside the file.
+`MESHY_CONFIG_DIR` moves the config root, including the journal of create requests;
+`MESHY_CREDENTIALS_PATH` overrides only the credential file. CLI 0.8 reads the same file, so a
+login made by either works for both. The skills never read or copy tokens, and never print a
+token, device code or signed URL.
+`auth login --profile` changes the shared active profile, so concurrent tasks should not switch
+accounts independently. Profile sharing is local, not automatic across machines or containers.
 
 Models, previews and the small `_meta.json` sidecar that records each delivered task are written
 inside one workspace per job: the directory you named, or `./meshy_output` when you named none.
 Every writing command carries that boundary explicitly, so a path outside it — including through
 a symlink — is refused rather than written. Downloads are selected, not fetched in every format;
-existing files are not overwritten, and `download` replaces one only with `--overwrite`. OBJ preparation writes a new file. Slicer integration launches a detected
+existing files are not overwritten, and a rerun replaces only the files the same task saved there
+before. OBJ preparation writes a new file. Slicer integration launches a detected
 installed application; a launch request is not proof the model was imported.
 
 ## Development and validation
@@ -182,16 +186,22 @@ marketplace schemas, downloaded from a pinned commit of cursor/plugins and check
 to list exactly the generation and printing skills.
 
 Tests use a loopback API, synthetic credentials and temporary config/workspace directories.
-`tests/runner-contract.test.mjs` additionally runs the documented `npm exec` entry point, so it
-populates an isolated npm cache from the registry on its first run and needs no `MESHY_CLI_BIN`.
-CI installs the pinned CLI into a temporary prefix; tests never contact production or spend
-credits. Without `MESHY_CLI_BIN`, the CLI contract tests skip explicitly — a skip is not a pass,
-so set it.
+`MESHY_CLI_BIN` is a Meshy CLI 1.x binary; until 1.0.0 is on npm, build it from the CLI
+repository with `go build -o bin/meshy ./cmd/meshy`, as CI does from a pinned commit.
+`tests/runner-contract.test.mjs` instead runs the documented `npm exec` entry point, so it
+populates an isolated npm cache from the registry on its first run and needs no `MESHY_CLI_BIN`;
+it reports itself as pending until the pinned version is published. A test for a command the CLI
+under test does not have yet is skipped with that command named. Tests never contact production or
+spend credits. Without `MESHY_CLI_BIN`, the CLI contract tests skip explicitly — a skip is not a
+pass, so set it.
 
 ## Upgrade and rollback
 
-Old task IDs remain usable: `get` or `wait` on the original resource by its ID; never recreate a
-task just to migrate. CLI 0.7.0 removed the project store (`meshy project`, `--project` and `--stage`
+Old task IDs remain usable: `meshy tasks get` or `meshy tasks wait` reads an API task of any type
+by its ID, tasks made with CLI 0.8 included; a Creative Lab task is read with its product's own
+`meshy creative-lab … get` (see the printing skill's Creative Lab reference); never recreate a task just to migrate. CLI 1.x keeps
+0.8's sign-in, so an existing login keeps working. Going back to the 0.9.x skills needs CLI 0.8
+again (`npm install -g meshy-cli@0.8`). CLI 0.7.0 removed the project store (`meshy project`, `--project` and `--stage`
 are gone), so a `metadata.json` or `history.json` left by an older version is not read: take the
 task IDs from it by hand. Returning to an old Python skill requires its old runtime and API-key
 setup; it cannot use the CLI OAuth store. Keep the CLI for inspecting in-flight tasks rather than

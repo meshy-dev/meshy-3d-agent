@@ -12,16 +12,16 @@ already exists.
 
 Two sources are legitimate. Use them, and say which one you used.
 
-1. **The CLI's own planner**, for the chains `make` runs (text prompt to textured model, image
-   to textured model). It calls nothing and spends nothing:
+1. **The CLI's own estimate**, for the one create `make` runs (a text prompt or an image to a
+   textured model). With `--dry-run` it calls nothing and spends nothing:
 
 ```bash
-meshy make "MODEL_DESCRIPTION" --dry-run --format json --no-update-check
+meshy make "MODEL_DESCRIPTION" --dry-run --format json
 ```
 
-   Read `steps[]` and `estimated_credits`. The numbers carry over to `text-to-3d`/`image-to-3d`
-   commands you run yourself only with the same settings (the default model, texture up to 4k, no
-   `--geometry-resolution`); Smart Topology, Meshy 6 Lite, 8k texture or the geometry pass are
+   Read `estimated_credits`; `command` and `request.body` show the create it would send. The
+   number carries over to a `text-to-3d`/`image-to-3d` create you run yourself only with the same
+   settings (the default model, texture up to 4k, no `--geometry-resolution`); Smart Topology, Meshy 6 Lite, 8k texture or the geometry pass are
    priced from the list below. The texture model alone does not change the price: a task costs
    the mesh plus the texture at its resolution.
 
@@ -32,35 +32,37 @@ meshy make "MODEL_DESCRIPTION" --dry-run --format json --no-update-check
    other than the default is in its *Texture models* table; the page is also served as
    Markdown at <https://docs.meshy.ai/api/pricing.md>.
 
-Nothing else is a quote. `meshy balance` reports the **balance**, not a price. Do not invent a
+Nothing else is a quote. `meshy balance get` reports the **balance**, not a price. Do not invent a
 cost command, reuse a `make` estimate for an unrelated chain, or state a precise figure for a
 stage neither source covers — say that the exact price is unknown and give the source to check.
 
 The real number arrives afterwards: `consumed_credits` on the finished task. Report it when it
 is present, and report it as unknown when it is not. Never assume zero. A task that ends
 `FAILED` is refunded. Studio and Enterprise
-teams can also list finished tasks with their charges through the free `meshy usage tasks` (Creative Lab and
+teams can also list finished tasks with their charges through the free `meshy usage tasks list` (Creative Lab and
 canceled tasks are not listed); any other account gets a permission error there, which says nothing about the job.
 
-Before starting, know whether the balance can cover the plan. The balance result also splits
-it into monthly credits, which reset on the date it gives, and permanent credits:
+Before starting, know whether the balance can cover the plan. `result.balance` is what can be
+spent now; the result also splits it into `monthly_credits`, which reset at `monthly_resets_at`
+(Unix milliseconds), and `permanent_credits`:
 
 ```bash
-meshy balance --format json --no-update-check
+meshy balance get --format json
 ```
 
 Spend rules: work already authorized by the user proceeds without asking again, stage by stage,
 to the end of the agreed plan. Ask only for a **new** cost the user has not agreed to — an extra
 stage, a second variant, a rerun after a disappointing result. One pause stays inside an agreed
 plan, and it is not about cost: a reference image is shown, and the model waits until the user
-approves it. Exit 9 (`insufficient_credit`) stops new paid submissions immediately: keep everything
-already produced, report what is missing and the cause the message gives (balance, plan or a key's
-credit limit; see Troubleshooting), and point at the account page rather than retrying.
+approves it. Exit 9 (`error.code: "credit"`) stops new paid submissions immediately: keep everything
+already produced, report what is missing and the cause `error.details.code` gives
+(`insufficient_credits`, `credit_limit_reached` or `plan_upgrade_required`; see Troubleshooting),
+and point at the account page rather than retrying.
 
 ## Waiting: the CLI polls, you narrate
 
-`create --async` returns an accepted ID; the matching `wait` blocks until the task is terminal
-and polls internally. Do not write a polling loop, do not shorten `--timeout` to poll by hand,
+`create` returns an accepted ID; `tasks wait` on it (for Creative Lab, the product's own `wait`)
+blocks until the task is terminal and polls internally, at the pace the API asks for. Do not write a polling loop, do not shorten `--timeout` to poll by hand,
 and do not finish your turn while a stage is still unfinished.
 
 Say what is running before each wait — the stage, the task ID and that generation typically
@@ -75,12 +77,14 @@ A finished 3D task normally carries a rendered thumbnail. It is free to fetch, a
 only cheap way to check the result actually matches the request.
 
 ```bash
-meshy download --resource RESOURCE --task-id TASK_ID --list --format json --no-update-check
-meshy download --resource RESOURCE --task-id TASK_ID --asset thumbnail.primary --output "JOB_DIR/preview-TASK_ID.png" --workspace "WORKSPACE" --format json --no-update-check
+meshy download TASK_ID --list --format json
+meshy download TASK_ID --asset thumbnail_url -o "JOB_DIR/preview-TASK_ID.png" --workspace "WORKSPACE" --format json
 ```
 
-`--list` shows the asset keys this task really has; `--kind thumbnail` takes every thumbnail it
-carries when there is more than one view. Take keys from the listing rather than guessing them.
+`--list` shows the files this task really has, with a `kind` for each; a task made with
+`--multi-view-thumbnails` also lists one `thumbnail_urls.<view>` key per view, and `--asset`
+repeats to take several. Take keys from the listing rather than guessing them. The download
+leaves a small sidecar beside the PNG as well; it is harmless.
 
 Then **open the downloaded PNG with the host's file-reading tool and look at it**, and show it
 to the user. Judge only what a render can show: is it the requested subject, is it complete, is
@@ -89,8 +93,7 @@ topology, watertightness, print reliability or polygon count — do not imply ot
 
 Post-processing tasks (convert, resize, multicolor, some builds) often have **no**
 thumbnail of their own. Walk back along the parent chain you kept (a convert's or repair's
-`--input-task-id`) and run the recipe above on the generation stage's task, with its own
-`RESOURCE` and `TASK_ID`. Never pay for a conversion or a regeneration just to obtain a picture.
+`--input-task-id`) and run the recipe above on the generation stage's `TASK_ID`. Never pay for a conversion or a regeneration just to obtain a picture.
 
 When no preview exists anywhere in the chain, say so plainly: the model was produced and
 downloaded, and it has not been visually checked. Missing previews never block the model
@@ -108,12 +111,12 @@ Deliver four things, every time:
    not return while the viewer runs, and sending it to the background with `&` does not help,
    because the viewer is stopped when your shell call ends. Where your chat shows images or web
    pages, see [visual-hosts.md](visual-hosts.md).
-3. **The task trail**: the producing task ID(s) and the resource each belongs to. That is what
-   makes the next request cheap. A delivery made with `-o` also leaves a sidecar beside the model
-   (`chest_meta.json` next to `chest.glb`, or `meta.json` in a directory; `download` and
-   `mesh prepare-print` leave none) recording the same resource and task ID. Name it in the
-   handover: a later "now as FBX" continues from that task instead of generating again. It holds
-   the task's signed URLs, so do not paste it.
+3. **The task trail**: the producing task ID(s) and the task type of each. That is what makes
+   the next request cheap. A delivery made with `-o` or `download` also leaves a sidecar beside
+   the model (`chest_meta.json` next to `chest.glb`, or `meta.json` in a directory;
+   `mesh prepare-print` leaves none) recording the whole task: `task.id`, `task.type`, the request
+   and the output. Name it in the handover: a later "now as FBX" continues from that task instead
+   of generating again. It holds the task's signed URLs, so do not paste it.
 4. **What it cost**: `consumed_credits` when reported, otherwise stated as unknown, plus any
    warnings that affect use.
 
@@ -129,29 +132,32 @@ wrong answer and a second charge.
 
 Look in this order and stop at the first confident match:
 
-1. This conversation: the task IDs and resource names from the job you just ran.
+1. This conversation: the task IDs from the job you just ran.
 2. The sidecar next to an earlier delivery: `<name>_meta.json`, or `meta.json` in a delivery
-   directory, holds its `resource` and task `id`. Find it with the host's file tools; there is no
+   directory, holds `task.id` and `task.type`. Find it with the host's file tools; there is no
    CLI command for it.
-3. The account's recent tasks for one resource, when no sidecar is left:
+3. The account's recent API tasks (not Creative Lab ones), newest first, narrowed to one type
+   when you know it (`text-to-3d`, `image-to-3d`, `rig`, `animate`, `remesh`, …):
 
 ```bash
-meshy text-to-3d list --page-size 10 --format json --no-update-check
+meshy tasks list --type image-to-3d --page-size 10 --format json
 ```
 
 4. A local model file the user points at — pass it to the step's `--model-url` input. A local
    file must be GLB or glTF (rigging, UV unwrap and multicolor: GLB); an STL, OBJ or FBX needs an
    http(s) URL or the task it came from.
 
-Meshy keeps a task's files for at most 3 days (Enterprise accounts longer). An older task answers
-not found (exit 5) and can no longer be chained by ID: pass the delivered local GLB or glTF to
+Meshy keeps a task's files for at most 3 days (Enterprise accounts longer); the task's
+`expires_at` says when. An older task answers not found (exit 5) and can no longer be chained by
+ID: pass the delivered local GLB or glTF to
 `--model-url` instead, and only if there is none, say that the model has to be generated again
 and what that costs.
 
 Then run the one step that is actually missing: `remesh` for a polygon budget, `convert` for a
-format, `resize` for a physical size, `retexture` for a new look, `rigging`/`animate` for motion,
-`mesh prepare-print` for a print-ready OBJ. Keep the task's own resource with its ID — an
-`image-to-3d` ID is not queried through `text-to-3d`.
+format, `resize` for a physical size, `retexture` for a new look, `rigging`/`animations` for
+motion, `mesh prepare-print` for a print-ready OBJ. `tasks get` reads an API task of any type by its ID
+alone; a Creative Lab task is read with its product's own `meshy creative-lab … get` (the
+printing skill's Creative Lab reference).
 
 Ask only when the reference is genuinely ambiguous (several candidates, none obviously the one),
 and then ask with the candidates listed — never by asking the user to find a task ID. A missing

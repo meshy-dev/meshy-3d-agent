@@ -24,7 +24,7 @@ adds `--type`. Creative Lab tasks are read through their own product commands: `
 ```bash
 meshy creative-lab PRODUCT prototype create --image-url INPUT_IMAGE --name "print product" --format json
 meshy creative-lab PRODUCT prototype wait PROTOTYPE_ID --timeout 600 --format json
-meshy creative-lab PRODUCT prototype get PROTOTYPE_ID --list --format json
+meshy creative-lab PRODUCT prototype download PROTOTYPE_ID --list --format json
 ```
 
 A keychain can carry a name: add `--name-text "TEXT"` (up to 10 characters, CJK included) to
@@ -78,41 +78,43 @@ meshy creative-lab fidget-collapsible create --image-url INPUT_IMAGE --format js
 meshy creative-lab fidget-collapsible wait BUILD_ID --timeout 600 --format json
 ```
 
-List and save its files with `meshy creative-lab fidget-collapsible get BUILD_ID` as below. For
+List and save its files with `meshy creative-lab fidget-collapsible download BUILD_ID` as below. For
 every two-stage product, read BUILD_ID from the chosen create, note PROTOTYPE_ID as its parent,
 wait:
 
 ```bash
 meshy creative-lab PRODUCT build wait BUILD_ID --timeout 600 --format json
-meshy creative-lab PRODUCT build get BUILD_ID --list --format json
+meshy creative-lab PRODUCT build download BUILD_ID --list --format json
 ```
 
-Choose the actual delivered file from that list, by its key, not a guessed filename:
+Choose the actual delivered file from that list (`result.files`), by its key, not a guessed
+filename:
 
 | Product / requested output | File to pick in the list | Delivered form |
 |---|---|---|
 | Figure | the OBJ (with its MTL/texture dependencies) or the GLB | OBJ with MTL/texture dependencies, or GLB |
-| Lamp STL | `lamp_stl` | `lamp.stl` |
-| Lamp fixture mount | `base_stl`, **only if listed** | `base.stl` |
-| Lamp ZIP | `bundle_zip` | `bundle.zip` |
+| Lamp STL | `model_urls.lamp_stl` | `lamp.stl` |
+| Lamp fixture mount | `model_urls.base_stl`, **only if listed** | `base.stl` |
+| Lamp ZIP | `model_urls.bundle_zip` | `bundle.zip` |
 | Keychain / fridge-magnet GLB | the GLB | GLB |
-| Keychain / fridge-magnet OBJ | the OBJ archive | **model.obj.zip**, containing OBJ/MTL/texture |
-| Keychain / fridge-magnet ZIP | `bundle_zip` | ZIP bundle |
+| Keychain / fridge-magnet OBJ | `model_urls.obj`, an archive | **model.obj.zip**, containing OBJ/MTL/texture |
+| Keychain / fridge-magnet ZIP | `model_urls.bundle_zip` | ZIP bundle |
 | Vinyl / brick figure | as Figure | as Figure |
 | Keycap GLB | the GLB | GLB, real-world millimetres |
-| Keycap OBJ | `obj_zip` | ZIP bundle with OBJ/MTL/texture |
+| Keycap OBJ | `model_urls.obj_zip` | **model.obj.zip**, with OBJ/MTL/texture |
 | Fidget board | the 3MF | one 3MF, one object per piece |
 | Collapsible fidget | the STL | STL; a preview GLB when listed |
 
 A concrete lamp-shade download (only for the STL build), with LAMP_STL_KEY the key the list shows
-for `lamp_stl`:
+(`model_urls.lamp_stl`):
 
 ```bash
-meshy creative-lab lamp build get BUILD_ID --asset LAMP_STL_KEY -o "JOB_DIR/lamp" --workspace "WORKSPACE" --format json
+meshy creative-lab lamp build download BUILD_ID --asset LAMP_STL_KEY -o "JOB_DIR/lamp" --workspace "WORKSPACE" --format json
 ```
 
 For another listed file, adapt the product, stage, key and stage-specific output directory.
-Repeat `--asset` to select multiple actual parts. The CLI does not extract archives; do not label
+Repeat `--asset` to select multiple actual parts; without `--asset`, `download` (and `get … -o`)
+saves the default files the list marks. The CLI does not extract archives; do not label
 a downloaded ZIP as print-ready OBJ. Check the product's actual units
 and orientation in the slicer; the generic Y-up rotation is not a blanket requirement for product
 STL/3MF/relief bundles. A figure OBJ that is Y-up can use the local preparation recipe.

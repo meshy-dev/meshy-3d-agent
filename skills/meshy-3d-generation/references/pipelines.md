@@ -16,7 +16,7 @@ human-readable progress text.
 
 | What the user wants | Route | Notes |
 |---|---|---|
-| A model from a description | recommend: text-to-image → the user approves the image → image-to-3d from that task; or text-to-3d preview, then refine when texture is wanted | offer both, image route first; see *Start from an image* below |
+| A model from a description | recommend: text-to-image → the user approves the image → image-to-3d from that task; or one text-to-3d create, textured unless `--should-texture=false` | offer both, image route first; see *Start from an image* below |
 | A model from a sketch, silhouette, line drawing or logo | image-to-image into a shaded image → the user approves it → image-to-3d from that task | an outline is not a photo; text-to-3d would ignore it |
 | A model whose exact shape matters: proportions, depth, sides or back one picture cannot show | multi-view text-to-image or image-to-image → the user approves the views → multi-image-to-3d from that task | see *Start from an image* below |
 | A model of a specific object in a photo | image-to-3d, textured by default (`--should-texture=false` for a draft) | one clean reference, whole subject visible; pick the models by project (below) |
@@ -25,7 +25,7 @@ human-readable progress text.
 | Many props for a game scene, or user-generated content, from images | image-to-3d with smart topology `--ai-model meshy-t2` and `--texture-model meshy-n1` | one task per prop |
 | Many drafts at a low cost | image-to-3d with `meshy-6-lite` geometry and texture | recipe under *Single image* below |
 | A new look for a model that exists | retexture that task or file | text prompt, style image, or photos of the real object |
-| A low-poly / game-ready asset on a budget | image-to-3d as in the game rows above, or text-to-3d preview with `--ai-model meshy-t2.5 --target-polycount N`, or remesh a standard model the user already has | ranges under *Single image* below; mobile/web budgets sit at the low end |
+| A low-poly / game-ready asset on a budget | image-to-3d as in the game rows above, or text-to-3d with `--ai-model meshy-t2.5 --target-polycount N`, or remesh a standard model the user already has | ranges under *Single image* below; mobile/web budgets sit at the low end |
 | An LOD chain from a model that exists | remesh the **existing** task, once per level | never regenerate for a second LOD |
 | A character that must move, or new actions for a rig | textured humanoid in A/T pose → rigging → bundled walk/run, a library action, or a generated motion | see [animation](animation.md) |
 | A motion clip without a character | text-to-motion | see [animation](animation.md) |
@@ -34,8 +34,8 @@ human-readable progress text.
 | A concept image or a style reference on its own | text-to-image / image-to-image | see *2D images* below |
 | A printable physical object | the print workflow, not these recipes | it sets geometry, format and texture from the start |
 
-Prefer the shortest chain that satisfies the request. An untextured mesh does not need refine;
-a GLB does not need a convert step.
+Prefer the shortest chain that satisfies the request. An untextured mesh is one create with
+`--should-texture=false`; a GLB does not need a convert step.
 
 ## Start from an image
 
@@ -65,8 +65,8 @@ draft, or names text-to-3d.
 
 ## Choose the models by project
 
-Image-to-3d and multi-image-to-3d make a model with two AI models: a geometry model builds the
-mesh and a texture model paints it. Choose models by project (geometry `ai_model` + `texture_model`):
+Text-to-3d, image-to-3d and multi-image-to-3d make a model with two AI models: a geometry model
+builds the mesh and a texture model paints it. Choose models by project (geometry `ai_model` + `texture_model`):
 
 | Project | Geometry | Texture |
 |---|---|---|
@@ -111,7 +111,7 @@ How the CLI sets each one:
   the file and sends it inline. Images: JPEG, PNG or WebP up to 20 MB.
 - **Who checks what.** The CLI refuses unknown flags and two members of an exclusive group
   (exit 2, `error.code: "usage"`) before anything is sent. A value it does not know (such as
-  `--ai-model meshy-n1` on a refine) is sent anyway with a warning. Combinations a model does
+  a model name newer than this CLI) is sent anyway with a warning. Combinations a model does
   not take are refused by the API: exit 4, `error.code: "validation"`, `error.details.code` such
   as `parameter_invalid_value`, `submission.state: "rejected"`, and no task, so nothing is
   charged. Drop or change the flag the message names; never resend the same request.
@@ -133,38 +133,27 @@ meshy tasks wait TASK_ID --timeout 600 --format json
 their own `meshy creative-lab` commands). `result.task` is the task
 object: `status`, `progress`, `input` (the request), `output` (the files and results, `null`
 until it SUCCEEDED), `consumed_credits` and `task_error`. Every later create chains by ID
-(`--input-task-id`, `--preview-task-id`, `--rig-task-id`), and every chained create has a
+(`--input-task-id`, `--rig-task-id`), and every chained create has a
 **new** ID to wait on. `create --wait` waits in the same command; the recipes keep create and
 wait apart so the ID is in your notes before the wait starts. A job that starts from an
 existing task needs no new generation step: `tasks get` or `tasks wait` on that task.
 
 ## Text and image models
 
-**Text:** preview makes geometry; only a SUCCEEDED text-to-3d preview can feed `--mode refine`.
-Uploaded, image-derived and remeshed models use retexture instead. Skip refine when the user
-asked for an untextured mesh.
+**Text:** one create goes from the description to a finished model. Like an image create it is
+textured unless `--should-texture=false`, and a textured one names its texture model:
 
 ```bash
-meshy text-to-3d create --mode preview --prompt "MODEL_DESCRIPTION" --target-formats glb --format json
+meshy text-to-3d create --prompt "MODEL_DESCRIPTION" --texture-model meshy-7 --enable-pbr --texture-resolution 4k --target-formats glb --format json
 ```
 
 Text-to-3d produces every format but 3MF unless `--target-formats` narrows it. For a humanoid
-intended for rigging, add `--pose-mode a-pose` or `t-pose`. The preview also takes
-`--ai-model meshy-t2.5` or `meshy-t2` with the polygon rules described for images below, or on
-the default model the paid `--geometry-resolution 2k|4k`. Wait on it, then refine when texturing
-is in scope:
-
-```bash
-meshy text-to-3d create --mode refine --preview-task-id PREVIEW_ID --enable-pbr --texture-resolution 4k --target-formats glb --format json
-```
-
-A refine takes its mesh from the preview, so `--ai-model` on a refine picks the texture model
-only, and `--texture-model` is ignored there. Leave `--ai-model` out to texture with the model
-that matches the preview: Meshy 7 for a `meshy-7.1` or smart-topology preview, Meshy 6 Lite for a
-`meshy-6-lite` preview, which refuses 4k and 8k, so drop `--texture-resolution` for one.
-`--ai-model meshy-n1` paints the 2K base color from the reference image a `meshy-7.1` preview
-keeps; drop `--enable-pbr` and `--texture-resolution` with it. A preview refuses
-`--texture-resolution`, and a refine refuses `--geometry-resolution`.
+intended for rigging, add `--pose-mode a-pose` or `t-pose`. It also takes `--ai-model meshy-t2.5`
+or `meshy-t2` with the polygon rules described for images below, or on the default model the
+paid `--geometry-resolution 2k|4k`. For an untextured mesh pass `--should-texture=false` and no
+texture flags. The older two steps (`--mode preview`, then `--mode refine --preview-task-id`)
+stop working on March 15, 2027: do not use them for new models. Uploaded, image-derived and
+remeshed models get a new texture with retexture.
 
 **Single image:** use a clean reference with the whole subject visible. The API textures by
 default and needs a texture model to do it; texturing is billed, so say which you want:

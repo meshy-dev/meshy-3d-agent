@@ -27,6 +27,21 @@ async function fixture(t) {
       const name = req.path.split('/').at(-1);
       return bytes(res, req, Buffer.from(name.endsWith('.obj') ? OBJ : name.endsWith('.zip') ? 'PK\x03\x04synthetic-zip' : `synthetic ${name}`));
     }
+    // Creative Lab: POST /openapi/creative-lab/PRODUCT/v1[/STAGE] answers {result: id}, and the task
+    // is read back from that path plus the id, with its files at the top of the task object.
+    const lab = req.method === 'POST' && req.path.match(/^\/openapi\/creative-lab\/([^/]+)\/v1(?:\/(prototype|build))?$/);
+    if (lab) {
+      const id = randomUUID();
+      const [, product, stage = 'build'] = lab;
+      const p = req.payload;
+      const model_urls = product !== 'lamp' || stage !== 'build'
+        ? { glb: `${origin}/assets/model.glb`, obj: `${origin}/assets/model.zip` }
+        : p.output?.format === 'zip' ? { bundle_zip: `${origin}/assets/bundle.zip` }
+        : { lamp_stl: `${origin}/assets/lamp.stl`, ...(p.options?.light_source_preset === 'none' ? {} : { base_stl: `${origin}/assets/base.stl` }) };
+      tasks.set(`${req.path}/${id}`, { id, type: `${product}-${stage}`, status: 'SUCCEEDED', progress: 100, model_urls, thumbnail_url: `${origin}/assets/preview.png` });
+      return json(res, 202, { result: id });
+    }
+    if (tasks.has(req.path)) return json(res, 200, tasks.get(req.path));
     if (req.method === 'POST') {
       const id = randomUUID();
       const path = req.path.replace(/^\/openapi\/v2\//, '');
@@ -35,7 +50,7 @@ async function fixture(t) {
       if (path === 'print/repair') output.model_urls = { glb: `${origin}/assets/repaired.glb` };
       if (path === 'print/multi-color') output.model_urls = { '3mf': `${origin}/assets/multicolor.3mf` };
       if (path === 'print/split') output.model_urls = { glb: `${origin}/assets/parts.glb`, '3mf': `${origin}/assets/parts.3mf` };
-      const type = path === 'text-to-3d' ? `text-to-3d-${req.payload.mode}` : path.replace('/', '-');
+      const type = path.replace('/', '-');
       tasks.set(id, { id, type, status: 'SUCCEEDED', progress: 100, input: req.payload, output });
       return json(res, 202, { id, type, status: 'PENDING', progress: 0, input: req.payload, output: null });
     }
@@ -83,7 +98,7 @@ const MULTI_VIEW_PROMPT = 'A single solid owl figurine on a broad flat base';
 test('the documented white, analysis, repair, multicolor and split creates submit the expected payloads', { skip }, async t => {
   const f = await fixture(t);
   const creates = printing.filter(line => argv(line).includes('create'));
-  assert.equal(creates.length, 13, 'review workflow coverage when adding/removing a recipe');
+  assert.equal(creates.length, 12, 'review workflow coverage when adding/removing a recipe');
   let multiView = 0;
   for (const line of creates) {
     const args = argv(line, f.tokens);
@@ -116,9 +131,9 @@ test('the documented white, analysis, repair, multicolor and split creates submi
         if (resource === 'image-to-image') assert.match(p.reference_image_urls[0], /^data:image\/png;base64,/);
         break;
       case 'text-to-3d':
-        assert.equal(p.mode, args[args.indexOf('--mode') + 1]);
-        if (p.mode === 'preview') assert.deepEqual(p.target_formats, ['glb', 'obj']);
-        else { assert.equal(p.preview_task_id, 'text-preview'); assert.equal(p.texture_model, undefined, 'the refine texture follows ai_model'); }
+        // One call for a white print: no deprecated mode, untextured, so no texture model.
+        assert.equal(p.mode, undefined, line); assert.equal(p.should_texture, false, 'a white print is untextured');
+        assert.equal(p.texture_model, undefined); assert.deepEqual(p.target_formats, ['glb', 'obj']);
         break;
       case 'retexture':
         assert.equal(p.input_task_id, 'repair-task'); assert.equal(p.model_url, undefined);
@@ -161,7 +176,7 @@ test('the white-model route recommends a reference image first and keeps text-to
 
 test('the documented white-model wait and download save the OBJ and its sidecar into the job folder', { skip }, async t => {
   const f = await fixture(t);
-  const created = await f.ok(argv(recipe('text-to-3d create --mode preview '), f.tokens));
+  const created = await f.ok(argv(recipe('text-to-3d create --prompt '), f.tokens));
   const id = created.result.submission.task_id;
   const tokens = { ...f.tokens, TEXT_ID: id, CURRENT_ID: id };
   await f.ok(argv(recipe('tasks wait TEXT_ID '), tokens));
@@ -263,11 +278,11 @@ test('Creative Lab downloads pick the listed key: optional lamp base, bundles an
     const id = (await f.ok(create)).result.submission.task_id;
     const tokens = { ...f.tokens, PRODUCT: product, BUILD_ID: id };
     await f.ok(argv(recipe('creative-lab PRODUCT build wait '), tokens));
-    const list = await f.ok(argv(recipe('creative-lab PRODUCT build get BUILD_ID --list '), tokens));
+    const list = await f.ok(argv(recipe('creative-lab PRODUCT build download BUILD_ID --list '), tokens));
     const keys = list.result.files.map(file => file.key);
     if (variant === 'lamp-none') assert.ok(!keys.some(key => key.endsWith('base_stl')), 'a sealed shade lists no fixture mount');
     const pickKey = suffix => keys.find(key => key.endsWith(suffix));
-    const download = argv(recipe('creative-lab lamp build get BUILD_ID --asset '), { ...tokens, LAMP_STL_KEY: pickKey(variant === 'lamp-zip' ? 'bundle_zip' : product === 'lamp' ? 'lamp_stl' : 'obj') });
+    const download = argv(recipe('creative-lab lamp build download BUILD_ID --asset '), { ...tokens, LAMP_STL_KEY: pickKey(variant === 'lamp-zip' ? 'bundle_zip' : product === 'lamp' ? 'lamp_stl' : 'obj') });
     download[1] = product;
     download[download.indexOf('-o') + 1] = join(f.tokens.JOB_DIR, variant);
     const files = (await f.ok(download)).result.downloads.files;

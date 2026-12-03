@@ -8,7 +8,7 @@ in [pipelines](pipelines.md); cost, previews and hand-over are in [delivery](del
 Rig a **textured humanoid** with clear limbs, preferably in an A/T pose, at most 380,000
 triangles (a quad counts as 2); a denser model needs a remesh to 300,000 or fewer (150,000 with
 quad topology) first.
-Use the refined, retextured or textured image task, not an untextured preview. Verify geometry
+Use a textured text-to-3d, image-to-3d or retexture task, not an untextured mesh. Verify geometry
 and texture suitability from the task and its preview; a face check alone cannot establish them.
 
 ```bash

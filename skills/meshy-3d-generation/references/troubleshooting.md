@@ -45,8 +45,6 @@ answer. Keep the same explicit `--api-key-file` if that is the selected source.
   config/API environment. An environment key overrides a stored OAuth session.
 - **`use_api_key` recovery on login**: this API host offers no device sign-in — the user
   supplies their own key privately (`meshy auth login --with-key …` in their own terminal).
-- **Exit 5 with `route_not_found`** and a hint that the v2 API is not open to this account: the
-  account cannot use this CLI yet. Report it; no retry or login changes that.
 
 ## CLI exit codes
 
@@ -56,7 +54,7 @@ answer. Keep the same explicit `--api-key-file` if that is the selected source.
 | 2 | Usage (`usage`) or operation conflict (`operation_conflict`) | Correct the arguments; do not invent a fresh operation ID to bypass a conflict. |
 | 3 | Authentication (`auth`) | Use the source-aware checks above. |
 | 4 | Validation (`validation`): the API refused the request | No task exists and nothing was charged. Read `error.message` and `error.details.code`, correct the named input or explain the unsupported request; never resend it unchanged. |
-| 5 | Not found (`not_found`) | `task_not_found`: check the task ID and account; a task older than Meshy's 3-day retention is gone (see Delivery). `route_not_found`: see above. |
+| 5 | Not found (`not_found`) | `task_not_found`: check the task ID and account; a task older than Meshy's 3-day retention is gone (see Delivery). `route_not_found`: the API has no such route here; report it, since a retry does not change it. |
 | 6 | Rate limit (`rate_limit`) | Back off for reads; respect `Retry-After`. A create refused with `pending_task_limit_reached` or `concurrent_task_limit_reached` made no task: too many of the account's tasks are queued or running, so wait for one to finish, then submit once. |
 | 7 | Network (`network`) | Retry safe reads after connectivity recovers; inspect submission state before any create. |
 | 8 | Timeout (`timed_out`) | Resume waiting on the existing task; `error.recovery.command` is the wait to run. |
@@ -75,35 +73,38 @@ there was one. OAuth errors also name `error.details.oauth_error`.
 A create may have reached Meshy even if the response was lost. On `submission_unknown`
 (exit 10), retain the original operation ID (`result.submission.operation_id`, the local journal
 record of that create; `meshy operations show OPERATION_ID` gives its `started_at`). Then list
-the API tasks of that type on the same account, newest first, and request the next `--page-num`
-while `has_more` is `true` and the page's oldest task is still newer than `started_at` (an RFC 3339
-time; a task's `created_at` is Unix milliseconds):
+that type of task, newest first, with the create's own credential: the same profile or
+`--api-key-file`, and the same `MESHY_API_KEY` when the create took its key from there, or the
+list shows another account. An API task is in `tasks list`, which says `has_more`; a Creative Lab
+task is in its product's own `list`, a plain array. Request the next `--page-num` while the page
+is full and its oldest task is still newer than `started_at` (an RFC 3339 time; a task's
+`created_at` is Unix milliseconds):
 
 ```bash
 meshy tasks list --type TASK_TYPE --page-size 100 --format json
+meshy creative-lab PRODUCT STAGE list --format json
 meshy operations list --state unknown --format json
 meshy operations resolve OPERATION_ID --task-id TASK_ID --format json
 meshy operations resolve OPERATION_ID --not-created --format json
 ```
 
 `TASK_TYPE` is the type the task carries, not always the command name: `image-to-3d`,
-`text-to-3d` (preview and refine), `rig` for rigging, `animate` for animations. A task created
-after `started_at` whose `input` matches the request is only a lead: the list does not say which
-create made a task, and another session on the same account may have sent the same request. Even
-a single candidate is bound with `--task-id` only on evidence beyond the list: the user confirms
-the task is this request, or this create's task ID was kept somewhere else. Until then keep the
-record unknown and show the user the candidate IDs. Once bound, a replay of that operation ID
-returns the task with no new request, and you carry on with `tasks get`/`tasks wait`. Some
-unknown submissions therefore cannot be resumed automatically. Finding no candidate, or failing
-to read the list, does not prove that nothing was created: keep the record unknown and tell the
-user that the request may already have been accepted and charged. Only when the user, told that, chooses to
+`text-to-3d` (which also lists older previews and refines), `rig` for rigging, `animate` for
+animations. A task created after `started_at` whose `input` matches the request is only a lead:
+the list does not say which create made a task, and another session on the same account may have
+sent the same request. Even a single candidate is bound with `--task-id` only on evidence beyond
+the list: the user confirms the task is this request, or this create's task ID was kept somewhere
+else. Until then keep the record unknown and show the user the candidate IDs. Once bound, a
+replay of that operation ID returns the task with no new request, and you carry on with that
+task's `get`/`wait`. Some unknown submissions therefore cannot be resumed automatically. Finding
+no candidate, or failing to read the list, does not prove that nothing was created (right after
+the create the server may still be making it): keep the record unknown and tell the user that the
+request may already have been accepted and charged. Only when the user, told that, chooses to
 submit again, release the ID with `--not-created`; the original create run again with
-`--operation-id OPERATION_ID` is then a new paid create. Creative Lab tasks are not in
-`tasks list`, so an unknown Creative Lab submission stays unknown: report it. A record still at
-`started` (the process was killed mid-request) is reconciled the same way. These `operations`
-commands are local and need no sign-in. Do not generate another operation ID or resubmit
-automatically. Changing authentication or account during recovery can also cause an operation
-conflict.
+`--operation-id OPERATION_ID` is then a new paid create. A record still at `started` (the process
+was killed mid-request) is reconciled the same way. These `operations` commands are local and
+need no sign-in. Do not generate another operation ID or resubmit automatically. Changing
+authentication or account during recovery can also cause an operation conflict.
 
 If a task ID is already known, retrieve or wait on **that same task** with `tasks get` /
 `tasks wait` (a Creative Lab task with its product's own `get` / `wait`). A polling timeout, or a task paused at 99%, does not cancel the remote task.

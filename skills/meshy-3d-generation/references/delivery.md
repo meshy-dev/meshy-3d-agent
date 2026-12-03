@@ -12,16 +12,16 @@ already exists.
 
 Two sources are legitimate. Use them, and say which one you used.
 
-1. **The CLI's own planner**, for the chains `make` runs (text prompt to textured model, image
-   to textured model). It calls nothing and spends nothing:
+1. **The CLI's own estimate**, for the one create `make` runs (a text prompt or an image to a
+   textured model). With `--dry-run` it calls nothing and spends nothing:
 
 ```bash
 meshy make "MODEL_DESCRIPTION" --dry-run --format json
 ```
 
-   Read `steps[]` and `estimated_credits`. The numbers carry over to `text-to-3d`/`image-to-3d`
-   commands you run yourself only with the same settings (the default model, texture up to 4k, no
-   `--geometry-resolution`); Smart Topology, Meshy 6 Lite, 8k texture or the geometry pass are
+   Read `estimated_credits`; `command` and `request.body` show the create it would send. The
+   number carries over to a `text-to-3d`/`image-to-3d` create you run yourself only with the same
+   settings (the default model, texture up to 4k, no `--geometry-resolution`); Smart Topology, Meshy 6 Lite, 8k texture or the geometry pass are
    priced from the list below. The texture model alone does not change the price: a task costs
    the mesh plus the texture at its resolution.
 
@@ -137,8 +137,7 @@ Look in this order and stop at the first confident match:
    directory, holds `task.id` and `task.type`. Find it with the host's file tools; there is no
    CLI command for it.
 3. The account's recent API tasks (not Creative Lab ones), newest first, narrowed to one type
-   when you know it (`text-to-3d-preview`, `text-to-3d-refine`, `image-to-3d`, `rig`, `animate`,
-   `remesh`, …):
+   when you know it (`text-to-3d`, `image-to-3d`, `rig`, `animate`, `remesh`, …):
 
 ```bash
 meshy tasks list --type image-to-3d --page-size 10 --format json

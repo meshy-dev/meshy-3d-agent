@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: meshy-dev/meshy-cli
-          ref: 913765a9b4eb94b4a249df19c8cf103cd8fa905b
+          ref: c6cfc18133f188c3c48be80babdc01932eb7ea3e
           path: meshy-cli
           persist-credentials: false
 

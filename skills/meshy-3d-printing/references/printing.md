@@ -103,11 +103,11 @@ untextured geometry: faster, but the only way to steer it is to reword the promp
 another model. Run it when the user picks it, asks for a quick draft, or names text-to-3d:
 
 ```bash
-meshy text-to-3d create --mode preview --prompt "A sturdy small owl figurine on a broad flat base" --target-formats glb,obj --format json
+meshy text-to-3d create --prompt "A sturdy small owl figurine on a broad flat base" --should-texture=false --target-formats glb,obj --format json
 meshy tasks wait TEXT_ID --timeout 600 --format json
 ```
 
-`--should-texture=false` is deliberate for a white print: the API textures an image by default,
+`--should-texture=false` is deliberate for a white print: the API textures a model by default,
 and texturing is a paid stage nobody asked for (a textured create would also need a
 `--texture-model`). Only after `SUCCEEDED`, set SOURCE_ID to that task. Run analysis below when
 required; if repair changes the model, set CURRENT_ID to the repair task instead. Otherwise
@@ -190,16 +190,8 @@ supported colors 1–16 and depth 3–6.
 The input must carry textures. An unrepaired image-to-3d task made with
 `--texture-model meshy-7` already does: pass it straight to multicolor. `meshy-7.1` geometry
 with the `meshy-7` texture is the pair for printing in color
-(<https://docs.meshy.ai/en/api/v2/models>). If an unrepaired text-to-3d preview is still the
-current geometry, texture it using its own preview ID:
-
-```bash
-meshy text-to-3d create --mode refine --preview-task-id TEXT_ID --target-formats glb --format json
-meshy tasks wait TEXTURED_ID --timeout 600 --format json
-```
-
-Refine cannot texture an image-to-3d, imported or repaired model. Retexture takes the current task by
-ID: the white image task, or after a repair the repair task (its GLB):
+(<https://docs.meshy.ai/en/api/v2/models>). Retexture takes the current task by ID: the white
+image or text task, or after a repair the repair task (its GLB):
 
 ```bash
 meshy retexture create --input-task-id CURRENT_ID --texture-model meshy-7 --texture-prompt "Natural owl colors with a warm brown body and cream face" --target-formats glb --format json
@@ -238,7 +230,7 @@ Merely converting GLB to 3MF does not substitute for multicolor segmentation.
 
 Use Auto Split when the user wants the model printed in pieces: to fit the build plate, to print
 parts in different colours, or to avoid supports. It takes a successful image-to-3d,
-multi-image-to-3d or text-to-3d task (preview or refine) whose model was generated with Meshy 6
+multi-image-to-3d or text-to-3d task whose model was generated with Meshy 6
 or 7, including `meshy-6-lite`, or a retexture, remesh, convert or resize of one. It refuses Smart
 Topology (meshy-t2/t2.5) models, repair results, and any model from outside Meshy, even after a
 remesh, convert or resize; do not pay for one of those steps to get a model in. Split before any

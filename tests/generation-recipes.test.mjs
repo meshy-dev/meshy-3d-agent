@@ -64,7 +64,7 @@ test('every documented generation create submits once, with the intended payload
     json(res, 202, { id: `accepted-${accepted}`, type: req.path.split('/').at(-1), status: 'PENDING', progress: 0, input: req.payload, output: null });
   });
   const creates = commands.filter(line => /^meshy \S+ create /.test(line));
-  assert.equal(creates.length, 22, 'review workflow coverage when adding/removing a recipe');
+  assert.equal(creates.length, 21, 'review workflow coverage when adding/removing a recipe');
   const pairs = new Set(); // geometry + texture model of each image recipe, checked against the guide below
   for (const line of creates) {
     const args = argv(line, f.replacements);
@@ -83,11 +83,12 @@ test('every documented generation create submits once, with the intended payload
     switch (args[0]) {
       case 'text-to-3d':
         assert.deepEqual(p.target_formats, ['glb']);
-        // Neither stage names a model: the preview runs the default geometry model and the
-        // refine, whose texture model follows ai_model, matches it.
-        assert.equal(p.ai_model, undefined, line); assert.equal(p.texture_model, undefined, line);
-        if (p.mode === 'preview') assert.equal(p.prompt, 'MODEL_DESCRIPTION');
-        else { assert.equal(p.mode, 'refine'); assert.equal(p.preview_task_id, 'PREVIEW_ID'); assert.equal(p.enable_pbr, true); assert.equal(p.texture_resolution, '4k'); }
+        // One call on the default geometry model, textured like the image hero recipe; the
+        // deprecated preview/refine pair (mode, preview_task_id) is not sent.
+        assert.equal(p.mode, undefined, `no deprecated mode: ${line}`); assert.equal(p.preview_task_id, undefined, line);
+        assert.equal(p.prompt, 'MODEL_DESCRIPTION'); assert.equal(p.ai_model, undefined, line);
+        assert.equal(p.texture_model, 'meshy-7', `a textured create names its texture model: ${line}`);
+        assert.equal(p.enable_pbr, true); assert.equal(p.texture_resolution, '4k');
         break;
       case 'image-to-3d':
         assert.deepEqual(p.target_formats, ['glb']);
@@ -148,7 +149,7 @@ test('every documented generation create submits once, with the intended payload
       default: assert.fail(`unreviewed recipe resource: ${args[0]}`);
     }
   }
-  assert.equal(f.requests.filter(req => req.method === 'POST').length, 22);
+  assert.equal(f.requests.filter(req => req.method === 'POST').length, 21);
   // Every digital row of the models guide has a recipe; the print row lives in the print workflow.
   assert.deepEqual([...pairs].sort(), [
     'image-to-3d meshy-6-lite meshy-6-lite', 'image-to-3d meshy-7.1 meshy-7', 'image-to-3d meshy-t2 meshy-n1',
@@ -201,7 +202,7 @@ test('a timed-out documented wait resumes the accepted task without another subm
   const f = await fixture(t, (req, res) => (req.method === 'POST'
     ? json(res, 202, { ...task('accepted-task', null, 'PENDING'), progress: 0 })
     : json(res, 200, task('accepted-task', null, 'IN_PROGRESS'))));
-  const create = recipe(line => line.startsWith('meshy text-to-3d create --mode preview '));
+  const create = recipe(line => line.startsWith('meshy text-to-3d create --prompt '));
   const accepted = output(await f.run(argv(create, f.replacements))).result.submission.task_id;
   const args = argv(recipe(line => line.startsWith('meshy tasks wait ')), { ...f.replacements, TASK_ID: accepted });
   args[args.indexOf('--timeout') + 1] = '0'; // Deterministic one-query deadline; no sleeps.
@@ -217,7 +218,7 @@ test('a timed-out documented wait resumes the accepted task without another subm
 
 test('an uncertain response to a documented create preserves unknown state and is never retried', { skip }, async t => {
   const f = await fixture(t, (req, res) => json(res, 500, { message: 'synthetic uncertain upstream failure' }));
-  const line = recipe(command => command.startsWith('meshy text-to-3d create --mode preview '));
+  const line = recipe(command => command.startsWith('meshy text-to-3d create --prompt '));
   const result = output(await f.run(argv(line, f.replacements)), 10);
   assert.equal(result.error.code, 'submission_unknown');
   assert.equal(result.error.recovery.command, 'meshy tasks list', 'troubleshooting.md: look for the task first');
@@ -246,10 +247,11 @@ test('the CLI refuses bad flags before sending, sends unknown values with a warn
   }
   assert.equal(f.requests.length, 0, 'a usage error sends nothing');
 
-  const refine = recipe(line => line.startsWith('meshy text-to-3d create --mode refine '));
-  const warned = output(await f.run([...argv(refine, f.replacements), '--ai-model', 'meshy-n1']));
+  // pipelines.md: a value the CLI does not know, such as a model name newer than it, is sent with a warning.
+  const text = recipe(line => line.startsWith('meshy text-to-3d create --prompt '));
+  const warned = output(await f.run([...argv(text, f.replacements), '--ai-model', 'meshy-99']));
   assert.deepEqual(warned.warnings.map(w => w.code), ['unknown_value']);
-  assert.equal(f.requests.at(-1).payload.ai_model, 'meshy-n1', 'an unknown value is still sent as asked');
+  assert.equal(f.requests.at(-1).payload.ai_model, 'meshy-99', 'an unknown value is still sent as asked');
 
   refuse = true;
   const posts = f.requests.length;
@@ -331,10 +333,14 @@ test('the documented viewer serves the delivered model on 127.0.0.1 and returns 
 });
 
 // delivery.md quotes the estimate from a dry run, which "calls nothing and spends nothing".
-test('the documented estimate lists the steps and their credits without a request', { skip: pendingUntil('make') }, async t => {
+test('the documented estimate names the one create and its credits without a request', { skip: pendingUntil('make') }, async t => {
   const f = await fixture(t, (req, res) => json(res, 500, { message: 'a dry run must not call the API' }));
   const { result } = output(await f.run(argv(delivered(line => line.startsWith('meshy make ')), f.replacements)));
-  assert.ok(Array.isArray(result.steps) && result.steps.length > 0, 'steps[] names what would run');
+  assert.equal(result.dry_run, true);
+  assert.equal(result.route, 'text', 'a description takes the text route');
+  assert.equal(result.command, 'text-to-3d create', 'one create, as delivery.md says');
+  assert.equal(result.request.body.prompt, 'MODEL_DESCRIPTION');
+  assert.equal(result.request.body.mode, undefined, 'one call, not the deprecated preview and refine');
   assert.ok(Number.isFinite(result.estimated_credits), 'estimated_credits is the number to quote');
   assert.equal(f.requests.length, 0);
 });
@@ -408,7 +414,7 @@ test('the documented operations commands close out an unknown submission without
   const documentedOps = shellLines(readDoc('meshy-3d-generation/references/troubleshooting.md')).filter(line => line.startsWith('meshy operations '));
   assert.equal(documentedOps.length, 3, 'list, resolve --task-id and resolve --not-created');
   const op = predicate => pick(documentedOps, predicate, 'operations command');
-  const create = argv(recipe(line => line.startsWith('meshy text-to-3d create --mode preview ')), f.replacements);
+  const create = argv(recipe(line => line.startsWith('meshy text-to-3d create --prompt ')), f.replacements);
   const another = create.map(arg => (arg === 'MODEL_DESCRIPTION' ? 'another model' : arg));
   const posts = () => f.requests.filter(request => request.method === 'POST').length;
 

@@ -24,8 +24,11 @@ these need 1.x. A login made with CLI 0.8 keeps working.
   a host that cannot wait in the turn asks the user to sign in from their own terminal.
   `auth list`/`auth use` are gone (`auth status` lists the profiles); `--api-key` is gone
   (`MESHY_API_KEY` or `--api-key-file`).
-- Every textured image-to-3d, multi-image-to-3d and retexture recipe names its `--texture-model`,
-  which the v2 API requires. Smart topology and Meshy 6 Lite are `--ai-model` values
+- Text-to-3d is one create (no `--mode`; the preview → refine pair stops working on
+  2027-03-15). A printed white model from text passes `--should-texture=false`, and colour comes
+  from retexture as for image models.
+- Every textured text-to-3d, image-to-3d, multi-image-to-3d and retexture recipe names its
+  `--texture-model`, which the v2 API requires. Smart topology and Meshy 6 Lite are `--ai-model` values
   (`--model-type` and `--data` are gone); the `meshy-t2` default is 4,000 triangles. PBR and 4K
   are asked for explicitly, since the API defaults to 2K without PBR.
 - Retexture uses `--texture-prompt`, `--texture-image-url` and `--uv-mode` (default `auto` keeps
@@ -40,11 +43,15 @@ these need 1.x. A login made with CLI 0.8 keeps working.
   are found with `meshy tasks list --type …`; Creative Lab tasks are not listed there.
 - Exit 9 is `error.code: "credit"` with `error.details.code` (`insufficient_credits`,
   `credit_limit_reached`, `plan_upgrade_required`); for an unknown submission the paged
-  `meshy tasks list` of its type gives candidates only, and the record stays unknown until the
-  user, or evidence beyond the list, confirms one.
+  `meshy tasks list` of its type (a Creative Lab one: its product's own `list`) gives candidates
+  only, and the record stays unknown until the user, or evidence beyond the list, confirms one.
 - Printing: `meshy print analyze|repair|multi-color|split create`. Every analysis checks thin
-  walls (FDM at 150 mm tall unless told otherwise); split takes refine and retexture results and
-  can keep the texture (`--keep-texture`). Rigging takes up to 380,000 triangles.
+  walls (FDM at 150 mm tall unless told otherwise); split takes text-to-3d and retexture results
+  and can keep the texture (`--keep-texture`). Rigging takes up to 380,000 triangles.
+- Creative Lab files are listed with `meshy creative-lab PRODUCT STAGE download ID --list` and
+  saved with `download ID --asset KEY -o DIR` (keys such as `model_urls.lamp_stl`).
+- Estimates: `meshy make "…" --dry-run` names the one create it would send and its
+  `estimated_credits`.
 - A local model is sent inline: GLB or glTF up to 100 MB. The 50 MiB CLI limit is gone.
 - `validate_skills.py` refuses 0.8-only flags and commands in documented commands, and the
   contract tests run against the Go CLI's v2 requests.

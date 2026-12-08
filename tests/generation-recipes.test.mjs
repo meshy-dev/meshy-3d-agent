@@ -210,7 +210,8 @@ test('a timed-out documented wait resumes the accepted task without another subm
     const result = output(await f.run(args), 8);
     assert.equal(result.error.code, 'timed_out');
     assert.equal(result.result.task.id, accepted);
-    assert.equal(result.error.recovery.command, `meshy tasks wait ${accepted}`, 'the recovery waits on the same task');
+    // The run chose its API base by MESHY_BASE_URL_V2, so the printed command carries it.
+    assert.equal(result.error.recovery.command, `meshy tasks wait ${accepted} --base-url-v2 ${f.env.MESHY_BASE_URL_V2}`, 'the recovery waits on the same task');
   }
   assert.deepEqual(f.requests.map(req => req.method), ['POST', 'GET', 'GET']);
   assert.ok(f.requests.slice(1).every(req => req.path === `/openapi/v2/tasks/${accepted}`), 'tasks wait reads the task by its ID alone');
@@ -221,7 +222,7 @@ test('an uncertain response to a documented create preserves unknown state and i
   const line = recipe(command => command.startsWith('meshy text-to-3d create --prompt '));
   const result = output(await f.run(argv(line, f.replacements)), 10);
   assert.equal(result.error.code, 'submission_unknown');
-  assert.equal(result.error.recovery.command, 'meshy tasks list', 'troubleshooting.md: look for the task first');
+  assert.equal(result.error.recovery.command, `meshy tasks list --base-url-v2 ${f.env.MESHY_BASE_URL_V2}`, 'troubleshooting.md: look for the task first');
   assert.equal(result.result.submission.state, 'unknown');
   assert.equal(result.result.submission.task_id, null);
   assert.equal(f.requests.length, 1);

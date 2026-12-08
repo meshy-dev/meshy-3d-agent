@@ -50,6 +50,7 @@ async function harness(t, handler) {
     HOME: home, USERPROFILE: home, npm_config_cache: NPM_CACHE, npm_config_update_notifier: 'false',
     MESHY_CONFIG_DIR: config, MESHY_KEYRING: 'file', MESHY_KEYRING_SERVICE: 'meshy-skill-contract-test',
     MESHY_BASE_URL_V2: `${origin}/openapi/v2`, MESHY_CLI_NO_BROWSER: '1', MESHY_READ_TIMEOUT_MS: '5000',
+    MESHY_CATALOG: 'embedded',
   });
   function run(args, cwd) {
     return new Promise((done, reject) => {

@@ -117,6 +117,9 @@ export async function harness(t, respond, { apiKey = 'msy_synthetic_skill_test',
     HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: join(home, '.config'), APPDATA: join(home, 'AppData'),
     MESHY_CONFIG_DIR: config, MESHY_KEYRING: 'file', MESHY_KEYRING_SERVICE: 'meshy-skill-contract-test',
     MESHY_BASE_URL_V2: `${origin}/openapi/v2`, MESHY_CLI_NO_BROWSER: '1', MESHY_READ_TIMEOUT_MS: '3000',
+    // The commands come from the catalog built into the binary: no fetch of the docs site's spec,
+    // and no detached refresh writing into the config folder after a run.
+    MESHY_CATALOG: 'embedded',
   });
   if (apiKey) env.MESHY_API_KEY = apiKey;
   function run(args, { cwd = paths[0], extraEnv = {}, timeoutMs = 20000, onStderr } = {}) {

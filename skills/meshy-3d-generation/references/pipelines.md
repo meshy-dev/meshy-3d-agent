@@ -308,6 +308,8 @@ A directory (`-o OUTPUT_DIR`, sidecar `meta.json`) gets every primary file: each
 task produced, the thumbnail, images, reports, a rig or animation as GLB. Texture PNGs a GLB
 already embeds, a rig's bundled walking and running clips, FBX copies, extra thumbnails and the
 pre-remesh model stay on the server and are listed in `result.downloads.skipped` with a reason.
+A task made with `--add-low-poly` also has `output.low_poly`: a directory gets it as
+`model.low_poly.<format>`, while a file path still gets the detailed model.
 `meshy download TASK_ID --all -o OUTPUT_DIR` saves them too, which on a long chain is hundreds
 of megabytes. To take specific files use `meshy download`: `--list` shows the files the task
 really has (`result.files[].key`), `--asset KEY` takes one (repeat it for more),

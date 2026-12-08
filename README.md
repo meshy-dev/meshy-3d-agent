@@ -114,12 +114,12 @@ sign-in or task asks to run outside it. To let the Meshy CLI through, add Meshy'
 ```json
 {
   "networkPolicy": {
-    "allow": ["api.meshy.ai", "www.meshy.ai", "assets.meshy.ai"]
+    "allow": ["api.meshy.ai", "www.meshy.ai", "assets.meshy.ai", "docs.meshy.ai"]
   }
 }
 ```
 
-On the China site, use `api.meshy.cn`, `meshy.cn` and `assets.meshy.cn` instead. A team admin can set the same
+On the China site, use `api.meshy.cn`, `meshy.cn`, `assets.meshy.cn` and `docs.meshy.cn` instead. A team admin can set the same
 allowlist for everyone in Cursor's dashboard. See
 [Cursor's sandbox reference](https://cursor.com/docs/reference/sandbox).
 
@@ -141,8 +141,10 @@ REST API with an API key. It is gone; its task IDs remain usable from the CLI.
 ## Data and local effects
 
 The CLI sends prompts, media and task requests to the resolved Meshy API origins (normally
-`api.meshy.ai`, or `api.meshy.cn` on the China site); OAuth opens Meshy's browser page. Asset downloads and input URL preflights
-contact their media hosts without the API credential. npm is contacted when the CLI is installed
+`api.meshy.ai`, or `api.meshy.cn` on the China site); OAuth opens Meshy's browser page. Its API
+commands are built from the spec the docs site publishes (`docs.meshy.ai`, or `docs.meshy.cn`),
+fetched without a credential and cached in the configuration folder. Asset downloads and input
+URL preflights contact their media hosts without the API credential. npm is contacted when the CLI is installed
 or run as a temporary package. An unexpected custom API or login origin must be resolved before
 credentials are sent.
 

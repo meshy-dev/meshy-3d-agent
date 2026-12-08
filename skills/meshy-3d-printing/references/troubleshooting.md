@@ -19,7 +19,10 @@ timeout · deleting a task · local files.
   temporary package for this work and mention the mismatch once.
 - **`unknown flag`** (exit 2, `error.code: "usage"`) on a recipe flag such as `--async`,
   `--model-type` or `--resource` means a 0.8-style command line: rewrite it the 1.x way
-  (Setup, Pipelines) rather than retrying it.
+  (Setup, Pipelines) rather than retrying it. The CLI builds its API commands from the spec the
+  docs site publishes and fetches it once before calling a flag unknown, so a flag these skills
+  document that is still refused means an older CLI or a pinned catalog
+  (`MESHY_CATALOG=embedded`): `meshy catalog status --format json` names the spec in use.
 - **`there is no build for …`** from the npm package: this platform has no 1.x binary. Report the
   platform; do not fall back to an older CLI.
 - **`npm exec` cannot reach the registry**: report the network/proxy error. A cached package
@@ -146,8 +149,9 @@ only the files the same task's earlier run saved there, which its sidecar names.
 If generation succeeded but a download or a local step failed, keep the successful task and
 repair only the failed step. A part-way transfer (exit 7 or 130) still writes its sidecar for the
 files that landed, and `error.recovery.command` repeats the failed command (`tasks get … -o …` or
-`download …`) with the same file selection and absolute paths: run it once the cause is gone,
-through the runner resolved in setup, and it replaces what landed and fetches the rest. A
+`download …`) with the same file selection, absolute paths, `--profile` and API base: run it as
+printed once the cause is gone, through the runner resolved in setup, and it replaces what
+landed and fetches the rest. A
 process killed hard mid-transfer leaves files without a sidecar; the rerun then refuses them, so
 choose a new path, or ask the user before deleting those partial files. Never restart generation
 to obtain a missing file.

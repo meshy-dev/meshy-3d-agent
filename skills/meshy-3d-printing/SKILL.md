@@ -58,7 +58,8 @@ Cloud work reuses a working session: `auth status`, then the free `balance get`.
 needed, run `auth login` (with `--region cn` for a user in mainland China) as Setup, section 3
 describes: show its URL and user code in **commentary/progress, never a final answer**, wait on
 that same command in this turn, confirm with `balance get`, then resume the print job. Never ask for credentials in chat; only the CLI
-touches its config directory.
+touches its config directory. Creative Lab products take an API key instead of the login, which
+the user saves privately in a key file; [Creative Lab](references/creative-lab.md) starts with how.
 
 ## Printing-specific constraints
 

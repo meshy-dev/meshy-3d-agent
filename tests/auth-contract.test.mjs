@@ -126,6 +126,12 @@ test('status reports a missing credential as exit 3 and says where a present one
   assert.equal(output(balance).result.balance, 42);
   assert.deepEqual(f.requests.map(r => [r.path, r.auth]), [['/openapi/v2/balance', 'Bearer msy_synthetic_key_file']]);
   assert.ok(![balance.stdout, balance.stderr, keyFile.stdout].join('').includes('msy_synthetic_key_file'));
+
+  // setup.md section 2: a key stored in a profile is source file, like a stored login; kind tells
+  // them apart, so a refused key is reported instead of starting a login.
+  output(await f.run(['auth', 'login', '--with-key', 'msy_synthetic_stored_key', '--profile', 'existing-key', '--format', 'json']));
+  const stored = output(await f.run(STATUS));
+  assert.deepEqual([stored.result.source, stored.result.kind, stored.result.profile], ['file', 'api_key', 'existing-key']);
 });
 
 test('an expired login is refreshed once and reused from the other directory; a refused refresh asks for a new login', { skip }, async t => {

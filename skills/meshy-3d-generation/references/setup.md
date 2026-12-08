@@ -82,11 +82,18 @@ meshy balance get --format json
 ```
 
 Exit 0 means the session works: continue with this account. **No new login.** Exit 3
-(`error.code: "auth"`) means the site refused the credential: when `source` is `file`, log in
-again; when it is `env` or `env-file`, the key itself was refused, so tell the user rather than
-logging in (that key would still win over a login, section 6). Any other failure, such as exit 7
-`network`, is not an auth problem: do not start a login or delete credentials; see
-[troubleshooting.md](troubleshooting.md).
+(`error.code: "auth"`) means the site refused the credential; `auth status` says which kind:
+
+- `kind: "oauth"` from `source: "file"`: the stored login expired or was revoked. Log in again
+  into the same profile, `meshy auth login --profile PROFILE --format json` with PROFILE the
+  status's `profile`; it keeps that profile's site.
+- `kind: "api_key"`, from any source (`env`, `env-file` or a key stored in a profile): the key
+  itself was refused. Tell the user; a login would not replace an environment key (section 6),
+  and would make another profile active, possibly for another account.
+- `source: "host"`: the host app supplied the credential; ask the user to sign in again there.
+
+Any other failure, such as exit 7 `network`, is not an auth problem: do not start a login or
+delete credentials; see [troubleshooting.md](troubleshooting.md).
 
 ## 3. First login: one browser approval, then resume the original request
 
@@ -232,7 +239,8 @@ meshy balance get --api-key-file ./.env --format json
 ```
 
 The CLI reads only `MESHY_API_KEY` from that file and never executes it. Do not source or display
-it. Never ask for an API key when browser login is available, and never copy keys or tokens into
+it. Never ask for an API key when browser login is available (Creative Lab, which takes only an
+API key, is the exception: the printing skill's Creative Lab reference), and never copy keys or tokens into
 the conversation, shell profiles or a new skill-managed file. Share masked status and actionable
 errors only.
 

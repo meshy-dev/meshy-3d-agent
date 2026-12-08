@@ -1,7 +1,8 @@
 # Install Meshy CLI and the Meshy 3D Agent skills
 
 These steps are written for an AI agent. The user only has to approve one sign-in in their
-browser. Do not ask the user for an API key, and never use `sudo`.
+browser. Do not ask the user for an API key (only the Creative Lab print products need one, and
+the printing skill asks when they are used), and never use `sudo`.
 
 ## Requirements
 
@@ -81,9 +82,11 @@ meshy balance get --format json
 ```
 
 If `balance get` exits 0, the session works: skip to Step 4. Sign in only when `auth status`
-exits 3 (no credential), or when `balance get` exits 3 and `auth status` showed `"source": "file"`
-(the site stopped accepting the stored login). Exit 3 on a key from `env` or `env-file` means
-that key was refused, and a login would not replace it: tell the user. Any other failure, such as
+exits 3 (no credential), or when `balance get` exits 3 and `auth status` showed `"kind": "oauth"`
+with `"source": "file"` (the site stopped accepting the stored login): then add
+`--profile PROFILE`, the status's `profile`, to the login below so the same profile signs in
+again. Exit 3 on an API key (`"kind": "api_key"`, from `env`, `env-file` or a stored profile)
+means that key was refused, and a login would not fix it: tell the user. Any other failure, such as
 exit 7 (`network`), is not a sign-in problem: follow the
 [troubleshooting reference](https://github.com/meshy-dev/meshy-3d-agent/blob/main/skills/meshy-3d-generation/references/troubleshooting.md) instead of
 signing in. To sign in:

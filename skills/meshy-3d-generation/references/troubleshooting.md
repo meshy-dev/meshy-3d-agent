@@ -37,8 +37,10 @@ answer. Keep the same explicit `--api-key-file` if that is the selected source.
 
 - **Network failure** (exit 7, `network`): say it is a connectivity problem, keep the stored
   credential, and retry the check when the network is back. Do not start a new authorization.
-- **Auth rejection** (exit 3, `auth`, on a call that reached the site): use the login flow in
-  [setup.md](setup.md) when the credential is a stored login. Do not delete profiles.
+- **Auth rejection** (exit 3, `auth`, on a call that reached the site): a stored login
+  (`kind: "oauth"`, `source: "file"`) signs in again into the same profile, as
+  [setup.md](setup.md) section 2 says; a refused API key, from any source, is reported to the
+  user, not replaced by a login. Do not delete profiles.
 - **Refresh failure**: a still-valid access token may keep working; an expired one cannot.
   Exit 11 saying a refresh needs to write the credentials file means a sandbox: run the command
   outside it. Check connection/server errors before asking the user to authorize again.
@@ -48,6 +50,10 @@ answer. Keep the same explicit `--api-key-file` if that is the selected source.
   config/API environment. An environment key overrides a stored OAuth session.
 - **`use_api_key` recovery on login**: this API host offers no device sign-in — the user
   supplies their own key privately (`meshy auth login --with-key …` in their own terminal).
+- **`use_api_key` on a Creative Lab command** (exit 3, HTTP 403): Creative Lab takes an API key,
+  not a login, and a create refused this way made no task. Follow the credentials section of the
+  printing skill's Creative Lab reference, then run the same command with its `--api-key-file`;
+  do not sign in again.
 
 ## CLI exit codes
 
@@ -78,14 +84,13 @@ A create may have reached Meshy even if the response was lost. On `submission_un
 record of that create; `meshy operations show OPERATION_ID` gives its `started_at`). Then list
 that type of task, newest first, with the create's own credential: the same profile or
 `--api-key-file`, and the same `MESHY_API_KEY` when the create took its key from there, or the
-list shows another account. An API task is in `tasks list`, which says `has_more`; a Creative Lab
-task is in its product's own `list`, a plain array. Request the next `--page-num` while the page
-is full and its oldest task is still newer than `started_at` (an RFC 3339 time; a task's
-`created_at` is Unix milliseconds):
+list shows another account. Request the next `--page-num` while `has_more` is true and the
+page's oldest task is still newer than `started_at` (an RFC 3339 time; a task's `created_at` is
+Unix milliseconds). A Creative Lab create is looked for in its product's own list instead, as
+the printing skill's Creative Lab reference describes; the rest of this section holds for it.
 
 ```bash
 meshy tasks list --type TASK_TYPE --page-size 100 --format json
-meshy creative-lab PRODUCT STAGE list --format json
 meshy operations list --state unknown --format json
 meshy operations resolve OPERATION_ID --task-id TASK_ID --format json
 meshy operations resolve OPERATION_ID --not-created --format json

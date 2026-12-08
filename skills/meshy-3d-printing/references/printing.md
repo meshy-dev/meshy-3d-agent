@@ -65,7 +65,7 @@ Choose **one** creation route. The user's photo (local JPG/PNG/WebP or a support
 straight to image-to-3d:
 
 ```bash
-meshy image-to-3d create --image-url INPUT_IMAGE --should-texture=false --target-formats glb,obj --format json
+meshy image-to-3d create --image-url INPUT_IMAGE --ai-model meshy-7.1 --should-texture=false --target-formats glb,obj --format json
 meshy tasks wait IMAGE_ID --timeout 600 --format json
 ```
 
@@ -94,8 +94,8 @@ the model from that task: one image feeds image-to-3d, multi-view output feeds
 multi-image-to-3d.
 
 ```bash
-meshy image-to-3d create --input-task-id DESIGN_ID --should-texture=false --target-formats glb,obj --format json
-meshy multi-image-to-3d create --input-task-id DESIGN_ID --should-texture=false --target-formats glb,obj --format json
+meshy image-to-3d create --input-task-id DESIGN_ID --ai-model meshy-7.1 --should-texture=false --target-formats glb,obj --format json
+meshy multi-image-to-3d create --input-task-id DESIGN_ID --ai-model meshy-7.1 --should-texture=false --target-formats glb,obj --format json
 ```
 
 Wait on the task that made the model, as above. Text-to-3d goes straight from words to
@@ -103,13 +103,14 @@ untextured geometry: faster, but the only way to steer it is to reword the promp
 another model. Run it when the user picks it, asks for a quick draft, or names text-to-3d:
 
 ```bash
-meshy text-to-3d create --prompt "A sturdy small owl figurine on a broad flat base" --should-texture=false --target-formats glb,obj --format json
+meshy text-to-3d create --prompt "A sturdy small owl figurine on a broad flat base" --ai-model meshy-7.1 --should-texture=false --target-formats glb,obj --format json
 meshy tasks wait TEXT_ID --timeout 600 --format json
 ```
 
 `--should-texture=false` is deliberate for a white print: the API textures a model by default,
 and texturing is a paid stage nobody asked for (a textured create would also need a
-`--texture-model`). Only after `SUCCEEDED`, set SOURCE_ID to that task. Run analysis below when
+`--texture-model`). `--ai-model meshy-7.1` is the print geometry the models guide names; leaving
+it out would run the default `meshy-7.5`. Only after `SUCCEEDED`, set SOURCE_ID to that task. Run analysis below when
 required; if repair changes the model, set CURRENT_ID to the repair task instead. Otherwise
 CURRENT equals SOURCE. Download from **CURRENT**, not an earlier preview:
 

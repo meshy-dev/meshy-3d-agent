@@ -112,17 +112,17 @@ test('every documented generation create submits once, with the intended payload
           assert.ok([undefined, '2k'].includes(p.texture_resolution), 'Meshy 6 Lite makes 2k only');
           pairs.add(`image-to-3d ${p.ai_model} ${p.texture_model}`);
         } else {
-          assert.equal(p.ai_model, undefined, `the hero recipe runs the default meshy-7.1: ${line}`);
+          assert.equal(p.ai_model, undefined, `the hero recipe runs the default model, meshy-7.5: ${line}`);
           assert.equal(p.texture_model, 'meshy-7'); assert.equal(p.enable_pbr, true); assert.equal(p.texture_resolution, '4k');
-          pairs.add(`image-to-3d meshy-7.1 ${p.texture_model}`);
+          pairs.add(`image-to-3d meshy-7.5 ${p.texture_model}`);
         }
         break;
       case 'multi-image-to-3d':
         assert.deepEqual(p.target_formats, ['glb']);
         if (p.input_task_id) { assert.equal(p.input_task_id, 'VIEWS_TASK_ID'); assert.equal(p.should_texture, false); assert.equal(p.image_urls, undefined); assert.equal(p.texture_model, undefined); break; }
         assert.deepEqual(p.image_urls, VIEWS.map(viewUri), 'one repeated flag per photo, front view first');
-        assert.equal(p.ai_model, undefined, 'the default meshy-7.1'); assert.equal(p.texture_model, 'meshy-7'); assert.equal(p.enable_pbr, true); assert.equal(p.texture_resolution, '4k');
-        pairs.add(`multi-image-to-3d meshy-7.1 ${p.texture_model}`);
+        assert.equal(p.ai_model, undefined, 'the default model, meshy-7.5'); assert.equal(p.texture_model, 'meshy-7'); assert.equal(p.enable_pbr, true); assert.equal(p.texture_resolution, '4k');
+        pairs.add(`multi-image-to-3d meshy-7.5 ${p.texture_model}`);
         break;
       case 'retexture':
         assert.equal(p.input_task_id, 'source'); assert.equal(p.texture_model, 'meshy-7'); assert.equal(p.texture_prompt, 'TEXTURE_DESCRIPTION');
@@ -152,8 +152,8 @@ test('every documented generation create submits once, with the intended payload
   assert.equal(f.requests.filter(req => req.method === 'POST').length, 21);
   // Every digital row of the models guide has a recipe; the print row lives in the print workflow.
   assert.deepEqual([...pairs].sort(), [
-    'image-to-3d meshy-6-lite meshy-6-lite', 'image-to-3d meshy-7.1 meshy-7', 'image-to-3d meshy-t2 meshy-n1',
-    'image-to-3d meshy-t2.5 meshy-n1', 'multi-image-to-3d meshy-7.1 meshy-7',
+    'image-to-3d meshy-6-lite meshy-6-lite', 'image-to-3d meshy-7.5 meshy-7', 'image-to-3d meshy-t2 meshy-n1',
+    'image-to-3d meshy-t2.5 meshy-n1', 'multi-image-to-3d meshy-7.5 meshy-7',
   ]);
 });
 
@@ -167,23 +167,24 @@ test('a description is routed to an approved reference image first, with text-to
   assert.doesNotMatch(doc, /only when offered and accepted|does not need a 2D concept/);
 });
 
-// The "choose models by project" guide is the same in every Meshy integration: wording changes go
-// through the Models page owners, not one integration. No CLI needed.
-test('pipelines.md carries the models-by-project guide row for row, with the Models page link', () => {
+// The "choose models by project" rows follow the Models page: changes to them go
+// through the Models page owners, not one integration. The page's quad and low-poly rows have no
+// recipe here and are left to its link. No CLI needed.
+test('pipelines.md carries the Models page rows it has recipes for, and links the page for the rest', () => {
   const section = markdown.split('## Choose the models by project')[1]?.split('\n## ')[0];
   assert.ok(section, 'pipelines.md has a "Choose the models by project" section');
   assert.ok(section.includes('Choose models by project (geometry `ai_model` + `texture_model`):'));
   const rows = section.split('\n').filter(line => line.startsWith('| ') && !line.startsWith('| Project'))
     .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()));
   assert.deepEqual(rows, [
-    ['Detailed hero asset, product render, cinematic prop', '`meshy-7.1`', '`meshy-7` (PBR, up to 8K)'],
+    ['Detailed hero asset, product render, cinematic prop', '`meshy-7.5`', '`meshy-7` (PBR, up to 8K)'],
     ['Game character to rig and animate', '`meshy-t2.5` (smart topology, set `target_polycount`)', '`meshy-n1`'],
     ['Many props for a game scene, or user-generated content', '`meshy-t2` (smart topology)', '`meshy-n1`'],
-    ['A real object from 2 to 4 photos', '`meshy-7.1` on Multi-Image to 3D', '`meshy-7`'],
+    ['A real object from 2 to 4 photos', '`meshy-7.5` on Multi-Image to 3D', '`meshy-7`'],
     ['A model to 3D print', '`meshy-7.1`', 'none, or `meshy-7` to print in color'],
     ['Many drafts at a low cost', '`meshy-6-lite`', '`meshy-6-lite`'],
   ]);
-  assert.ok(section.includes('More: <https://docs.meshy.ai/en/api/v2/models>'));
+  assert.ok(section.includes('More, including quad and low-poly models: <https://docs.meshy.ai/en/api/v2/models>'));
 });
 
 test('a documented download refuses a target outside its explicit workspace', { skip }, async t => {

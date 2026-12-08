@@ -83,7 +83,9 @@ meshy download TASK_ID --asset thumbnail_url -o "JOB_DIR/preview-TASK_ID.png" --
 
 `--list` shows the files this task really has, with a `kind` for each; a task made with
 `--multi-view-thumbnails` also lists one `thumbnail_urls.<view>` key per view, and `--asset`
-repeats to take several. Take keys from the listing rather than guessing them. The download
+repeats to take several. Take keys from the listing rather than guessing them. A Creative Lab
+task is not reached by `meshy download`: save its preview with the stage's own `download`, as the
+printing skill's Creative Lab reference shows. The download
 leaves a small sidecar beside the PNG as well; it is harmless.
 
 Then **open the downloaded PNG with the host's file-reading tool and look at it**, and show it

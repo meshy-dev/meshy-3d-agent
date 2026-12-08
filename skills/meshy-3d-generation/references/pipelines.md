@@ -70,18 +70,19 @@ builds the mesh and a texture model paints it. Choose models by project (geometr
 
 | Project | Geometry | Texture |
 |---|---|---|
-| Detailed hero asset, product render, cinematic prop | `meshy-7.1` | `meshy-7` (PBR, up to 8K) |
+| Detailed hero asset, product render, cinematic prop | `meshy-7.5` | `meshy-7` (PBR, up to 8K) |
 | Game character to rig and animate | `meshy-t2.5` (smart topology, set `target_polycount`) | `meshy-n1` |
 | Many props for a game scene, or user-generated content | `meshy-t2` (smart topology) | `meshy-n1` |
-| A real object from 2 to 4 photos | `meshy-7.1` on Multi-Image to 3D | `meshy-7` |
+| A real object from 2 to 4 photos | `meshy-7.5` on Multi-Image to 3D | `meshy-7` |
 | A model to 3D print | `meshy-7.1` | none, or `meshy-7` to print in color |
 | Many drafts at a low cost | `meshy-6-lite` | `meshy-6-lite` |
 
-More: <https://docs.meshy.ai/en/api/v2/models>
+More, including quad and low-poly models: <https://docs.meshy.ai/en/api/v2/models>
 
 How the CLI sets each one:
 
-- **Geometry.** `--ai-model`. `meshy-7.1` is the default (`latest`), so it needs no flag. Smart
+- **Geometry.** `--ai-model`. `meshy-7.5` is the default (`latest`), so it needs no flag; a 3D
+  print names `--ai-model meshy-7.1`, as the print workflow does. Smart
   topology is `--ai-model meshy-t2.5` or `--ai-model meshy-t2`; the cheap drafts are
   `--ai-model meshy-6-lite`. Multi-image-to-3d has no smart topology. Text-to-3d still accepts
   `--model-type` for older scripts: leave it out.
@@ -157,7 +158,7 @@ remeshed models get a new texture with retexture.
 
 **Single image:** use a clean reference with the whole subject visible. The API textures by
 default and needs a texture model to do it; texturing is billed, so say which you want:
-`--should-texture=false` gives the untextured draft. The detailed hero asset (`meshy-7.1` with
+`--should-texture=false` gives the untextured draft. The detailed hero asset (`meshy-7.5` with
 `meshy-7`):
 
 ```bash
@@ -168,8 +169,8 @@ For a draft use `--should-texture=false` and omit `--texture-model`, `--enable-p
 `--texture-resolution`. For controllable low-poly output use smart topology:
 `--ai-model meshy-t2.5` takes 100–30,000 target triangles (default 15,000); `--ai-model meshy-t2`
 takes 100–15,000 (default 4,000). Standard models need a later remesh for polygon control.
-`--geometry-resolution 2k|4k` adds a paid high-detail geometry pass on the default model
-(meshy-7.1) only; never combine it with smart topology. A game character to rig (`meshy-t2.5`
+`--geometry-resolution 2k|4k` adds a paid high-detail geometry pass on `meshy-7.5` (the default)
+or `meshy-7.1` only; never combine it with smart topology. A game character to rig (`meshy-t2.5`
 with `meshy-n1`), then many props or user-generated content (`meshy-t2` with `meshy-n1`):
 
 ```bash
@@ -189,7 +190,7 @@ meshy image-to-3d create --image-url "PHOTO_PATH" --ai-model meshy-6-lite --text
 **Multiple views:** supply one to four consistent views of the same object, front first, one
 `--image-urls` per view; it is textured by default like a single image.
 `--geometry-resolution 2k` is the paid high-detail pass here (no 4k). A real object from 2 to 4
-photos is `meshy-7.1` with `meshy-7`; `--texture-model meshy-n1` also paints from every view, and
+photos is `meshy-7.5` with `meshy-7`; `--texture-model meshy-n1` also paints from every view, and
 `meshy-6-lite` is not offered as a texture model here.
 
 ```bash

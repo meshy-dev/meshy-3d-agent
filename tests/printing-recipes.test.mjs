@@ -42,6 +42,8 @@ async function fixture(t) {
       return json(res, 202, { result: id });
     }
     if (tasks.has(req.path)) return json(res, 200, tasks.get(req.path));
+    // A Creative Lab stage's list is a plain array; these tests only read it empty.
+    if (req.method === 'GET' && /^\/openapi\/creative-lab\/[^/]+\/v1(\/(prototype|build))?\?/.test(req.path)) return json(res, 200, []);
     if (req.method === 'POST') {
       const id = randomUUID();
       const path = req.path.replace(/^\/openapi\/v2\//, '');
@@ -116,6 +118,7 @@ test('the documented white, analysis, repair, multicolor and split creates submi
       case 'image-to-3d':
       case 'multi-image-to-3d':
         assert.equal(p.should_texture, false, 'a white print is untextured');
+        assert.equal(p.ai_model, 'meshy-7.1', 'the print geometry is named, not the default model');
         assert.equal(p.texture_model, undefined, 'an untextured model names no texture model');
         assert.deepEqual(p.target_formats, ['glb', 'obj']);
         if (p.image_url) assert.match(p.image_url, /^data:image\/png;base64,/);
@@ -133,6 +136,7 @@ test('the documented white, analysis, repair, multicolor and split creates submi
       case 'text-to-3d':
         // One call for a white print: no deprecated mode, untextured, so no texture model.
         assert.equal(p.mode, undefined, line); assert.equal(p.should_texture, false, 'a white print is untextured');
+        assert.equal(p.ai_model, 'meshy-7.1', 'the print geometry is named, not the default model');
         assert.equal(p.texture_model, undefined); assert.deepEqual(p.target_formats, ['glb', 'obj']);
         break;
       case 'retexture':
@@ -288,4 +292,26 @@ test('Creative Lab downloads pick the listed key: optional lamp base, bundles an
     const files = (await f.ok(download)).result.downloads.files;
     assert.equal(files.length, 1);
   }
+});
+
+test('Creative Lab runs on the key the user saved in a file, and its lists are per stage', { skip: creativePending }, async t => {
+  const f = await fixture(t);
+  delete f.env.MESHY_API_KEY; // no key in the environment: the file the user wrote supplies it
+  const keyFile = join(f.cwd, 'meshy key.env');
+  await writeFile(keyFile, 'MESHY_API_KEY=msy_synthetic_file_key\n');
+  const check = argv(recipe('creative-lab PRODUCT prototype list --page-size 1 '), { PRODUCT: 'figure', KEY_FILE: keyFile });
+  await f.ok(check);
+  const reconcile = recipe('creative-lab PRODUCT STAGE list ');
+  await f.ok(argv(reconcile, { PRODUCT: 'lamp', STAGE: 'build', KEY_FILE: keyFile }));
+  // creative-lab.md: the collapsible fidget's list has no STAGE.
+  await f.ok(argv(reconcile, { PRODUCT: 'fidget-collapsible', KEY_FILE: keyFile }).filter(word => word !== 'STAGE'));
+  const key = 'Bearer msy_synthetic_file_key';
+  assert.deepEqual(f.requests.map(r => [r.method, r.path, r.auth]), [
+    ['GET', '/openapi/creative-lab/figure/v1/prototype?page_size=1', key],
+    ['GET', '/openapi/creative-lab/lamp/v1/build?page_size=50', key],
+    ['GET', '/openapi/creative-lab/fidget-collapsible/v1?page_size=50', key],
+  ]);
+  // creative-lab.md: never --profile next to the key file; the CLI refuses it before any request.
+  output(await f.run([...check, '--profile', 'signed-in']), 2);
+  assert.equal(f.requests.length, 3);
 });

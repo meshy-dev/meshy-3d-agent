@@ -6,8 +6,9 @@ API. They are instructions and references only — no bundled runtime scripts.
 Current release: **1.0.0**.
 
 **Requires a paid Meshy plan (Pro or above),** and generation spends Meshy credits. Sign in with
-your Meshy account; no API key needed. A Free account can sign in, but creating tasks is refused
-(HTTP 402 `plan_upgrade_required`, CLI exit 9). Plans and prices: <https://www.meshy.ai/pricing>.
+your Meshy account; no API key needed, except for the Creative Lab print products (figures,
+lamps, keychains and the like), which take an API key you save yourself. A Free account can
+sign in, but creating tasks is refused (HTTP 402 `plan_upgrade_required`, CLI exit 9). Plans and prices: <https://www.meshy.ai/pricing>.
 
 ## Let your agent install it
 

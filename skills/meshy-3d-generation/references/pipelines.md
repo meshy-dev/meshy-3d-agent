@@ -303,9 +303,10 @@ whatever the model's shape (1.1 × 0.6 × 0.4 m is a height of 0.4). `--resize-l
 whichever axis of the generated model is longest, not the dimension the user named: use it for a
 width or a length only when that is plainly the object's largest dimension (a sofa's width, a
 sneaker's length). A width or depth that is not the largest cannot be set this way: measure the
-model with a tool that reports its bounds and derive the height from that, or say that this
-dimension was not set. Report the dimension you set and the others as following the generated
-shape; when a limit on one of the others matters and you could not measure it, say so.
+generated GLB (`meshy inspect model`, below), and resize to the height that brings that axis of
+`bounds.size` to the requested value. Report the dimension you set and the others as following
+the generated shape; when a limit on one of the others matters and you could not measure it,
+say so.
 
 **Origin.** `--origin-at bottom` (the default with a size) puts the origin under the model, so it
 stands on the floor at zero height; `center` is the other choice. Meshy sets no other origin: a
@@ -334,21 +335,37 @@ pages and most game assets take: leave `--texture-resolution 4k` out of the reci
 them. Meshy makes no texture smaller than 2k; a 1024 px limit is a local downscale, or a limit to
 report as not met.
 
-**Then check what can be checked,** and report each requirement with how you know it:
+**Then measure the file you are about to hand over.** It is free, local and needs no sign-in:
 
-| Requirement | How you know |
+```bash
+meshy inspect model "OUTPUT_FILE" --format json
+```
+
+It reads a GLB, glTF, OBJ or STL and reports numbers; it never says pass or fail. Compare each
+number with the request yourself, and report each requirement with how you know it:
+
+| Requirement | Read from `result` |
 |---|---|
-| Format, and that the file is where it was asked for | the delivered path in the download result |
-| Face count | `meshy inspect faces --model FILE --max-faces N` on the GLB: `result.face_count`, exit 0 within the limit. An FBX or OBJ converted from that task has the same mesh |
-| Size and origin | set by the resize or rigging request you sent, echoed in that task's `input`: a height, or the longest side whichever axis that is. Measured, and each axis known, only if you opened the file with a tool that reports bounds |
-| Texture size | the resolution you requested, or the 2k default |
-| File size | `bytes` of the file in the download result |
-| Animation clips | the keys `meshy download TASK_ID --list` shows |
-| That it looks like the reference | only someone who saw the preview: you, when your file tool shows you the picture, or the user |
+| Size | `bounds.height` (the up axis) and `bounds.size` per axis, in metres for a GLB or glTF |
+| Origin | `bounds.bottom` is the lowest point: `0` stands on the ground, below `0` reaches under it. `bounds.center` `x` and `z` near `0` put the origin under the middle |
+| Face count | `geometry.triangles` |
+| Texture size | `textures.max_dimension`, the largest side of any image in pixels. `null` means an image was not measured: not a pass |
+| Rig and clips | `joints`, and `animations` with each clip's `name` and `duration_s` |
+| Format, file size, and that the file is where it was asked for | `file.format`, `file.bytes` and the delivered path |
+| That it looks like the reference | not measured: only someone who saw the preview, you when your file tool shows you the picture, or the user |
 
-A requirement that failed its check is fixed by the stage that owns it (a remesh for faces, a
-resize for size) before delivery. One you could not check is reported as not checked, never as
-met.
+- A value it could not measure is `null`, with a warning in `warnings` that says why: report
+  that requirement as not checked, never as met. An OBJ or STL has no unit and no up axis, so its
+  box is in the file's own numbers and `bounds.height` and `bounds.bottom` are `null`.
+- It does not read FBX, USDZ, 3MF or `.blend` (exit 2, `usage`). Measure the GLB of the same
+  task, and say the delivered file is a conversion of the one you measured.
+- On a CLI that has no `inspect model` (the 1.0 beta answers `unknown command`), size and
+  origin are reported as set by the request you sent, and faces with `inspect faces`.
+
+When a number does not match the request, fix it with the stage that owns it before delivery: a
+resize for size or origin, a remesh for faces. Measure the new file once; if it still differs,
+deliver it with the measured numbers and the difference stated, instead of spending again. A
+limit no stage can meet (a texture under 2k) is reported as not met.
 
 ## 2D images
 

@@ -40,8 +40,10 @@ these need 1.x. A login made with CLI 0.8 keeps working.
   several objects out of one scene image.
 - Finishing for where the asset goes is part of the job, not an extra to propose: real size in
   metres and the origin at the bottom, the face budget, the format (a sized FBX is a resize, then
-  a convert of the resize task) and a 2k texture for web, AR and game use. The hand-over lists
-  each requirement with how it is known: measured, set by the request, or not checked.
+  a convert of the resize task) and a 2k texture for web, AR and game use. The delivered file is
+  measured with `meshy inspect model` (size, lowest point, triangles, texture sizes, joints and
+  clips), and the hand-over lists each requirement with how it is known: measured, set by the
+  request, or not checked.
 - The skills no longer assume the agent can see images: a preview or reference the host returns
   as bytes is passed on and reported as not looked at, and checks rest on what can be measured.
 - When nobody can answer (an unattended or batch run), the agent takes stated defaults instead of

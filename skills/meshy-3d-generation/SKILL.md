@@ -66,7 +66,8 @@ config directory.
   model of it: generate it at draft settings instead of building it from primitives, which
   cannot look like the reference. Hand-built stand-ins are for requests that ask for primitives.
 - Finish for where it goes: a size or a real-scale destination means a resize in metres with the
-  origin at the bottom, a face budget is met and counted, the format is the one asked for
+  origin at the bottom, a face budget is met, the format is the one asked for, and the delivered
+  file is measured with `meshy inspect model` before the hand-over
   ([Pipelines](references/pipelines.md), *Ready for where it goes*). These stages are part of the
   request, not extras to propose.
 - Do not assume you can see images. When your file tool returns a picture, look; when it

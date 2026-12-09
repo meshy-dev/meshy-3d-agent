@@ -43,8 +43,9 @@ Choose the motion source in this order; stop at the first that gives the request
 The bundled clips are separate files, each the character with one clip. When the request is one
 file that holds several clips ("a GLB that can walk and run", a character for an engine's
 animation player), that is the `--action-ids` task of step 2 with the library's walk and run
-actions, not two bundled files. After the download, the clips a file was made with are the keys
-`download --list` showed and the actions you requested: report those.
+actions, not two bundled files. After the download, `meshy inspect model FILE --format json`
+lists the delivered GLB's `joints` and each clip in `animations` (`name`, `duration_s`): report
+those, or without that command the keys `download --list` showed and the actions you requested.
 
 Select the rig or bundled clips individually, each to its own `OUTPUT_FILE`:
 

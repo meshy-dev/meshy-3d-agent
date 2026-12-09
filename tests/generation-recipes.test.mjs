@@ -195,7 +195,7 @@ test('the skills name the user\'s situation, the finish for the destination and 
     assert.ok(routes.includes(row), `route row: ${row}`);
   const ready = pipelines.split('## Ready for where it goes')[1]?.split('\n## ')[0];
   assert.ok(ready, 'pipelines.md has a "Ready for where it goes" section');
-  for (const part of ['**Size.**', '**Origin.**', '**Order.**', '**Faces.**', '**Texture.**', '| Requirement | How you know |']) assert.ok(ready.includes(part), part);
+  for (const part of ['**Size.**', '**Origin.**', '**Order.**', '**Faces.**', '**Texture.**', '| Requirement | Read from `result` |']) assert.ok(ready.includes(part), part);
   assert.ok(generation.includes('*Ready for where it goes*'), 'the generation skill sends a size or a destination there');
 
   // The shared delivery reference carries the defaults, and both skills point at them.
@@ -423,6 +423,39 @@ test('the documented face gates download the model and count it locally; a task 
   const unknown = output(await f.run(['inspect', 'faces', '--task-json', snapshot, '--max-faces', '40000', '--format', 'json']), 13);
   assert.equal(unknown.error.code, 'check_unknown', 'a task without a count is unknown, never a pass');
   assert.ok(f.requests.every(request => request.method === 'GET'), 'no paid task is created to count faces');
+});
+
+// "Ready for where it goes": the delivered file is measured, and the hand-over reads these fields.
+test('the documented measurement reports the delivered model\'s box, lowest point, faces, textures and rig without a request', { skip: pendingUntil('inspect', 'model') }, async t => {
+  const f = await fixture(t, (req, res) => json(res, 500, { message: 'a measurement must not call the API' }));
+  // A 0.3 m long, 0.12 m tall wedge that reaches 0.02 m under the ground, with no texture.
+  const positions = Buffer.from(new Float32Array([-0.05, -0.02, -0.15, 0.05, -0.02, -0.15, 0, 0.1, 0.15]).buffer);
+  const model = join(f.cwd, 'wedge.gltf');
+  await writeFile(model, JSON.stringify({
+    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [-0.05, -0.02, -0.15], max: [0.05, 0.1, 0.15] }],
+    bufferViews: [{ buffer: 0, byteLength: positions.length }],
+    buffers: [{ byteLength: positions.length, uri: `data:application/octet-stream;base64,${positions.toString('base64')}` }],
+  }));
+  const line = recipe(command => command.startsWith('meshy inspect model '));
+  const { result, warnings } = output(await f.run(argv(line, { ...f.replacements, OUTPUT_FILE: model })));
+  const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} is not ${expected}`);
+  assert.equal(result.units, 'm'); assert.equal(result.file.format, 'gltf');
+  near(result.bounds.height, 0.12); near(result.bounds.size.z, 0.3); near(result.bounds.size.x, 0.1);
+  near(result.bounds.bottom, -0.02); near(result.bounds.center.x, 0); near(result.bounds.center.z, 0);
+  assert.equal(result.geometry.triangles, 1);
+  assert.equal(result.textures.max_dimension, null, 'no measured image is null, never a size');
+  assert.equal(result.joints, 0); assert.deepEqual(result.animations, []); assert.deepEqual(warnings, []);
+  // It reports and never judges: an FBX is refused by name, exit 2, and nothing reaches the API.
+  const fbx = join(f.cwd, 'wedge.fbx');
+  await writeFile(fbx, 'Kaydara FBX Binary');
+  assert.equal(output(await f.run(argv(line, { ...f.replacements, OUTPUT_FILE: fbx })), 2).error.code, 'usage');
+  assert.equal(f.requests.length, 0);
+  // Every field the hand-over table names is one the command returned.
+  const table = readDoc('meshy-3d-generation/references/pipelines.md').split('| Requirement | Read from `result` |')[1].split('\n\n')[0];
+  for (const field of ['bounds.height', 'bounds.size', 'bounds.bottom', 'bounds.center', 'geometry.triangles', 'textures.max_dimension', 'joints', 'animations', 'file.format', 'file.bytes'])
+    assert.ok(table.includes(`\`${field}\``) && field.split('.').reduce((value, key) => value?.[key], result) !== undefined, field);
 });
 
 // pipelines.md, "Asset delivery and recovery": a directory gets the primary files, the rest is listed

@@ -345,8 +345,14 @@ meshy download TASK_ID --asset model_urls.glb -o "JOB_DIR/check-TASK_ID.glb" --w
 meshy inspect model "JOB_DIR/check-TASK_ID.glb" --format json
 ```
 
-A rig's or an animation's GLB has its own key in `download TASK_ID --list`. Once the numbers
-are settled, deliver that task to the requested path (*Asset delivery and recovery*, below).
+TASK_ID is the task that holds the file to deliver, and the asset is the format to deliver,
+under the key `download TASK_ID --list` shows (`model_urls.obj`, a rig's or an animation's GLB
+key), saved with its own extension. Only for a format `inspect model` does not read (FBX, USDZ,
+3MF, `.blend`: exit 2, `usage`) measure the GLB that file was made from: the same task's when it
+lists one, else the GLB of the convert's `--input-task-id` (the resize task of the recipe above),
+and report the numbers as measured on that GLB, with the delivered file a conversion of it.
+Either way, the delivery to the requested path comes from the task that holds the requested
+format (*Asset delivery and recovery*, below).
 
 It reads a GLB, glTF, OBJ or STL and reports numbers; it never says pass or fail. Compare each
 number with the request yourself, and report each requirement with how you know it:
@@ -365,10 +371,6 @@ number with the request yourself, and report each requirement with how you know 
   and pass on any entry in `warnings`, which says why when there is one. An OBJ or STL has no
   unit and no up axis, so its box is in the file's own numbers and `bounds.height` and
   `bounds.bottom` are `null`, with no warning.
-- It does not read FBX, USDZ, 3MF or `.blend` (exit 2, `usage`). TASK_ID is then the task whose
-  GLB the delivered file was made from: the same task when it lists `model_urls.glb`, else the
-  convert's `--input-task-id` (the resize task of the recipe above). Report the numbers as
-  measured on that GLB, with the delivered file a conversion of it.
 
 A number that does not match the request is rework, outside what the request already covers
 ([delivery](delivery.md), *Cost*): say what was measured and what differs, and offer the stage
@@ -385,8 +387,9 @@ the edit prompt specific. These may be final deliverables, or the first stage of
 unless the user names another model from `meshy schema text-to-image create`. `nano-banana-pro`,
 and `--pose-mode` on the nano-banana models, need a Pro plan or above. On a lower plan the create
 fails with exit 9, `error.code: "credit"` and `error.details.code: "plan_upgrade_required"` even
-with credits left: retry once on `gpt-image-2-5-flare`, the same agreed stage
-([delivery](delivery.md), *Cost*), rather than reporting a plan or balance problem.
+with credits left, and nothing was charged: say it is the plan, not the balance, and offer
+`gpt-image-2-5-flare` with its price ([delivery](delivery.md), *Cost*: another model is asked for
+first).
 
 ```bash
 meshy text-to-image create --ai-model gpt-image-2-5-flare --prompt "DESIGN_DESCRIPTION" --aspect-ratio 1:1 --format json

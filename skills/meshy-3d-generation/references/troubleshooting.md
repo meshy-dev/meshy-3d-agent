@@ -68,7 +68,7 @@ answer. Keep the same explicit `--api-key-file` if that is the selected source.
 | 6 | Rate limit (`rate_limit`) | Back off for reads; respect `Retry-After`. A create refused with `pending_task_limit_reached` or `concurrent_task_limit_reached` made no task: too many of the account's tasks are queued or running, so wait for one to finish, then submit once. |
 | 7 | Network (`network`) | Retry safe reads after connectivity recovers; inspect submission state before any create. |
 | 8 | Timeout (`timed_out`) | Resume waiting on the existing task; `error.recovery.command` is the wait to run. |
-| 9 | The account cannot pay for this task (`credit`) | `error.details.code` names the cause: `insufficient_credits` (too few credits), `credit_limit_reached` (a member, workspace or key credit limit) or `plan_upgrade_required` (the Free plan, or a model that needs a Pro plan or above: `nano-banana-pro`, or `--pose-mode` on a nano-banana model). Report the actual cause and do not resubmit the same request. `plan_upgrade_required` is the plan, not the balance, even when `error.recovery` suggests checking the balance: credits do not lift it. If the refused task used one of those models, retry once on `gpt-image-2-5-flare`: the same agreed stage, within the plan's budget (Delivery, *Cost*). Otherwise, or if that retry gets the same code, tell the user that creating tasks needs a paid plan (plans and prices: <https://www.meshy.ai/pricing>), and do not suggest a top-up. |
+| 9 | The account cannot pay for this task (`credit`) | `error.details.code` names the cause: `insufficient_credits` (too few credits), `credit_limit_reached` (a member, workspace or key credit limit) or `plan_upgrade_required` (the Free plan, or a model that needs a Pro plan or above: `nano-banana-pro`, or `--pose-mode` on a nano-banana model). Report the actual cause and do not resubmit the same request. `plan_upgrade_required` is the plan, not the balance, even when `error.recovery` suggests checking the balance: credits do not lift it. If `plan_upgrade_required` refused a task on one of those models, offer `gpt-image-2-5-flare` with its price and submit it only when the user agrees to that model (Delivery, *Cost*). Otherwise, or if that create gets the same code, tell the user that creating tasks needs a paid plan (plans and prices: <https://www.meshy.ai/pricing>), and do not suggest a top-up. |
 | 10 | Submission outcome unknown (`submission_unknown`) | Reconcile first; never automatically resubmit. |
 | 11 | Local I/O (`local_io`) | Fix the output path/permissions, or choose another path when the target holds files that are not that task's own; then rerun the same `-o` or `download`. |
 | 12 / 13 | Check failed / unknown | Inspect check details; do not present an unknown result as a pass. |
@@ -84,8 +84,8 @@ A create may have reached Meshy even if the response was lost. On `submission_un
 (exit 10), retain the original operation ID (`result.submission.operation_id`, the local journal
 record of that create; `meshy operations show OPERATION_ID` gives its `started_at`). Then look
 for the task with the create's own identity ([setup](setup.md), section 5): the same profile or
-`--api-key-file`, the same `MESHY_API_KEY` when the create took its key from there, and the same
-API base (`--base-url-v2` or `MESHY_BASE_URL_V2`) and configuration directory. Without them the
+`--api-key-file`, the same `MESHY_API_KEY` when the create took its key from there, the same
+configuration directory, and the API base the job resolved, passed as `--base-url-v2`. Without them the
 list shows another account or another site, and sends the credential there.
 A Creative Lab create is looked for, and its leads found, as the printing skill's Creative Lab
 reference describes (its list has no `input`); the lead rule below holds for it too. An API task

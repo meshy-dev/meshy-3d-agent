@@ -22,9 +22,9 @@ the user this before Step 3, so they know before they sign in.
 
 ## Step 1: Install the CLI
 
-On **OpenClaw**, skip this step and go to Step 2: its combined skill is distributed on its own,
-names the CLI version it needs and installs it from its own setup. Do not change a `meshy` that
-is already installed for it.
+On **OpenClaw**, only Step 2 applies. Its combined skill is distributed on its own and names the
+CLI version it needs: after installing it, follow that skill's own setup for the CLI, sign-in and
+verification, and skip Steps 1, 3 and 4 here. Do not change a `meshy` already installed for it.
 
 ```bash
 meshy --version

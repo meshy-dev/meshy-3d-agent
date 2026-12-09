@@ -67,9 +67,9 @@ Spend rules. Every other page defers to these:
 - **Exit 9 (`error.code: "credit"`) stops new paid submissions:** keep everything already
   produced, report what is missing and the cause `error.details.code` gives
   (`insufficient_credits`, `credit_limit_reached` or `plan_upgrade_required`; see
-  Troubleshooting), and point at the account page rather than retrying. The one continuation
-  is the image model a plan does not include: that create was not charged, and the same agreed
-  stage is retried once on `gpt-image-2-5-flare`.
+  Troubleshooting), and point at the account page rather than retrying. A budget that would
+  cover something is not consent to it: when the plan does not include an image model, another
+  model is offered with its price like any other change, and run only on the user's yes.
 
 ## When nobody can answer
 
@@ -153,9 +153,8 @@ download, and "looks right" is never claimed for an image nobody looked at.
 Deliver five things, every time:
 
 1. **The model file**, at the path the user asked for.
-2. **Each requirement, with how you know it holds**: the format, the face count, the size and
-   origin, the texture size, the clips. Say for each whether it was measured, set by the request
-   you sent, or not checked; an assumption you made in place of a missing number (a size, a
+2. **Each requirement of the request, with how you know it holds.** Say for each whether it was
+   measured, set by the request you sent, or not checked; an assumption you made in place of a missing number (a size, a
    budget) is named as one. "Done" without these leaves the user to find a two-metre shoe.
 3. **The preview**, shown inline when one exists, or an explicit note that none does, and
    whether anyone looked at it.

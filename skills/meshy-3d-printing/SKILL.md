@@ -83,8 +83,9 @@ touches its config directory.
   their IDs and lineage, and wait on the same task (`tasks wait`; a Creative Lab task with its
   product's own `wait`). Keep the turn active during waits. Unknown submission and interrupted
   downloads are recovery cases, not permission to generate again.
-- Work within the approved scope and budget; propose additional paid stages before spending.
-  Delivery describes applicable estimates. Local preparation and printability analysis are free.
+- Work within the approved scope and budget. [Delivery](references/delivery.md), *Cost*, says
+  which stages are inside the request and what is asked for first, and describes the estimates.
+  Local preparation and printability analysis are free.
 - On the reference-image route, show the image and end your turn; make the model only once the
   user approves it. Picking the route is not approval of the image, and neither is your own look.
 - When nobody can answer (an unattended, batch or non-interactive run), do not end on a question

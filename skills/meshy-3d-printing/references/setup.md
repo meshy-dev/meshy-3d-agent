@@ -222,11 +222,15 @@ covers, or ask — not a silent clobber. The sidecar written beside a model is d
 
 **One identity per job.** A job runs as one account on one site, fixed by how its first command
 ran: the credential (`--profile NAME`, `--api-key-file FILE` or a `MESHY_API_KEY` in the
-environment), the API base (`--base-url-v2 BASE` or `MESHY_BASE_URL_V2`, else the profile's own
-site) and any `MESHY_CONFIG_DIR` or `MESHY_CREDENTIALS_PATH`. Every later signed-in command of
-that job carries the same ones: status and balance checks, creates, waits, task lists, downloads,
-a reconciliation, a recovery, and a login you ask the user to run. A command that drops one can
-read another account's tasks, or send the credential to another site.
+environment), any `MESHY_CONFIG_DIR` or `MESHY_CREDENTIALS_PATH`, and the API base the CLI
+resolved for it: `result.base_url` of the job's first successful `auth status`, whichever of
+`--base-url-v2`, `MESHY_BASE_URL_V2`, `MESHY_REGION`, the host or the profile chose it. Every
+later signed-in command of that job runs on the same ones: status and balance checks, creates,
+waits, task lists, downloads, a reconciliation, a recovery, and a login you ask the user to run.
+Where the environment may differ from the first command's (another shell, the user's terminal,
+a variable no longer set), pass that base as `--base-url-v2`. A command that drops one can read
+another account's tasks, or send the credential to another site; when the job's site is not
+known, confirm it before any signed-in command.
 
 The default store is `~/.config/meshy/credentials.v2.json` (mode 0600); the key or tokens in it
 are encrypted under a key the OS keeps (Keychain, DPAPI or the Secret Service; a `master.key`

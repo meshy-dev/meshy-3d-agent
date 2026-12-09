@@ -469,6 +469,21 @@ test('the documented measurement reports the delivered model\'s box, lowest poin
     assert.ok(table.includes(`\`${field}\``) && field.split('.').reduce((value, key) => value?.[key], result) !== undefined, field);
 });
 
+// An OBJ is measured with its materials: staged as one file it loses them, and its texture size is unknown.
+test('an OBJ candidate is staged into a JOB_DIR directory, so its MTL and texture are measured with it', { skip: pendingUntil('inspect', 'model') }, async t => {
+  const f = await fixture(t, (req, res) => {
+    if (req.path.endsWith('.obj')) return bytes(res, req, Buffer.from('mtllib model.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl m\nf 1 2 3\n'));
+    if (req.path.endsWith('.mtl')) return bytes(res, req, Buffer.from('newmtl m\nmap_Kd texture_0.png\n'));
+    if (req.path.endsWith('.png')) return bytes(res, req, png);
+    json(res, 200, task('candidate', { model_urls: { obj: `${f.origin}/assets/model.obj`, mtl: `${f.origin}/assets/model.mtl` }, texture_urls: [{ base_color: `${f.origin}/assets/texture_0.png` }] }));
+  });
+  const documented = recipe(command => command.startsWith('meshy download ') && command.includes('check-TASK_ID.glb'));
+  const stage = target => argv(documented.replace('model_urls.glb', 'model_urls.obj').replace('check-TASK_ID.glb', target), { ...f.replacements, TASK_ID: 'candidate' });
+  const measure = async saved => output(await f.run(['inspect', 'model', saved.result.downloads.files.find(file => file.path.endsWith('.obj')).path, '--format', 'json'])).result.textures.max_dimension;
+  assert.equal(await measure(output(await f.run(stage('check-TASK_ID.obj')))), null, 'a single file leaves the materials out');
+  assert.equal(await measure(output(await f.run(stage('check-TASK_ID')))), 1, 'the directory keeps them beside the OBJ');
+});
+
 // pipelines.md, "Asset delivery and recovery": a directory gets the primary files, the rest is listed
 // as skipped, `download --all` saves everything and a file path gets the one model.
 test('-o saves the primary files and lists what it leaves on the server, and download --all saves the rest', { skip }, async t => {

@@ -346,8 +346,10 @@ meshy inspect model "JOB_DIR/check-TASK_ID.glb" --format json
 ```
 
 TASK_ID is the task that holds the file to deliver, and the asset is the format to deliver,
-under the key `download TASK_ID --list` shows (`model_urls.obj`, a rig's or an animation's GLB
-key), saved with its own extension. Only for a format `inspect model` does not read (FBX, USDZ,
+under the key `download TASK_ID --list` shows (a rig's or an animation's GLB key), saved with
+its own extension. An asset whose `needs` in that list is not empty (an OBJ with its MTL and textures) goes
+into a directory instead, `-o "JOB_DIR/check-TASK_ID"`: measure the OBJ at the path the download
+result gives, its materials beside it, or its textures come back unmeasured. Only for a format `inspect model` does not read (FBX, USDZ,
 3MF, `.blend`: exit 2, `usage`) measure the GLB that file was made from: the same task's when it
 lists one, else the GLB of the convert's `--input-task-id` (the resize task of the recipe above),
 and report the numbers as measured on that GLB, with the delivered file a conversion of it.

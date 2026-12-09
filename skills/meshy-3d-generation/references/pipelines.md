@@ -279,8 +279,9 @@ charge); otherwise the task fails.
 
 A generated model is not at its real size and its origin is not on the floor: a sneaker can
 arrive nearly two metres long and half below the ground. The user asked for something to drop
-into a game, a product page, a shot or a room, so finishing it for that place is part of the job,
-with no extra question and no extra approval: these stages serve the request as stated.
+into a game, a product page, a shot or a room, so finishing it for that place is part of the job
+and inside the request ([delivery](delivery.md), *Cost*): no second ask, and every assumption
+reported.
 
 | Where it goes | Size and origin | Format | Faces | Texture |
 |---|---|---|---|---|
@@ -335,11 +336,17 @@ pages and most game assets take: leave `--texture-resolution 4k` out of the reci
 them. Meshy makes no texture smaller than 2k; a 1024 px limit is a local downscale, or a limit to
 report as not met.
 
-**Then measure the file you are about to hand over.** It is free, local and needs no sign-in:
+**Then measure the model before it goes to the user's path.** It is free, local and needs no
+sign-in. Save the candidate into `JOB_DIR` first: a path that holds one task's file refuses
+another task's (exit 11), so a corrected model could not replace a file already delivered.
 
 ```bash
-meshy inspect model "OUTPUT_FILE" --format json
+meshy download TASK_ID --asset model_urls.glb -o "JOB_DIR/check-TASK_ID.glb" --workspace "WORKSPACE" --format json
+meshy inspect model "JOB_DIR/check-TASK_ID.glb" --format json
 ```
+
+A rig's or an animation's GLB has its own key in `download TASK_ID --list`. Once the numbers
+are settled, deliver that task to the requested path (*Asset delivery and recovery*, below).
 
 It reads a GLB, glTF, OBJ or STL and reports numbers; it never says pass or fail. Compare each
 number with the request yourself, and report each requirement with how you know it:
@@ -351,23 +358,24 @@ number with the request yourself, and report each requirement with how you know 
 | Face count | `geometry.triangles` |
 | Texture size | `textures.max_dimension`, the largest side of any image in pixels. `null` means an image was not measured: not a pass |
 | Rig and clips | `joints`, and `animations` with each clip's `name` and `duration_s` |
-| Format, file size, and that the file is where it was asked for | `file.format`, `file.bytes` and the delivered path |
+| Format, file size, and that the file is where it was asked for | the delivered file's `path` and `bytes` in the download result; `file.format` and `file.bytes` describe the copy you measured |
 | That it looks like the reference | not measured: only someone who saw the preview, you when your file tool shows you the picture, or the user |
 
 - A value it could not measure is `null`: report that requirement as not checked, never as met,
   and pass on any entry in `warnings`, which says why when there is one. An OBJ or STL has no
   unit and no up axis, so its box is in the file's own numbers and `bounds.height` and
   `bounds.bottom` are `null`, with no warning.
-- It does not read FBX, USDZ, 3MF or `.blend` (exit 2, `usage`). Measure the GLB that file was
-  made from instead: the one the same task lists, or, when a convert produced only the other
-  format, the GLB of the convert's `--input-task-id` (the resize task of the recipe above;
-  downloading its `model_urls.glb` into `JOB_DIR` is free). Report the numbers as measured on
-  that GLB, with the delivered file a conversion of it, not as measured on the delivered file.
+- It does not read FBX, USDZ, 3MF or `.blend` (exit 2, `usage`). TASK_ID is then the task whose
+  GLB the delivered file was made from: the same task when it lists `model_urls.glb`, else the
+  convert's `--input-task-id` (the resize task of the recipe above). Report the numbers as
+  measured on that GLB, with the delivered file a conversion of it.
 
-When a number does not match the request, fix it with the stage that owns it before delivery: a
-resize for size or origin, a remesh for faces. Measure the new file once; if it still differs,
-deliver it with the measured numbers and the difference stated, instead of spending again. A
-limit no stage can meet (a texture under 2k) is reported as not met.
+A number that does not match the request is rework, outside what the request already covers
+([delivery](delivery.md), *Cost*): say what was measured and what differs, and offer the stage
+that owns it (a resize for size or origin, a remesh for faces) with its cost. Run it when the
+user agrees or already allowed a rerun within the budget, then measure the new model once more.
+When nobody can answer, deliver with the measured numbers and the difference stated. A limit no
+stage can meet (a texture under 2k) is reported as not met.
 
 ## 2D images
 
@@ -377,8 +385,8 @@ the edit prompt specific. These may be final deliverables, or the first stage of
 unless the user names another model from `meshy schema text-to-image create`. `nano-banana-pro`,
 and `--pose-mode` on the nano-banana models, need a Pro plan or above. On a lower plan the create
 fails with exit 9, `error.code: "credit"` and `error.details.code: "plan_upgrade_required"` even
-with credits left: retry once on `gpt-image-2-5-flare` rather than reporting a plan or balance
-problem.
+with credits left: retry once on `gpt-image-2-5-flare`, the same agreed stage
+([delivery](delivery.md), *Cost*), rather than reporting a plan or balance problem.
 
 ```bash
 meshy text-to-image create --ai-model gpt-image-2-5-flare --prompt "DESIGN_DESCRIPTION" --aspect-ratio 1:1 --format json

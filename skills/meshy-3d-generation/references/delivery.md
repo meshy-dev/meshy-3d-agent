@@ -50,16 +50,26 @@ spent now; the result also splits it into `monthly_credits`, which reset at `mon
 meshy balance get --format json
 ```
 
-Spend rules: work already authorized by the user proceeds without asking again, stage by stage,
-to the end of the agreed plan. A request for a finished asset authorizes the stages its stated
-requirements need: the generation, and the remesh, resize, convert or rig that makes it the
-size, format and face count asked for. Ask only for a **new** cost the user has not agreed to: a
-second variant, an upgrade they did not ask for, a rerun after a disappointing result. One pause
-stays inside an agreed plan, and it is not about cost: a reference image is shown, and the model
-waits until the user approves it (unless nobody can answer, below). Exit 9 (`error.code: "credit"`) stops new paid submissions immediately: keep everything
-already produced, report what is missing and the cause `error.details.code` gives
-(`insufficient_credits`, `credit_limit_reached` or `plan_upgrade_required`; see Troubleshooting),
-and point at the account page rather than retrying.
+Spend rules. Every other page defers to these:
+
+- **Inside the request, no second ask.** The stages of the agreed plan, and the finishing that
+  the request's stated requirements or its destination need: the remesh, resize, convert or rig
+  that makes the asset the size, format and face count for where it goes. With someone there,
+  name these stages and their price in the plan before the first paid create. Either way, report
+  every assumption you made for them (a size, a format, a budget).
+- **Outside it, ask first.** Anything that makes a paid result again or differently: a rerun
+  after a disappointing result or a `FAILED` task (its refund does not pay for the next one),
+  rework after a measurement that does not match, a second variant, another model, a new
+  texture, an upgrade. Offer it with its cost. When nobody can answer, do not spend on it:
+  deliver what exists, and say what differs and what the fix would cost.
+- **One pause inside an agreed plan is not about cost:** a reference image is shown, and the
+  model waits until the user approves it (unless nobody can answer, below).
+- **Exit 9 (`error.code: "credit"`) stops new paid submissions:** keep everything already
+  produced, report what is missing and the cause `error.details.code` gives
+  (`insufficient_credits`, `credit_limit_reached` or `plan_upgrade_required`; see
+  Troubleshooting), and point at the account page rather than retrying. The one continuation
+  is the image model a plan does not include: that create was not charged, and the same agreed
+  stage is retried once on `gpt-image-2-5-flare`.
 
 ## When nobody can answer
 
@@ -76,9 +86,9 @@ list every default you took in the hand-over, so the user can redo one choice in
 | A reference image first, or straight from the description | straight from the description, one text-to-3d create: an image nobody reviews adds a stage and no control |
 | Approval of an image you made from a sketch or a description | go on once the image task SUCCEEDED and lists the images the next step needs. Save the image beside the model and say the model was built from it unreviewed |
 | A size that was not given | the object's ordinary real size for a digital asset, a common display size for a print (about 100 mm tall), stated as an assumption |
-| A stage the stated requirements need (remesh, resize, convert, rig, repair) | run it: it is inside the request |
-| A rerun because the result looks off, a second variant, an upgrade | do not spend on it. Deliver what exists, and say what you would change and what it costs |
-| A task that ended `FAILED` | it was refunded: submit it once more, then report |
+| A stage the stated requirements or the destination need (remesh, resize, convert, rig, repair) | run it: it is inside the request (*Cost*, above) |
+| A rerun because the result looks off or does not measure up, a second variant, an upgrade | do not spend on it. Deliver what exists, and say what you would change and what it costs |
+| A task that ended `FAILED` | report the server's reason and what exists. Submit it again only when the request allowed a retry and its budget covers one |
 | A balance that cannot cover the plan | stop before the first paid stage and report what is missing |
 
 With someone there, nothing changes: ask what is worth asking once, and wait for the image
@@ -181,7 +191,8 @@ describes. For an API task, look in this order and stop at the first confident m
 2. The sidecar next to an earlier delivery: `<name>_meta.json`, or `meta.json` in a delivery
    directory, holds `task.id` and `task.type`. Find it with the host's file tools; there is no
    CLI command for it.
-3. The account's recent API tasks (not Creative Lab ones), newest first, narrowed to one type
+3. The account's recent API tasks (not Creative Lab ones), read with the job's own identity
+   ([setup](setup.md), section 5), newest first, narrowed to one type
    when you know it (`text-to-3d`, `image-to-3d`, `rig`, `animate`, `remesh`, …):
 
 ```bash

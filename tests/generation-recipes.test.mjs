@@ -426,22 +426,32 @@ test('the documented face gates download the model and count it locally; a task 
 });
 
 // "Ready for where it goes": the delivered file is measured, and the hand-over reads these fields.
-test('the documented measurement reports the delivered model\'s box, lowest point, faces, textures and rig without a request', { skip: pendingUntil('inspect', 'model') }, async t => {
-  const f = await fixture(t, (req, res) => json(res, 500, { message: 'a measurement must not call the API' }));
+test('the documented measurement reports the delivered model\'s box, lowest point, faces, textures and rig from a copy in the job folder, without a request', { skip: pendingUntil('inspect', 'model') }, async t => {
   // A 0.3 m long, 0.12 m tall wedge that reaches 0.02 m under the ground, with no texture.
   const positions = Buffer.from(new Float32Array([-0.05, -0.02, -0.15, 0.05, -0.02, -0.15, 0, 0.1, 0.15]).buffer);
-  const model = join(f.cwd, 'wedge.gltf');
-  await writeFile(model, JSON.stringify({
+  const jsonPart = glb({
     asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
     meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
     accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [-0.05, -0.02, -0.15], max: [0.05, 0.1, 0.15] }],
-    bufferViews: [{ buffer: 0, byteLength: positions.length }],
-    buffers: [{ byteLength: positions.length, uri: `data:application/octet-stream;base64,${positions.toString('base64')}` }],
-  }));
+    bufferViews: [{ buffer: 0, byteLength: positions.length }], buffers: [{ byteLength: positions.length }],
+  });
+  const binHeader = Buffer.alloc(8); binHeader.writeUInt32LE(positions.length, 0); binHeader.write('BIN\0', 4, 'latin1');
+  const wedge = Buffer.concat([jsonPart, binHeader, positions]); wedge.writeUInt32LE(wedge.length, 8);
+  const f = await fixture(t, (req, res) => {
+    if (req.path.startsWith('/assets/')) return bytes(res, req, wedge);
+    json(res, 200, task('candidate', { model_urls: { glb: `${f.origin}/assets/model.glb` } }));
+  });
+  // The candidate is saved into JOB_DIR and measured there; the requested path stays free for the final task.
+  const bound = { ...f.replacements, TASK_ID: 'candidate' };
+  const saved = output(await f.run(argv(recipe(command => command.startsWith('meshy download ') && command.includes('check-TASK_ID.glb')), bound)));
+  const model = join(bound.JOB_DIR, 'check-candidate.glb');
+  assert.equal(realpathSync(saved.result.downloads.files[0].path), realpathSync(model));
+  const fetched = f.requests.length;
   const line = recipe(command => command.startsWith('meshy inspect model '));
-  const { result, warnings } = output(await f.run(argv(line, { ...f.replacements, OUTPUT_FILE: model })));
+  assert.ok(line.includes('"JOB_DIR/check-TASK_ID.glb"'), 'the measurement reads the copy the download saved');
+  const { result, warnings } = output(await f.run(argv(line, bound)));
   const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} is not ${expected}`);
-  assert.equal(result.units, 'm'); assert.equal(result.file.format, 'gltf');
+  assert.equal(result.units, 'm'); assert.equal(result.file.format, 'glb');
   near(result.bounds.height, 0.12); near(result.bounds.size.z, 0.3); near(result.bounds.size.x, 0.1);
   near(result.bounds.bottom, -0.02); near(result.bounds.center.x, 0); near(result.bounds.center.z, 0);
   assert.equal(result.geometry.triangles, 1);
@@ -450,8 +460,9 @@ test('the documented measurement reports the delivered model\'s box, lowest poin
   // It reports and never judges: an FBX is refused by name, exit 2, and nothing reaches the API.
   const fbx = join(f.cwd, 'wedge.fbx');
   await writeFile(fbx, 'Kaydara FBX Binary');
-  assert.equal(output(await f.run(argv(line, { ...f.replacements, OUTPUT_FILE: fbx })), 2).error.code, 'usage');
-  assert.equal(f.requests.length, 0);
+  assert.equal(output(await f.run(['inspect', 'model', fbx, '--format', 'json']), 2).error.code, 'usage');
+  assert.equal(f.requests.length, fetched, 'measuring sends nothing');
+  assert.ok(f.requests.every(request => request.method === 'GET'), 'no paid task is created to measure');
   // Every field the hand-over table names is one the command returned.
   const table = readDoc('meshy-3d-generation/references/pipelines.md').split('| Requirement | Read from `result` |')[1].split('\n\n')[0];
   for (const field of ['bounds.height', 'bounds.size', 'bounds.bottom', 'bounds.center', 'geometry.triangles', 'textures.max_dimension', 'joints', 'animations', 'file.format', 'file.bytes'])

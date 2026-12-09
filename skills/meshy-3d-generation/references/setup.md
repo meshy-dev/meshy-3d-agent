@@ -96,12 +96,15 @@ Exit 0 means the session works: continue with this account. **No new login.** Ex
   another profile or on the other site (a plain `auth login` writes `default`, for the active
   profile's site). Stop before any paid step and ask the user to sign that profile in again in
   their own terminal, on the job's own API base and credentials settings, as `error.hint` says.
-  On a production site that is `meshy auth login --profile PROFILE --region global|cn`, PROFILE
-  the status's `profile`; on any other API base it is
-  `meshy auth login --profile PROFILE --base-url-v2 BASE` with the job's base, and the job's
-  `MESHY_CONFIG_DIR` or `MESHY_CREDENTIALS_PATH` unchanged, so the login lands in the store the
-  job reads. When they say it is done, run the free `balance get` with the job's own flags
-  before continuing.
+  On a production site that is `meshy auth login --profile PROFILE --region global|cn`; on any
+  other API base it is `meshy auth login --profile PROFILE --base-url-v2 BASE` with the job's
+  base, and the job's `MESHY_CONFIG_DIR` or `MESHY_CREDENTIALS_PATH` unchanged, so the login
+  lands in the store the job reads. PROFILE is the job's own `--profile`, or without one
+  `result.needs_login.profile` of the refused `auth status` (a refused status carries no
+  `result.profile` or `result.base_url`); the site is the one the job has used so far
+  (section 5, *One identity per job*). When you cannot tell which profile or site that is, say
+  so and let the user name it, still before any paid step. When they say it is done, run the
+  free `balance get` with the job's own flags before continuing.
 - `kind: "api_key"`, from any source (`env`, `env-file` or a key stored in a profile): the key
   itself was refused. Tell the user; a login would not replace an environment key (section 6),
   and would make another profile active, possibly for another account.
@@ -216,6 +219,14 @@ covers, or ask — not a silent clobber. The sidecar written beside a model is d
 [delivery.md](delivery.md).
 
 ## 5. One session, both skills, any directory
+
+**One identity per job.** A job runs as one account on one site, fixed by how its first command
+ran: the credential (`--profile NAME`, `--api-key-file FILE` or a `MESHY_API_KEY` in the
+environment), the API base (`--base-url-v2 BASE` or `MESHY_BASE_URL_V2`, else the profile's own
+site) and any `MESHY_CONFIG_DIR` or `MESHY_CREDENTIALS_PATH`. Every later signed-in command of
+that job carries the same ones: status and balance checks, creates, waits, task lists, downloads,
+a reconciliation, a recovery, and a login you ask the user to run. A command that drops one can
+read another account's tasks, or send the credential to another site.
 
 The default store is `~/.config/meshy/credentials.v2.json` (mode 0600); the key or tokens in it
 are encrypted under a key the OS keeps (Keychain, DPAPI or the Secret Service; a `master.key`

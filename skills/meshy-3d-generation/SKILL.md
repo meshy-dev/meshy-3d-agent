@@ -80,8 +80,9 @@ config directory.
 - Without a usable photo, recommend making a reference image first and building the model
   from it; text-to-3d is the quicker alternative ([Pipelines](references/pipelines.md), *Start
   from an image*).
-- Continue work within the user's approved scope and budget. Propose additional paid stages
-  or reruns before spending; Delivery specifies estimates and balance checks.
+- Continue work within the user's approved scope and budget. Propose a rerun, rework or anything
+  else outside the request before spending; [Delivery](references/delivery.md), *Cost*, draws the
+  line and specifies estimates and balance checks.
 - When nobody can answer, do not end on a question and do not skip a step silently: take the
   defaults in [Delivery](references/delivery.md), *When nobody can answer*, finish, and list
   what you assumed.

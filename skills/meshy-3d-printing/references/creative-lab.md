@@ -17,33 +17,36 @@ v2 API. A Creative Lab command run on a login is refused with `error.recovery.ac
 spent nothing. Only that action means "use a key": a create that ends `submission_unknown` is
 reconciled as below, never sent again with a key.
 
-Settle the key once per job, before the first Creative Lab command:
+Settle the job's Creative Lab flags once, before the first Creative Lab command, from the
+credential the job's other commands use (`auth status` run with the job's own flags):
 
-- When `auth status` shows `kind: "api_key"` (an environment key, or the job's profile holds a
-  key), that key is used: the commands on this page take no extra flags.
-- Otherwise ask the user to save their own API key, from the account the products should be
-  charged to and on the same site, privately in a file of their choice as the one line
-  `MESHY_API_KEY=msy_...`, never in the chat. Keys are made under API in the account settings
-  of the site they signed in to (<https://www.meshy.ai/settings/api> on the global site). Every
-  command on this page then takes `--api-key-file KEY_FILE`, that file's path, and never
-  `--profile`, which the CLI refuses next to it. The file carries no site, and without
-  `--profile` a command goes to the active profile's site: when the job runs with `--profile`,
-  also add that profile's site, `--base-url-v2 BASE` with BASE the `base_url` from
-  `meshy auth status --profile PROFILE --format json`. In DeepSeek Harness the file is the only
-  way ([setup](setup.md), section 6).
+- **An API key** (`kind: "api_key"`: an environment key, the job's `--api-key-file`, or a key
+  stored in the job's `--profile`): the Creative Lab flags are the job's own credential flags,
+  unchanged. Keep its `--profile`: without it a command takes the active profile's credential,
+  possibly another account's on the other site.
+- **A login** (`kind: "oauth"`, or a host app's credential): ask the user to save their own API
+  key, from the account the products should be charged to and on the same site, privately in a
+  file of their choice as the one line `MESHY_API_KEY=msy_...`, never in the chat. Keys are made
+  under API in the account settings of the site they signed in to
+  (<https://www.meshy.ai/settings/api> on the global site). The Creative Lab flags are then
+  `--api-key-file KEY_FILE`, that file's path, without `--profile`, which the CLI refuses next to
+  it. The file carries no site and a command without `--profile` goes to the active profile's
+  site, so when the job runs with `--profile`, add that profile's site as well:
+  `--base-url-v2 BASE`, BASE the `base_url` from `meshy auth status --profile PROFILE --format
+  json`. In DeepSeek Harness the file is the only way ([setup](setup.md), section 6).
 - Do not open, print or copy the file, and do not store the key with `meshy auth login
   --with-key`: that makes it the active profile for every later command, v2 included, which is
   the user's choice to make.
 
-Check the key for free before the first paid create, with those flags: the first line for a
-two-stage product, the second for the collapsible fidget. Exit 0 means Creative Lab accepts the
-key on this site. On any other exit create nothing yet: a refused key (exit 3, or `use_api_key`)
-goes back to the user, never to a login; other failures follow
-[troubleshooting](troubleshooting.md).
+Every command on this page, the key check below and any recovery take these same Creative Lab
+flags. Check the key for free before the first paid create: the first line for a two-stage
+product, the second for the collapsible fidget. Exit 0 means Creative Lab accepts the key on this
+site. On any other exit create nothing yet: a refused key (exit 3, or `use_api_key`) goes back to
+the user, never to a login; other failures follow [troubleshooting](troubleshooting.md).
 
 ```bash
-meshy creative-lab PRODUCT prototype list --page-size 1 --api-key-file KEY_FILE --format json
-meshy creative-lab fidget-collapsible list --page-size 1 --api-key-file KEY_FILE --format json
+meshy creative-lab PRODUCT prototype list --page-size 1 --format json
+meshy creative-lab fidget-collapsible list --page-size 1 --format json
 ```
 
 ## Prototype, review, build
@@ -166,8 +169,8 @@ front.
 
 ## Previews, earlier tasks and unknown submissions
 
-Creative Lab tasks are reached only through their product's own commands, with the job's key
-flags: the generic `meshy download`, `tasks get`, `tasks list` and `tasks delete` answer not
+Creative Lab tasks are reached only through their product's own commands, with the job's
+Creative Lab flags: the generic `meshy download`, `tasks get`, `tasks list` and `tasks delete` answer not
 found for them. The shared [delivery](delivery.md) and [troubleshooting](troubleshooting.md)
 send Creative Lab tasks here.
 
@@ -191,7 +194,7 @@ look in the stage's own list (below), newest first. `get`, `wait` and `download`
 the same product and stage.
 
 **A create with an unknown outcome** (exit 10, `submission_unknown`): look in the stage's own
-list, the one `error.recovery.command` names, run with the create's key flags. STAGE is
+list, the one `error.recovery.command` names, run with the create's Creative Lab flags. STAGE is
 `prototype` or `build`; the collapsible fidget has none (`meshy creative-lab fidget-collapsible
 list`).
 

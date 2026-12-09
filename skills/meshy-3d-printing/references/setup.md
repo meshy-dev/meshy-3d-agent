@@ -85,13 +85,14 @@ Exit 0 means the session works: continue with this account. **No new login.** Ex
 (`error.code: "auth"`) means the site refused the credential; `auth status` says which kind:
 
 - `kind: "oauth"` from `source: "file"`, or `needs_login`: the stored login expired or was
-  revoked. Sign the same profile in again on its own site with the login the CLI names:
-  `error.recovery.command` of `balance get` or `auth status` when present (add `--format json`),
-  else the command in `error.hint`; both carry the profile and its `--region`. When neither names
-  one, run `meshy auth login --profile PROFILE --region REGION --format json`, PROFILE the
-  status's `profile` and REGION `cn` when its `base_url` is on `api.meshy.cn`, `global`
-  otherwise. Never leave `--region` out here: a login without it is stored for the active
-  profile's site, not this profile's.
+  revoked. When `balance get` or `auth status` names a login in `error.recovery.command`, run
+  that command, adding `--format json`: the CLI writes one only when it keeps the profile and its
+  site. Otherwise do not sign in from here, since a login the CLI did not write can land in
+  another profile or on the other site (a plain `auth login` writes `default`, for the active
+  profile's site). Stop before any paid step and ask the user to sign that profile in again in
+  their own terminal, as `error.hint` says (or
+  `meshy auth login --profile PROFILE --region global|cn`, PROFILE the status's `profile`, for
+  the site they use); continue when they say it is done, from the free `balance get`.
 - `kind: "api_key"`, from any source (`env`, `env-file` or a key stored in a profile): the key
   itself was refused. Tell the user; a login would not replace an environment key (section 6),
   and would make another profile active, possibly for another account.

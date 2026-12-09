@@ -297,29 +297,36 @@ test('Creative Lab downloads pick the listed key: optional lamp base, bundles an
   }
 });
 
-test('Creative Lab runs on the key the user saved in a file, its lists are per stage, and a lamp build is previewed through its prototype', { skip: creativePending }, async t => {
+test('Creative Lab keeps the job\'s own key, or takes the file a signed-in user saved; its lists are per stage, and a lamp build is previewed through its prototype', { skip: creativePending }, async t => {
   const f = await fixture(t);
-  delete f.env.MESHY_API_KEY; // no key in the environment: the file the user wrote supplies it
+  const sent = () => f.requests.slice(-1).map(r => [r.method, r.path, r.auth])[0];
+  const check = recipe('creative-lab PRODUCT prototype list --page-size 1 ');
+  const singleCheck = recipe('creative-lab fidget-collapsible list --page-size 1 ');
+  // creative-lab.md: a job already on an API key (here the environment's) runs the checks as written.
+  await f.ok(argv(check, { PRODUCT: 'figure' }));
+  assert.deepEqual(sent(), ['GET', '/openapi/creative-lab/figure/v1/prototype?page_size=1', 'Bearer msy_synthetic_printing_key']);
+  await f.ok(argv(singleCheck));
+  assert.deepEqual(sent(), ['GET', '/openapi/creative-lab/fidget-collapsible/v1?page_size=1', 'Bearer msy_synthetic_printing_key']);
+
+  // A signed-in job: the file the user wrote supplies the key, on every command of the page.
+  delete f.env.MESHY_API_KEY;
   const keyFile = join(f.cwd, 'meshy key.env');
   await writeFile(keyFile, 'MESHY_API_KEY=msy_synthetic_file_key\n');
   const key = 'Bearer msy_synthetic_file_key';
-  // creative-lab.md: the key check per product shape, with the key file.
-  await f.ok(argv(recipe('creative-lab PRODUCT prototype list --page-size 1 '), { PRODUCT: 'figure', KEY_FILE: keyFile }));
-  await f.ok(argv(recipe('creative-lab fidget-collapsible list --page-size 1 '), { KEY_FILE: keyFile }));
-  // Every other command on the page takes the same key file.
   const withKey = args => [...args, '--api-key-file', keyFile];
+  const before = f.requests.length;
+  await f.ok(withKey(argv(check, { PRODUCT: 'figure' })));
   const reconcile = recipe('creative-lab PRODUCT STAGE list ');
   await f.ok(withKey(argv(reconcile, { PRODUCT: 'lamp', STAGE: 'build' })));
   await f.ok(withKey(argv(reconcile, { PRODUCT: 'fidget-collapsible' }).filter(word => word !== 'STAGE')));
-  assert.deepEqual(f.requests.map(r => [r.method, r.path, r.auth]), [
+  assert.deepEqual(f.requests.slice(before).map(r => [r.method, r.path, r.auth]), [
     ['GET', '/openapi/creative-lab/figure/v1/prototype?page_size=1', key],
-    ['GET', '/openapi/creative-lab/fidget-collapsible/v1?page_size=1', key],
     ['GET', '/openapi/creative-lab/lamp/v1/build?page_size=50', key],
     ['GET', '/openapi/creative-lab/fidget-collapsible/v1?page_size=50', key],
   ]);
   // creative-lab.md: never --profile next to the key file; the CLI refuses it before any request.
   output(await f.run(withKey(argv(reconcile, { PRODUCT: 'lamp', STAGE: 'build' })).concat('--profile', 'signed-in')), 2);
-  assert.equal(f.requests.length, 4);
+  assert.equal(f.requests.length, before + 3);
 
   // A lamp STL build lists no image: its preview comes from the prototype it was built from.
   const prototype = (await f.ok(withKey(argv(recipe('creative-lab PRODUCT prototype create '), { ...f.tokens, PRODUCT: 'lamp' })))).result.submission.task_id;
@@ -336,4 +343,13 @@ test('Creative Lab runs on the key the user saved in a file, its lists are per s
   // creative-lab.md: the preview write carries --workspace, so a path outside it is refused.
   const outside = save.map(word => word.startsWith(f.tokens.JOB_DIR) ? join(f.root, 'elsewhere.png') : word);
   output(await f.run(withKey(outside)), 11);
+
+  // A job on a key stored in a profile that is not the active one keeps its --profile: without it
+  // the command takes the active profile's key, another account's.
+  output(await f.run(['auth', 'login', '--with-key', 'msy_synthetic_job_key', '--profile', 'job-key', '--format', 'json']));
+  output(await f.run(['auth', 'login', '--with-key', 'msy_synthetic_other_key', '--profile', 'other', '--format', 'json']));
+  await f.ok([...argv(check, { PRODUCT: 'figure' }), '--profile', 'job-key']);
+  assert.deepEqual(sent(), ['GET', '/openapi/creative-lab/figure/v1/prototype?page_size=1', 'Bearer msy_synthetic_job_key']);
+  await f.ok(argv(check, { PRODUCT: 'figure' }));
+  assert.deepEqual(sent(), ['GET', '/openapi/creative-lab/figure/v1/prototype?page_size=1', 'Bearer msy_synthetic_other_key']);
 });

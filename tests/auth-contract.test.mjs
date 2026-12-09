@@ -268,6 +268,7 @@ test('Creative Lab refuses a login with use_api_key, and the documented key chec
   const keyFile = join(f.printing, 'meshy.env');
   await writeFile(keyFile, 'MESHY_API_KEY=msy_synthetic_creative_key\n');
   const before = f.requests.length;
-  output(await f.run(argv(creativeLine('creative-lab PRODUCT prototype list --page-size 1 '), { PRODUCT: 'figure', KEY_FILE: keyFile }), { cwd: f.printing }));
+  // creative-lab.md: a signed-in job's Creative Lab flags are the key file, without --profile.
+  output(await f.run([...argv(creativeLine('creative-lab PRODUCT prototype list --page-size 1 '), { PRODUCT: 'figure' }), '--api-key-file', keyFile], { cwd: f.printing }));
   assert.deepEqual(f.requests.slice(before).map(r => [r.path, r.auth]), [['/openapi/creative-lab/figure/v1/prototype?page_size=1', 'Bearer msy_synthetic_creative_key']]);
 });

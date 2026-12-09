@@ -52,8 +52,8 @@ answer. Keep the same explicit `--api-key-file` if that is the selected source.
   supplies their own key privately (`meshy auth login --with-key …` in their own terminal).
 - **`use_api_key` on a Creative Lab command** (HTTP 403; exit 1 on CLI 1.0): Creative Lab takes
   an API key, not a login, and a create refused this way made no task. Follow the credentials
-  section of the printing skill's Creative Lab reference, then run the same command with its key
-  flags; do not sign in again.
+  section of the printing skill's Creative Lab reference, then run the same command with the
+  Creative Lab flags it settles; do not sign in again.
 
 ## CLI exit codes
 

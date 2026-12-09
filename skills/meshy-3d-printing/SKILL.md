@@ -58,9 +58,10 @@ Creative Lab commands take an API key instead of the login: [Creative Lab](refer
 starts with how the key is settled. A Creative Lab job's v2 steps (an image to start from, a
 multicolor pass) and all other cloud work use the session below.
 
-Cloud work reuses a working session: `auth status`, then the free `balance get`. If login is
-needed, run `auth login` (with `--region cn` for a user in mainland China) as Setup, section 3
-describes: show its URL and user code in **commentary/progress, never a final answer**, wait on
+Cloud work reuses a working session: `auth status`, then the free `balance get`. A stored login
+the site stopped accepting is handled as Setup, section 2 says, never with a new first login.
+With no credential at all, run `auth login` (with `--region cn` for a user in mainland China) as
+Setup, section 3 describes: show its URL and user code in **commentary/progress, never a final answer**, wait on
 that same command in this turn, confirm with `balance get`, then resume the print job. Never ask for credentials in chat; only the CLI
 touches its config directory.
 

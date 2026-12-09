@@ -24,11 +24,13 @@ these need 1.x. A login made with CLI 0.8 keeps working.
   a host that cannot wait in the turn asks the user to sign in from their own terminal.
   `auth list`/`auth use` are gone (`auth status` lists the profiles); `--api-key` is gone
   (`MESHY_API_KEY` or `--api-key-file`). A refused stored login signs in again into the same
-  profile on its own site; a refused API key is reported, not replaced by a login.
-- Creative Lab takes an API key, not the browser sign-in: the user saves their own key in a file,
-  and every Creative Lab command takes `--api-key-file`, after a free list check. Its previews (a
-  build without an image through its prototype), lookups and unknown submissions use the
-  product's own `download` and `list`.
+  profile on its own site, with the login the CLI names or by the user; a refused API key is
+  reported, not replaced by a login.
+- Creative Lab takes an API key, not the browser sign-in: a job already on an API key keeps its
+  own credential flags (its `--profile` included), and a job signed in with a login uses a key
+  file the user saves (`--api-key-file`, with that profile's site); a free list check comes
+  first. Its previews (a build without an image through its prototype), lookups and unknown
+  submissions use the product's own `download` and `list`.
 - The default model (`latest`) is Meshy 7.5; white print recipes name `--ai-model meshy-7.1`.
 - Text-to-3d is one create (no `--mode`; the preview → refine pair stops working on
   2027-03-15). A printed white model from text passes `--should-texture=false`, and colour comes

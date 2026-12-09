@@ -357,8 +357,11 @@ number with the request yourself, and report each requirement with how you know 
 - A value it could not measure is `null`, with a warning in `warnings` that says why: report
   that requirement as not checked, never as met. An OBJ or STL has no unit and no up axis, so its
   box is in the file's own numbers and `bounds.height` and `bounds.bottom` are `null`.
-- It does not read FBX, USDZ, 3MF or `.blend` (exit 2, `usage`). Measure the GLB of the same
-  task, and say the delivered file is a conversion of the one you measured.
+- It does not read FBX, USDZ, 3MF or `.blend` (exit 2, `usage`). Measure the GLB that file was
+  made from instead: the one the same task lists, or, when a convert produced only the other
+  format, the GLB of the convert's `--input-task-id` (the resize task of the recipe above;
+  downloading its `model_urls.glb` into `JOB_DIR` is free). Report the numbers as measured on
+  that GLB, with the delivered file a conversion of it, not as measured on the delivered file.
 - On a CLI that has no `inspect model` (the 1.0 beta answers `unknown command`), size and
   origin are reported as set by the request you sent, and faces with `inspect faces`.
 

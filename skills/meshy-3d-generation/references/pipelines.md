@@ -70,8 +70,10 @@ steer the result. When the request has no usable photo, recommend making one fir
    [delivery](delivery.md), *When nobody can answer*, says.
 4. **Make the model from that task** by `--input-task-id`: image-to-3d from a single image,
    multi-image-to-3d from multi-view output. A multi-view task can return fewer than three views:
-   count the images `meshy download IMAGE_TASK_ID --list` shows before the 3D create, and make the
-   views again when the side or back the shape needs is missing.
+   count the images `meshy download IMAGE_TASK_ID --list` shows before the 3D create. The image
+   task was charged either way, and making the views again is a rerun the plan did not cover: say
+   which views are missing and offer it with its cost. When nobody can answer, build from the
+   views that exist (multi-image-to-3d takes one to four) and report the missing ones.
 
 Text-to-3d goes straight from words to geometry: faster, but the only way to steer it is to
 reword the prompt and pay for another model. Run it when the user picks it, asks for a quick
@@ -294,9 +296,14 @@ long, an adult character about 1.7 m tall, a dining chair about 0.9 m) and say i
 that it is your assumption. `--auto-size` on the create or on resize asks Meshy to estimate the
 height instead; it is a fallback, because the task also succeeds, at the generated size, when
 no estimate could be made. Resize scales the whole model by one factor, so one
-dimension is set and the others follow the generated proportions: with several given (1.1 × 0.6
-× 0.4 m), set the largest with `--resize-longest-side` and report that the rest follow the
-generated shape.
+dimension is set and the others follow the generated proportions. `--resize-height` sets the
+vertical axis, whatever the model's shape: use it whenever a height is given, also among several
+dimensions (1.1 × 0.6 × 0.4 m is a height of 0.4). `--resize-longest-side` sets whichever axis of
+the generated model is longest, not the dimension the user named: use it for a width or a length
+only when that is plainly the object's largest dimension (a sofa's width, a sneaker's length). A
+width or depth that is not the largest cannot be set this way: measure the model with a tool
+that reports its bounds and derive the height from that, or say that this dimension was not set.
+Report the dimension you set, and the others as following the generated shape.
 
 **Origin.** `--origin-at bottom` (the default with a size) puts the origin under the model, so it
 stands on the floor at zero height; `center` is the other choice. Meshy sets no other origin: a
@@ -331,7 +338,7 @@ report as not met.
 |---|---|
 | Format, and that the file is where it was asked for | the delivered path in the download result |
 | Face count | `meshy inspect faces --model FILE --max-faces N` on the GLB: `result.face_count`, exit 0 within the limit. An FBX or OBJ converted from that task has the same mesh |
-| Size and origin | set by the resize or rigging request you sent, echoed in that task's `input`. Measured only if you opened the file with a tool that reports bounds |
+| Size and origin | set by the resize or rigging request you sent, echoed in that task's `input`: a height, or the longest side whichever axis that is. Measured, and each axis known, only if you opened the file with a tool that reports bounds |
 | Texture size | the resolution you requested, or the 2k default |
 | File size | `bytes` of the file in the download result |
 | Animation clips | the keys `meshy download TASK_ID --list` shows |

@@ -173,9 +173,14 @@ Failure branches — each is a different recovery, so read the error rather than
   "use_api_key"`): ask the user to store their own key with `meshy auth login --with-key <key>`
   privately in their own terminal. Never ask for the key in chat.
 - **The host cannot wait in the turn** (no tool reads a running command, or progress messages
-  reach the user only when the turn ends): ask the user to run `meshy auth login` in their own
-  terminal, as the same OS user, and to reply when it says they are signed in. Then confirm
-  with `auth status` and `balance get` and continue. There is no split two-step login in 1.x.
+  reach the user only when the turn ends): ask the user to run the login in their own terminal,
+  as the same OS user, and to reply when it says they are signed in. Give them the command you
+  would have run, not a bare `meshy auth login`: with the job's `--region cn`, `--profile` or
+  `--base-url-v2`, through the same runner, and with the job's `MESHY_CONFIG_DIR` or
+  `MESHY_CREDENTIALS_PATH` set when it has one (section 5), or the login lands on another site or
+  in a store this job does not read. Then run `auth status` and `balance get` with the job's own
+  flags: continue only when both succeed and `result.base_url` of the status is the job's site.
+  There is no split two-step login in 1.x.
 
 Never show a token, a device code or a signed URL to the user or copy one into chat or a file:
 task results and sidecars carry signed URLs, so report paths and task IDs instead of pasting

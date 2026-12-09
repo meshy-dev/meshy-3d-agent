@@ -170,9 +170,9 @@ front.
 ## Previews, earlier tasks and unknown submissions
 
 Creative Lab tasks are reached only through their product's own commands, with the job's
-Creative Lab flags: the generic `meshy download`, `tasks get`, `tasks list` and `tasks delete` answer not
-found for them. The shared [delivery](delivery.md) and [troubleshooting](troubleshooting.md)
-send Creative Lab tasks here.
+Creative Lab flags: the generic `meshy download`, `tasks get`, `tasks list` and `tasks delete`
+answer not found for them. The shared [delivery](delivery.md) and
+[troubleshooting](troubleshooting.md) send Creative Lab tasks here.
 
 **Preview.** List the task's files and save an image the list shows: a prototype's concept image
 (`image_urls.0`, for example), or a build's thumbnail when it lists one. A build that lists no

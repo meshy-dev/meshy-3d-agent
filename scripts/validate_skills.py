@@ -24,8 +24,9 @@ CURSOR_SCHEMAS = {
 }
 PATH_KEYS = ("composerIcon", "logo", "skills", "rules", "icon_small", "icon_large")
 VERSION = "1.0.0"
-# The Meshy CLI the skills are written for: any 1.x from MIN_CLI.
-MIN_CLI = "1.0.0"
+# The Meshy CLI the skills are written for: any 1.x from MIN_CLI. The 1.0 beta until 1.0.0 is
+# published; the install and temporary-package pins in the docs name it exactly.
+MIN_CLI = "1.0.0-beta.0"
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 # The pinned temporary-package runner documented in setup.md; recipes stay written as `meshy ...`.
 RUNNER = ["npm", "exec", "--yes", f"--package=meshy-cli@{MIN_CLI}", "--"]

@@ -2,12 +2,12 @@
 name: meshy-3d-generation
 description: "Generates and edits digital 3D assets with the Meshy CLI: text-to-3D and image-to-3D models, texturing, remeshing and LODs, UV unwrapping, format conversion (GLB, FBX, OBJ, USDZ, STL, 3MF, Blender), rigging, animation, motion clips from text and reference images. Use when the user asks to make, texture, rig, animate or convert a 3D model or game asset. For physical 3D printing use meshy-3d-printing."
 license: MIT
-compatibility: "Needs the Meshy CLI 1.x, 1.0.0 or later (npm install -g meshy-cli@1); network access to the Meshy API."
+compatibility: "Needs the Meshy CLI 1.x, 1.0.0-beta.0 or later (npm install -g meshy-cli@1.0.0-beta.0); network access to the Meshy API."
 ---
 
 # Meshy 3D Generation
 
-Use Meshy CLI **1.x** (1.0.0 or later) to turn the user's request into a delivered asset. Completion means
+Use Meshy CLI **1.x** (1.0.0-beta.0 or later) to turn the user's request into a delivered asset. Completion means
 saving the requested files in the requested location and inspecting an available preview.
 Login or task submission alone is not completion. Choose the shortest suitable pipeline and
 reuse existing assets for follow-ups.
@@ -33,7 +33,7 @@ parameters are uncertain.
 In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set) run every command as
 `"$DSH_MESHY_NODE" "$DSH_MESHY_CLI" …`, never a `meshy` on PATH, install nothing, and sign in with
 the `meshy_sign_in` tool. Everywhere else run `meshy --version` before the first command, without
-asking; when it is missing or a 0.x version, install it with `npm install -g meshy-cli@1`
+asking; when it is missing or a 0.x version, install it with `npm install -g meshy-cli@1.0.0-beta.0`
 and say so in one line ([Setup](references/setup.md), section 1).
 
 Reuse a working session: `auth status`, then the free `balance get`. A stored login the site

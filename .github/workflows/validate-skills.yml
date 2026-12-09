@@ -35,9 +35,9 @@ jobs:
           python scripts/build.py --check
           python scripts/validate_skills.py
 
-      # The contract tests run against the published Meshy CLI 1.0 beta, the package users install.
-      # Move the pin when the skills start relying on a newer release; once 1.0.0 is published the
-      # runner test also runs the documented `npm exec` entry point.
+      # The contract tests run against the published Meshy CLI 1.0 beta, the version the skills
+      # name. Move this pin with MIN_CLI in scripts/validate_skills.py; the runner test runs the
+      # documented `npm exec` entry point for that same version.
       - name: Install the Meshy CLI
         run: |
           npm install --prefix "$RUNNER_TEMP/meshy-cli" --no-audit --no-fund meshy-cli@1.0.0-beta.0

@@ -73,9 +73,9 @@ accepts it:
   from (`env`, `env-file`, `host` or `file`), `result.kind` whether it is an `api_key` or an
   `oauth` login, and `result.account` who is signed in when the site reported it (may be
   absent). Confirm it with the free balance call below.
-- exit 3, `ok: false`, `error.code: "auth"`, `result.authenticated: false`: no usable credential;
-  log in (next section). `result.needs_login`, when present, says the site stopped accepting the
-  stored login.
+- exit 3, `ok: false`, `error.code: "auth"`, `result.authenticated: false`: no usable credential.
+  With `result.needs_login` the site stopped accepting that stored login: sign the same profile
+  in again, as the first bullet below says. Without it, log in (next section).
 
 ```bash
 meshy balance get --format json
@@ -84,9 +84,14 @@ meshy balance get --format json
 Exit 0 means the session works: continue with this account. **No new login.** Exit 3
 (`error.code: "auth"`) means the site refused the credential; `auth status` says which kind:
 
-- `kind: "oauth"` from `source: "file"`: the stored login expired or was revoked. Log in again
-  into the same profile, `meshy auth login --profile PROFILE --format json` with PROFILE the
-  status's `profile`; it keeps that profile's site.
+- `kind: "oauth"` from `source: "file"`, or `needs_login`: the stored login expired or was
+  revoked. Sign the same profile in again on its own site with the login the CLI names:
+  `error.recovery.command` of `balance get` or `auth status` when present (add `--format json`),
+  else the command in `error.hint`; both carry the profile and its `--region`. When neither names
+  one, run `meshy auth login --profile PROFILE --region REGION --format json`, PROFILE the
+  status's `profile` and REGION `cn` when its `base_url` is on `api.meshy.cn`, `global`
+  otherwise. Never leave `--region` out here: a login without it is stored for the active
+  profile's site, not this profile's.
 - `kind: "api_key"`, from any source (`env`, `env-file` or a key stored in a profile): the key
   itself was refused. Tell the user; a login would not replace an environment key (section 6),
   and would make another profile active, possibly for another account.

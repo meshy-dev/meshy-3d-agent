@@ -73,6 +73,10 @@ the task was created before reporting it stuck; a busy period can take that long
 
 ## Previews: look at what came back
 
+This section is for API tasks. A Creative Lab task (a figure, lamp, keychain or other product) is
+previewed, its parent included, as the printing skill's Creative Lab reference describes, through
+its product's own commands.
+
 A finished 3D task normally carries a rendered thumbnail. It is free to fetch, and it is the
 only cheap way to check the result actually matches the request.
 
@@ -83,9 +87,7 @@ meshy download TASK_ID --asset thumbnail_url -o "JOB_DIR/preview-TASK_ID.png" --
 
 `--list` shows the files this task really has, with a `kind` for each; a task made with
 `--multi-view-thumbnails` also lists one `thumbnail_urls.<view>` key per view, and `--asset`
-repeats to take several. Take keys from the listing rather than guessing them. A Creative Lab
-task is not reached by `meshy download`: save its preview with the stage's own `download`, as the
-printing skill's Creative Lab reference shows. The download
+repeats to take several. Take keys from the listing rather than guessing them. The download
 leaves a small sidecar beside the PNG as well; it is harmless.
 
 Then **open the downloaded PNG with the host's file-reading tool and look at it**, and show it
@@ -93,7 +95,7 @@ to the user. Judge only what a render can show: is it the requested subject, is 
 it obviously untextured when texture was requested. A thumbnail says nothing about back-face
 topology, watertightness, print reliability or polygon count — do not imply otherwise.
 
-Post-processing tasks (convert, resize, multicolor, some builds) often have **no**
+Post-processing tasks (convert, repair, resize, multicolor) often have **no**
 thumbnail of their own. Walk back along the parent chain you kept (a convert's or repair's
 `--input-task-id`) and run the recipe above on the generation stage's `TASK_ID`. Never pay for a conversion or a regeneration just to obtain a picture.
 
@@ -132,7 +134,8 @@ paid stage.
 mean: **find the existing asset and run only the missing step**. Generating again is both a
 wrong answer and a second charge.
 
-Look in this order and stop at the first confident match:
+A Creative Lab product is found and continued as the printing skill's Creative Lab reference
+describes. For an API task, look in this order and stop at the first confident match:
 
 1. This conversation: the task IDs from the job you just ran.
 2. The sidecar next to an earlier delivery: `<name>_meta.json`, or `meta.json` in a delivery

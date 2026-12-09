@@ -38,7 +38,10 @@ async function fixture(t) {
         ? { glb: `${origin}/assets/model.glb`, obj: `${origin}/assets/model.zip` }
         : p.output?.format === 'zip' ? { bundle_zip: `${origin}/assets/bundle.zip` }
         : { lamp_stl: `${origin}/assets/lamp.stl`, ...(p.options?.light_source_preset === 'none' ? {} : { base_stl: `${origin}/assets/base.stl` }) };
-      tasks.set(`${req.path}/${id}`, { id, type: `${product}-${stage}`, status: 'SUCCEEDED', progress: 100, model_urls, thumbnail_url: `${origin}/assets/preview.png` });
+      // As the API returns them: a prototype's concept images, and a lamp build with model files only.
+      const images = stage === 'prototype' ? { image_urls: [`${origin}/assets/concept.png`] }
+        : product === 'lamp' ? {} : { thumbnail_url: `${origin}/assets/preview.png` };
+      tasks.set(`${req.path}/${id}`, { id, type: `${product}-${stage}`, status: 'SUCCEEDED', progress: 100, model_urls, ...images });
       return json(res, 202, { result: id });
     }
     if (tasks.has(req.path)) return json(res, 200, tasks.get(req.path));
@@ -294,24 +297,43 @@ test('Creative Lab downloads pick the listed key: optional lamp base, bundles an
   }
 });
 
-test('Creative Lab runs on the key the user saved in a file, and its lists are per stage', { skip: creativePending }, async t => {
+test('Creative Lab runs on the key the user saved in a file, its lists are per stage, and a lamp build is previewed through its prototype', { skip: creativePending }, async t => {
   const f = await fixture(t);
   delete f.env.MESHY_API_KEY; // no key in the environment: the file the user wrote supplies it
   const keyFile = join(f.cwd, 'meshy key.env');
   await writeFile(keyFile, 'MESHY_API_KEY=msy_synthetic_file_key\n');
-  const check = argv(recipe('creative-lab PRODUCT prototype list --page-size 1 '), { PRODUCT: 'figure', KEY_FILE: keyFile });
-  await f.ok(check);
-  const reconcile = recipe('creative-lab PRODUCT STAGE list ');
-  await f.ok(argv(reconcile, { PRODUCT: 'lamp', STAGE: 'build', KEY_FILE: keyFile }));
-  // creative-lab.md: the collapsible fidget's list has no STAGE.
-  await f.ok(argv(reconcile, { PRODUCT: 'fidget-collapsible', KEY_FILE: keyFile }).filter(word => word !== 'STAGE'));
   const key = 'Bearer msy_synthetic_file_key';
+  // creative-lab.md: the key check per product shape, with the key file.
+  await f.ok(argv(recipe('creative-lab PRODUCT prototype list --page-size 1 '), { PRODUCT: 'figure', KEY_FILE: keyFile }));
+  await f.ok(argv(recipe('creative-lab fidget-collapsible list --page-size 1 '), { KEY_FILE: keyFile }));
+  // Every other command on the page takes the same key file.
+  const withKey = args => [...args, '--api-key-file', keyFile];
+  const reconcile = recipe('creative-lab PRODUCT STAGE list ');
+  await f.ok(withKey(argv(reconcile, { PRODUCT: 'lamp', STAGE: 'build' })));
+  await f.ok(withKey(argv(reconcile, { PRODUCT: 'fidget-collapsible' }).filter(word => word !== 'STAGE')));
   assert.deepEqual(f.requests.map(r => [r.method, r.path, r.auth]), [
     ['GET', '/openapi/creative-lab/figure/v1/prototype?page_size=1', key],
+    ['GET', '/openapi/creative-lab/fidget-collapsible/v1?page_size=1', key],
     ['GET', '/openapi/creative-lab/lamp/v1/build?page_size=50', key],
     ['GET', '/openapi/creative-lab/fidget-collapsible/v1?page_size=50', key],
   ]);
   // creative-lab.md: never --profile next to the key file; the CLI refuses it before any request.
-  output(await f.run([...check, '--profile', 'signed-in']), 2);
-  assert.equal(f.requests.length, 3);
+  output(await f.run(withKey(argv(reconcile, { PRODUCT: 'lamp', STAGE: 'build' })).concat('--profile', 'signed-in')), 2);
+  assert.equal(f.requests.length, 4);
+
+  // A lamp STL build lists no image: its preview comes from the prototype it was built from.
+  const prototype = (await f.ok(withKey(argv(recipe('creative-lab PRODUCT prototype create '), { ...f.tokens, PRODUCT: 'lamp' })))).result.submission.task_id;
+  const build = (await f.ok(withKey(argv(recipe('creative-lab lamp build create '), { ...f.tokens, PROTOTYPE_ID: prototype })))).result.submission.task_id;
+  const list = argv(recipe('creative-lab PRODUCT STAGE download TASK_ID --list '), { PRODUCT: 'lamp' });
+  const files = async (stage, id) => (await f.ok(withKey(list.map(word => word === 'STAGE' ? stage : word === 'TASK_ID' ? id : word)))).result.files.map(file => file.key);
+  assert.ok(!(await files('build', build)).some(k => /image|thumbnail/.test(k)), 'the build has no image of its own');
+  const image = (await files('prototype', prototype)).find(k => k.startsWith('image_urls'));
+  assert.ok(image, 'the prototype lists its concept image');
+  const save = argv(recipe('creative-lab PRODUCT STAGE download TASK_ID --asset '), { ...f.tokens, PRODUCT: 'lamp', STAGE: 'prototype', TASK_ID: prototype, IMAGE_KEY: image });
+  const saved = (await f.ok(withKey(save))).result.downloads.files;
+  assert.equal(saved.length, 1);
+  assert.ok(saved[0].path.endsWith(join('job output', 'meshy_output', 'owl', `preview-${prototype}.png`)), 'the preview lands at the documented path in the workspace');
+  // creative-lab.md: the preview write carries --workspace, so a path outside it is refused.
+  const outside = save.map(word => word.startsWith(f.tokens.JOB_DIR) ? join(f.root, 'elsewhere.png') : word);
+  output(await f.run(withKey(outside)), 11);
 });

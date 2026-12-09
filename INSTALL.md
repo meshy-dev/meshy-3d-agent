@@ -82,12 +82,14 @@ meshy balance get --format json
 ```
 
 If `balance get` exits 0, the session works: skip to Step 4. Sign in only when `auth status`
-exits 3 (no credential), or when `balance get` exits 3 and `auth status` showed `"kind": "oauth"`
-with `"source": "file"` (the site stopped accepting the stored login): then add
-`--profile PROFILE`, the status's `profile`, to the login below so the same profile signs in
-again. Exit 3 on an API key (`"kind": "api_key"`, from `env`, `env-file` or a stored profile)
-means that key was refused, and a login would not fix it: tell the user. Any other failure, such as
-exit 7 (`network`), is not a sign-in problem: follow the
+exits 3 without `needs_login` (no credential). A stored login the site stopped accepting
+(`auth status` exits 3 with `needs_login`, or `balance get` exits 3 while status showed
+`"kind": "oauth"` with `"source": "file"`) is signed in again on its own site with the login
+the CLI names, as section 2 of
+[setup](https://github.com/meshy-dev/meshy-3d-agent/blob/main/skills/meshy-3d-generation/references/setup.md)
+describes, not with the first login below. Exit 3 on an API key (`"kind": "api_key"`, from
+`env`, `env-file` or a stored profile) means that key was refused, and a login would not fix it:
+tell the user. Any other failure, such as exit 7 (`network`), is not a sign-in problem: follow the
 [troubleshooting reference](https://github.com/meshy-dev/meshy-3d-agent/blob/main/skills/meshy-3d-generation/references/troubleshooting.md) instead of
 signing in. To sign in:
 

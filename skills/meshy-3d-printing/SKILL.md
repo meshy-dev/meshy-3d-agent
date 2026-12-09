@@ -54,12 +54,15 @@ the `meshy_sign_in` tool. Everywhere else run `meshy --version` before the first
 asking; when it is missing or a 0.x version, install it with `npm install -g meshy-cli@1`
 and say so in one line ([Setup](references/setup.md), section 1). Local-only work stops there.
 
+Creative Lab commands take an API key instead of the login: [Creative Lab](references/creative-lab.md)
+starts with how the key is settled. A Creative Lab job's v2 steps (an image to start from, a
+multicolor pass) and all other cloud work use the session below.
+
 Cloud work reuses a working session: `auth status`, then the free `balance get`. If login is
 needed, run `auth login` (with `--region cn` for a user in mainland China) as Setup, section 3
 describes: show its URL and user code in **commentary/progress, never a final answer**, wait on
 that same command in this turn, confirm with `balance get`, then resume the print job. Never ask for credentials in chat; only the CLI
-touches its config directory. Creative Lab products take an API key instead of the login, which
-the user saves privately in a key file; [Creative Lab](references/creative-lab.md) starts with how.
+touches its config directory.
 
 ## Printing-specific constraints
 

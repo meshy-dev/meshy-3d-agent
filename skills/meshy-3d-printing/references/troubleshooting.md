@@ -38,8 +38,8 @@ answer. Keep the same explicit `--api-key-file` if that is the selected source.
 - **Network failure** (exit 7, `network`): say it is a connectivity problem, keep the stored
   credential, and retry the check when the network is back. Do not start a new authorization.
 - **Auth rejection** (exit 3, `auth`, on a call that reached the site): a stored login
-  (`kind: "oauth"`, `source: "file"`) signs in again into the same profile, as
-  [setup.md](setup.md) section 2 says; a refused API key, from any source, is reported to the
+  (`kind: "oauth"`, `source: "file"`, or `needs_login`) signs in again into the same profile on
+  its own site, as [setup.md](setup.md) section 2 says; a refused API key, from any source, is reported to the
   user, not replaced by a login. Do not delete profiles.
 - **Refresh failure**: a still-valid access token may keep working; an expired one cannot.
   Exit 11 saying a refresh needs to write the credentials file means a sandbox: run the command
@@ -50,10 +50,10 @@ answer. Keep the same explicit `--api-key-file` if that is the selected source.
   config/API environment. An environment key overrides a stored OAuth session.
 - **`use_api_key` recovery on login**: this API host offers no device sign-in — the user
   supplies their own key privately (`meshy auth login --with-key …` in their own terminal).
-- **`use_api_key` on a Creative Lab command** (exit 3, HTTP 403): Creative Lab takes an API key,
-  not a login, and a create refused this way made no task. Follow the credentials section of the
-  printing skill's Creative Lab reference, then run the same command with its `--api-key-file`;
-  do not sign in again.
+- **`use_api_key` on a Creative Lab command** (HTTP 403; exit 1 on CLI 1.0): Creative Lab takes
+  an API key, not a login, and a create refused this way made no task. Follow the credentials
+  section of the printing skill's Creative Lab reference, then run the same command with its key
+  flags; do not sign in again.
 
 ## CLI exit codes
 
@@ -81,13 +81,14 @@ there was one. OAuth errors also name `error.details.oauth_error`.
 
 A create may have reached Meshy even if the response was lost. On `submission_unknown`
 (exit 10), retain the original operation ID (`result.submission.operation_id`, the local journal
-record of that create; `meshy operations show OPERATION_ID` gives its `started_at`). Then list
-that type of task, newest first, with the create's own credential: the same profile or
-`--api-key-file`, and the same `MESHY_API_KEY` when the create took its key from there, or the
-list shows another account. Request the next `--page-num` while `has_more` is true and the
-page's oldest task is still newer than `started_at` (an RFC 3339 time; a task's `created_at` is
-Unix milliseconds). A Creative Lab create is looked for in its product's own list instead, as
-the printing skill's Creative Lab reference describes; the rest of this section holds for it.
+record of that create; `meshy operations show OPERATION_ID` gives its `started_at`). Then look
+for the task with the create's own credential: the same profile or `--api-key-file`, and the
+same `MESHY_API_KEY` when the create took its key from there, or the list shows another account.
+A Creative Lab create is looked for, and its leads found, as the printing skill's Creative Lab
+reference describes (its list has no `input`); the lead rule below holds for it too. An API task
+is in the list of its type, newest first: request the next `--page-num` while `has_more` is true
+and the page's oldest task is still newer than `started_at` (an RFC 3339 time; a task's
+`created_at` is Unix milliseconds).
 
 ```bash
 meshy tasks list --type TASK_TYPE --page-size 100 --format json
@@ -98,11 +99,13 @@ meshy operations resolve OPERATION_ID --not-created --format json
 
 `TASK_TYPE` is the type the task carries, not always the command name: `image-to-3d`,
 `text-to-3d` (which also lists older previews and refines), `rig` for rigging, `animate` for
-animations. A task created after `started_at` whose `input` matches the request is only a lead:
-the list does not say which create made a task, and another session on the same account may have
-sent the same request. Even a single candidate is bound with `--task-id` only on evidence beyond
-the list: the user confirms the task is this request, or this create's task ID was kept somewhere
-else. Until then keep the record unknown and show the user the candidate IDs. Once bound, a
+animations. A task created after `started_at` whose `input` matches the request is a lead.
+
+A lead is only a lead: the list does not say which create made a task, and another session on
+the same account may have sent the same request. Even a single candidate is bound with
+`--task-id` only on evidence beyond the list: the user confirms the task is this request, or
+this create's task ID was kept somewhere else. Until then keep the record unknown and show the
+user the candidate IDs. Once bound, a
 replay of that operation ID returns the task with no new request, and you carry on with that
 task's `get`/`wait`. Some unknown submissions therefore cannot be resumed automatically. Finding
 no candidate, or failing to read the list, does not prove that nothing was created (right after

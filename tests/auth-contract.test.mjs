@@ -3,7 +3,7 @@ import { chmod, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { test } from 'node:test';
-import { argv, harness, json, output, pick, readDoc, shellLines, skip } from './harness.mjs';
+import { argv, harness, json, output, pendingUntil, pick, readDoc, shellLines, skip } from './harness.mjs';
 
 // setup.md, run as documented against a loopback authorization server and v2 API.
 // No real account, browser, paid endpoint or personal config is used.
@@ -62,6 +62,11 @@ function authServer(state) {
       return json(res, 200, tokens);
     }
     if (req.path === '/openapi/v2/balance') return json(res, 200, { balance: 42, monthly_credits: 10, permanent_credits: 32, monthly_resets_at: null });
+    // Creative Lab takes an API key; a login's token, restricted to the scopes it was granted, is refused.
+    if (req.path.startsWith('/openapi/creative-lab/')) {
+      if (!req.auth?.startsWith('Bearer msy_')) return json(res, 403, { type: 'permission_error', code: 'scope_not_granted', message: 'credential lacks the required scope', doc_url: null });
+      return json(res, 200, []);
+    }
     json(res, 404, { type: 'invalid_request_error', code: 'route_not_found', message: 'no such route', doc_url: null });
   };
 }
@@ -245,4 +250,24 @@ test('the documented China-site login signs in, and the region picks the hosts o
   output(await f.run(['auth', 'login', '--with-key', 'msy_synthetic_region_key', '--region', 'global', '--format', 'json'], { extraEnv: bare }));
   assert.equal(await origin({}), 'https://api.meshy.ai/openapi/v2', '--region global switches back');
   assert.equal(await origin({ MESHY_API_KEY: 'msy_synthetic', MESHY_REGION: 'cn' }), 'https://api.meshy.cn/openapi/v2', 'MESHY_REGION=cn is the API-key session variant');
+});
+
+// creative-lab.md, "Credentials: an API key": a login is refused with use_api_key and the refused
+// create made no task; the free key check then runs on the key file the user saved.
+const creative = shellLines(readDoc('meshy-3d-printing/references/creative-lab.md'));
+const creativeLine = prefix => pick(creative, line => line.startsWith(`meshy ${prefix}`), `command ${prefix}`);
+test('Creative Lab refuses a login with use_api_key, and the documented key check runs on the saved key', { skip: pendingUntil('creative-lab') }, async t => {
+  const f = await fixture(t);
+  output(await f.run(LOGIN));
+  const create = argv(creativeLine('creative-lab PRODUCT prototype create '), { PRODUCT: 'figure', INPUT_IMAGE: 'https://assets.example/photo.png' });
+  const refused = output(await f.run(create, { cwd: f.printing }), 1);
+  assert.equal(refused.error.recovery.action, 'use_api_key');
+  assert.equal(refused.error.http_status, 403);
+  assert.equal(f.requests.filter(r => r.method === 'POST' && r.path.startsWith('/openapi/creative-lab/')).length, 1, 'one create, not retried');
+  assert.deepEqual([refused.result.submission.state, refused.result.submission.task_id], ['rejected', null], 'the refused create made no task and is not an unknown submission');
+  const keyFile = join(f.printing, 'meshy.env');
+  await writeFile(keyFile, 'MESHY_API_KEY=msy_synthetic_creative_key\n');
+  const before = f.requests.length;
+  output(await f.run(argv(creativeLine('creative-lab PRODUCT prototype list --page-size 1 '), { PRODUCT: 'figure', KEY_FILE: keyFile }), { cwd: f.printing }));
+  assert.deepEqual(f.requests.slice(before).map(r => [r.path, r.auth]), [['/openapi/creative-lab/figure/v1/prototype?page_size=1', 'Bearer msy_synthetic_creative_key']]);
 });

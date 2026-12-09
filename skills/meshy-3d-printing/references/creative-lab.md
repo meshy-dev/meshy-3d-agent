@@ -12,29 +12,38 @@ character is a white or multicolor print in [printing](printing.md), not this.
 ## Credentials: an API key
 
 The Creative Lab API takes an API key, not the browser sign-in: a login's token reaches only the
-v2 API, so a Creative Lab command run on a login exits 3 with `error.recovery.action:
-"use_api_key"`. A create refused that way made no task and spent nothing.
+v2 API. A Creative Lab command run on a login is refused with `error.recovery.action:
+"use_api_key"` (HTTP 403; exit 1 on CLI 1.0), and a create refused that way made no task and
+spent nothing. Only that action means "use a key": a create that ends `submission_unknown` is
+reconciled as below, never sent again with a key.
 
-- When `auth status` shows `kind: "api_key"` (an environment key or a stored key), run the
-  commands on this page as written.
-- Otherwise, before the first Creative Lab command, ask the user to save their own API key, from
-  the account the products should be charged to, privately in a file of their choice as the one
-  line `MESHY_API_KEY=msy_...`, never in the chat. Keys are made under API in the account
-  settings of the site they signed in to (<https://www.meshy.ai/settings/api> on the global
-  site). Then add `--api-key-file KEY_FILE`, that file's path, to every command on this page,
-  and never `--profile`, which the CLI refuses next to it. The file gives only the key: the site
-  stays the signed-in one, so a key from the other site is refused. In DeepSeek Harness this file
-  is the only way ([setup](setup.md), section 6).
+Settle the key once per job, before the first Creative Lab command:
+
+- When `auth status` shows `kind: "api_key"` (an environment key, or the job's profile holds a
+  key), that key is used: the commands on this page take no extra flags.
+- Otherwise ask the user to save their own API key, from the account the products should be
+  charged to and on the same site, privately in a file of their choice as the one line
+  `MESHY_API_KEY=msy_...`, never in the chat. Keys are made under API in the account settings
+  of the site they signed in to (<https://www.meshy.ai/settings/api> on the global site). Every
+  command on this page then takes `--api-key-file KEY_FILE`, that file's path, and never
+  `--profile`, which the CLI refuses next to it. The file carries no site, and without
+  `--profile` a command goes to the active profile's site: when the job runs with `--profile`,
+  also add that profile's site, `--base-url-v2 BASE` with BASE the `base_url` from
+  `meshy auth status --profile PROFILE --format json`. In DeepSeek Harness the file is the only
+  way ([setup](setup.md), section 6).
 - Do not open, print or copy the file, and do not store the key with `meshy auth login
   --with-key`: that makes it the active profile for every later command, v2 included, which is
   the user's choice to make.
 
-Check the key for free before the first paid create. Exit 0 means Creative Lab accepts it on
-this site; exit 3 means it was refused: tell the user, and do not fall back to the login or start
-a new one.
+Check the key for free before the first paid create, with those flags: the first line for a
+two-stage product, the second for the collapsible fidget. Exit 0 means Creative Lab accepts the
+key on this site. On any other exit create nothing yet: a refused key (exit 3, or `use_api_key`)
+goes back to the user, never to a login; other failures follow
+[troubleshooting](troubleshooting.md).
 
 ```bash
 meshy creative-lab PRODUCT prototype list --page-size 1 --api-key-file KEY_FILE --format json
+meshy creative-lab fidget-collapsible list --page-size 1 --api-key-file KEY_FILE --format json
 ```
 
 ## Prototype, review, build
@@ -155,24 +164,48 @@ multicolor section of [printing](printing.md). Never feed an OBJ ZIP or lamp STL
 multicolor input. A second build is a separate paid operation, so choose the intended output up
 front.
 
-## Previews, lookups and unknown submissions
+## Previews, earlier tasks and unknown submissions
 
-These follow [delivery](delivery.md) and [troubleshooting](troubleshooting.md) with the
-product's own commands, each with the same `--api-key-file`: the generic `meshy download`,
-`tasks list` and `tasks get` do not reach Creative Lab tasks.
+Creative Lab tasks are reached only through their product's own commands, with the job's key
+flags: the generic `meshy download`, `tasks get`, `tasks list` and `tasks delete` answer not
+found for them. The shared [delivery](delivery.md) and [troubleshooting](troubleshooting.md)
+send Creative Lab tasks here.
 
-- **Preview**: a prototype's concept image or a build's thumbnail is saved with the stage's
-  `download ID --asset KEY -o "JOB_DIR/preview-ID.png"`, KEY taken from its `--list`.
-- **A create with an unknown outcome** (exit 10, `submission_unknown`): look for the task in the
-  stage's own list, which `error.recovery.command` names. STAGE is `prototype` or `build`; the
-  collapsible fidget has none (`meshy creative-lab fidget-collapsible list`).
+**Preview.** List the task's files and save an image the list shows: a prototype's concept image
+(`image_urls.0`, for example), or a build's thumbnail when it lists one. A build that lists no
+image (a lamp STL build lists only its model files) is previewed through its prototype, the
+PROTOTYPE_ID you noted as its parent, with the same product's `prototype download`. The
+collapsible fidget has no prototype: when its build lists no image, say the model was not
+visually checked.
 
 ```bash
-meshy creative-lab PRODUCT STAGE list --page-size 50 --api-key-file KEY_FILE --format json
+meshy creative-lab PRODUCT STAGE download TASK_ID --list --format json
+meshy creative-lab PRODUCT STAGE download TASK_ID --asset IMAGE_KEY -o "JOB_DIR/preview-TASK_ID.png" --workspace "WORKSPACE" --format json
 ```
 
-The list is a plain array, newest first, with no `has_more`: request the next `--page-num` while a
-page is full and its oldest task is still newer than the operation's `started_at`. Its entries
-carry no `input`: a task created after `started_at`, with the create's `--name` as its `name`
-when the create passed one, is a lead. As in troubleshooting, a lead binds with `meshy operations resolve OPERATION_ID
---task-id ID` only on evidence beyond the list, and an empty list proves nothing.
+Open and judge the PNG as [delivery](delivery.md) describes. A concept image shows the design the
+build followed, not the build's geometry: say which one you looked at.
+
+**An earlier task.** Take its ID from this conversation or a delivery sidecar first; otherwise
+look in the stage's own list (below), newest first. `get`, `wait` and `download` on that ID use
+the same product and stage.
+
+**A create with an unknown outcome** (exit 10, `submission_unknown`): look in the stage's own
+list, the one `error.recovery.command` names, run with the create's key flags. STAGE is
+`prototype` or `build`; the collapsible fidget has none (`meshy creative-lab fidget-collapsible
+list`).
+
+```bash
+meshy creative-lab PRODUCT STAGE list --page-size 50 --format json
+```
+
+The list is a plain array, newest first, with no `has_more`: request the next `--page-num` while
+a page is full and its oldest task is still newer than the operation's `started_at` (from
+`meshy operations show OPERATION_ID`). Its entries carry no `input`: a task created after
+`started_at`, with the create's `--name` as its `name` when the create passed one, is a lead and
+nothing more. Bind it with `meshy operations resolve OPERATION_ID --task-id TASK_ID` only on
+evidence beyond the list (the user confirms it is this request, or this create's task ID was
+kept elsewhere); until then keep the record unknown and show the user the candidates. An empty
+list, or one that cannot be read, proves nothing: tell the user the request may already have
+been accepted and charged, and release the ID with `--not-created` only when the user, told
+that, chooses to submit again.

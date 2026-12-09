@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { mkdtemp, mkdir, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -18,9 +18,17 @@ export const SUPPORTED_VERSION = /^(1\.\d+\.\d+(-[0-9A-Za-z.]+)?|0\.0\.0-dev)$/;
 
 // Commands the skills document that the CLI under test may not have yet. A test that needs
 // one is skipped, with the command named, until the CLI ships it; then it runs unchanged.
+let probeHome;
+process.on('exit', () => { if (probeHome) rmSync(probeHome, { recursive: true, force: true }); });
 export function pendingUntil(...words) {
   if (!cli) return skip;
-  const help = spawnSync(cli, [...words, '--help'], { encoding: 'utf8' });
+  // Help also loads the catalog and resolves a site, so the probe gets its own empty configuration
+  // and the built-in catalog, like every other run: nothing personal is read, nothing is fetched.
+  probeHome ??= mkdtempSync(join(tmpdir(), 'meshy-skill-probe-'));
+  const env = { PATH: process.env.PATH, HOME: probeHome, USERPROFILE: probeHome, MESHY_CONFIG_DIR: join(probeHome, 'config'),
+    MESHY_KEYRING: 'file', MESHY_CATALOG: 'embedded', MESHY_BASE_URL_V2: 'http://127.0.0.1:9/openapi/v2', MESHY_CLI_NO_BROWSER: '1' };
+  for (const name of ['SystemRoot', 'SYSTEMROOT', 'WINDIR', 'PATHEXT', 'TMPDIR', 'TEMP', 'TMP']) if (process.env[name]) env[name] = process.env[name];
+  const help = spawnSync(cli, [...words, '--help'], { encoding: 'utf8', env });
   // An unknown command prints the root help, so look for this command's own usage line.
   return help.status === 0 && help.stdout.includes(`\n  meshy ${words.join(' ')}`)
     ? false : `pending: the CLI under test has no \`meshy ${words.join(' ')}\` yet`;

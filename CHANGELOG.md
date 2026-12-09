@@ -55,7 +55,8 @@ these need 1.x. A login made with CLI 0.8 keeps working.
   from retexture as for image models.
 - Every textured text-to-3d, image-to-3d, multi-image-to-3d and retexture recipe names its
   `--texture-model`, which the v2 API requires. Smart topology and Meshy 6 Lite are `--ai-model` values
-  (`--model-type` and `--data` are gone); the `meshy-t2` default is 4,000 triangles. PBR and 4K
+  (recipes no longer pass `--model-type`, which text-to-3d still accepts for older scripts, and
+  `--data` is gone); the `meshy-t2` default is 4,000 triangles. PBR and 4K
   are asked for explicitly, since the API defaults to 2K without PBR.
 - Retexture uses `--texture-prompt`, `--texture-image-url` and `--uv-mode` (default `auto` keeps
   usable UVs). Image commands use `--background` (transparent by default) in place of

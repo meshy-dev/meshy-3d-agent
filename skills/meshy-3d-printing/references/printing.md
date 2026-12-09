@@ -188,7 +188,9 @@ previously textured source cannot stand in for the repaired mesh.
 
 Only relevant when the user wants colour in the print. Detect a slicer with multicolor support
 before incurring multicolor-specific costs; when none is found, say so and ask whether to go on,
-since the 3MF can still be delivered. The CLI recognizes OrcaSlicer, Bambu Studio, Creality
+since the 3MF can still be delivered. When nobody can answer and the request already asked for
+the multicolor file, go on within its budget: deliver the 3MF and report that no slicer was
+found or started. The CLI recognizes OrcaSlicer, Bambu Studio, Creality
 Print, Elegoo Slicer and Anycubic Slicer Next as multicolor-capable; report the actual detection,
 not an assumed install. Default to 4 colors/depth 4 unless the request specifies otherwise;
 supported colors 1–16 and depth 3–6.

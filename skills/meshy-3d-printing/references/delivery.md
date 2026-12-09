@@ -144,10 +144,8 @@ Deliver five things, every time:
 
 1. **The model file**, at the path the user asked for.
 2. **Each requirement, with how you know it holds**: the format, the face count, the size and
-   origin, the texture size, the clips. Say for each whether it was measured
-   (`meshy inspect model FILE --format json` reads a local GLB, glTF, OBJ or STL and reports its
-   box, lowest point, triangles, texture sizes, joints and clips; you compare them with the
-   request), set by the request you sent, or not checked; an assumption you made in place of a missing number (a size, a
+   origin, the texture size, the clips. Say for each whether it was measured, set by the request
+   you sent, or not checked; an assumption you made in place of a missing number (a size, a
    budget) is named as one. "Done" without these leaves the user to find a two-metre shoe.
 3. **The preview**, shown inline when one exists, or an explicit note that none does, and
    whether anyone looked at it.

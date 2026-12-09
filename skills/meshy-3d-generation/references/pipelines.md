@@ -354,9 +354,10 @@ number with the request yourself, and report each requirement with how you know 
 | Format, file size, and that the file is where it was asked for | `file.format`, `file.bytes` and the delivered path |
 | That it looks like the reference | not measured: only someone who saw the preview, you when your file tool shows you the picture, or the user |
 
-- A value it could not measure is `null`, with a warning in `warnings` that says why: report
-  that requirement as not checked, never as met. An OBJ or STL has no unit and no up axis, so its
-  box is in the file's own numbers and `bounds.height` and `bounds.bottom` are `null`.
+- A value it could not measure is `null`: report that requirement as not checked, never as met,
+  and pass on any entry in `warnings`, which says why when there is one. An OBJ or STL has no
+  unit and no up axis, so its box is in the file's own numbers and `bounds.height` and
+  `bounds.bottom` are `null`, with no warning.
 - It does not read FBX, USDZ, 3MF or `.blend` (exit 2, `usage`). Measure the GLB that file was
   made from instead: the one the same task lists, or, when a convert produced only the other
   format, the GLB of the convert's `--input-task-id` (the resize task of the recipe above;

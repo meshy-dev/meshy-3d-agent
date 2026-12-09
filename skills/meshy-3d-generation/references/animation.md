@@ -20,7 +20,7 @@ meshy rigging create --input-task-id TEXTURED_ID --height-meters 1.7 --format js
 ```
 
 `--height-meters` is the character's real height, and the only place a rigged character gets
-its size (rigging does not take a resize task): the height the user gave, else a believable one
+its size (rigging refuses a task resized to a set size): the height the user gave, else a believable one
 for the character (about 1.7 m for an adult), named as your assumption in the hand-over.
 
 Apply the same pass/fail/unknown rule as for UV unwrap in [pipelines](pipelines.md). Wait with

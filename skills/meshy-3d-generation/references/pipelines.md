@@ -313,7 +313,7 @@ meshy convert create --input-task-id RESIZE_ID --target-formats fbx --format jso
 ```
 
 Remesh comes before the resize: the API sizes a remeshed model by a resize of the remesh task.
-Rigging does not take a resize task, so a character gets its height from
+Rigging refuses a task resized to a size you set, so a character gets its height from
 `rigging create --height-meters` ([animation](animation.md)).
 
 **Faces.** A budget named up front belongs in the create (`--ai-model meshy-t2.5` or `meshy-t2`

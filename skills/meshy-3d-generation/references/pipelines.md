@@ -296,14 +296,16 @@ long, an adult character about 1.7 m tall, a dining chair about 0.9 m) and say i
 that it is your assumption. `--auto-size` on the create or on resize asks Meshy to estimate the
 height instead; it is a fallback, because the task also succeeds, at the generated size, when
 no estimate could be made. Resize scales the whole model by one factor, so one
-dimension is set and the others follow the generated proportions. `--resize-height` sets the
-vertical axis, whatever the model's shape: use it whenever a height is given, also among several
-dimensions (1.1 × 0.6 × 0.4 m is a height of 0.4). `--resize-longest-side` sets whichever axis of
-the generated model is longest, not the dimension the user named: use it for a width or a length
-only when that is plainly the object's largest dimension (a sofa's width, a sneaker's length). A
-width or depth that is not the largest cannot be set this way: measure the model with a tool
-that reports its bounds and derive the height from that, or say that this dimension was not set.
-Report the dimension you set, and the others as following the generated shape.
+dimension is set and the others follow the generated proportions. Set the one that has to
+hold: a dimension the user says must fit (an opening, a shelf, a doorway) comes before any
+other, and with none singled out a given height does. `--resize-height` sets the vertical axis,
+whatever the model's shape (1.1 × 0.6 × 0.4 m is a height of 0.4). `--resize-longest-side` sets
+whichever axis of the generated model is longest, not the dimension the user named: use it for a
+width or a length only when that is plainly the object's largest dimension (a sofa's width, a
+sneaker's length). A width or depth that is not the largest cannot be set this way: measure the
+model with a tool that reports its bounds and derive the height from that, or say that this
+dimension was not set. Report the dimension you set and the others as following the generated
+shape; when a limit on one of the others matters and you could not measure it, say so.
 
 **Origin.** `--origin-at bottom` (the default with a size) puts the origin under the model, so it
 stands on the floor at zero height; `center` is the other choice. Meshy sets no other origin: a

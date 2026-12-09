@@ -26,16 +26,16 @@ the user this before Step 3, so they know before they sign in.
 meshy --version
 ```
 
-- It prints 1.0.0-beta.0 or a later 1.x: keep it. The skills are written for 1.x, and another major
+- It prints 1.0.0 or a later 1.x: keep it. The skills are written for 1.x, and another major
   version can change flags and output.
 - It prints a 0.x version, or there is no `meshy`: install the newest 1.x.
 
 ```bash
-npm install -g meshy-cli@1.0.0-beta.0
+npm install -g meshy-cli@1
 ```
 
 - It prints 2.0 or newer: do not downgrade it, since something else may rely on it. Use the
-  temporary package `npm exec --yes --package=meshy-cli@1.0.0-beta.0 -- meshy …` as `meshy` in the
+  temporary package `npm exec --yes --package=meshy-cli@1.0.0 -- meshy …` as `meshy` in the
   steps below.
 
 If the global install is refused (permissions, a managed machine), leave it and use the same

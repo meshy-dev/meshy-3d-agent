@@ -14,7 +14,7 @@ timeout · deleting a task · local files.
 
 - **`meshy: command not found`** or **a 0.x version**: install the newest 1.x as Setup
   describes. If the install is refused, use the temporary package
-  (`npm exec --yes --package=meshy-cli@1.0.0-beta.0 -- meshy …`) and carry on with the same job.
+  (`npm exec --yes --package=meshy-cli@1.0.0 -- meshy …`) and carry on with the same job.
 - **A global 2.0 or newer** answers `--version`. Do not uninstall or downgrade it; use the
   temporary package for this work and mention the mismatch once.
 - **`unknown flag`** (exit 2, `error.code: "usage"`) on a recipe flag such as `--async`,

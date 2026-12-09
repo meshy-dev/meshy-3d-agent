@@ -362,8 +362,6 @@ number with the request yourself, and report each requirement with how you know 
   format, the GLB of the convert's `--input-task-id` (the resize task of the recipe above;
   downloading its `model_urls.glb` into `JOB_DIR` is free). Report the numbers as measured on
   that GLB, with the delivered file a conversion of it, not as measured on the delivered file.
-- On a CLI that has no `inspect model` (the 1.0 beta answers `unknown command`), size and
-  origin are reported as set by the request you sent, and faces with `inspect faces`.
 
 When a number does not match the request, fix it with the stage that owns it before delivery: a
 resize for size or origin, a remesh for faces. Measure the new file once; if it still differs,

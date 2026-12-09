@@ -2,14 +2,14 @@
 
 ## [1.0.0] - Unreleased
 
-The skills now drive Meshy CLI 1.x, a native binary installed with `npm install -g meshy-cli@1.0.0-beta.0`,
+The skills now drive Meshy CLI 1.x, a native binary installed with `npm install -g meshy-cli@1`,
 and the Meshy v2 API. Install it before updating the skills: the 0.9.x skills need CLI 0.8, and
 these need 1.x. A login made with CLI 0.8 keeps working.
 
 ### Changed
 
-- Requirements: Meshy CLI 1.0.0-beta.0 or later. Node.js 22.12 is no longer required; npm installs the
-  CLI, and the temporary package is `npm exec --yes --package=meshy-cli@1.0.0-beta.0 -- meshy`.
+- Requirements: Meshy CLI 1.0.0 or later. Node.js 22.12 is no longer required; npm installs the
+  CLI, and the temporary package is `npm exec --yes --package=meshy-cli@1.0.0 -- meshy`.
 - Commands print the `meshy.cli/v2` envelope. Recipes no longer pass `--no-update-check` (1.x
   shows its update notice only on an interactive terminal), and `--async` is gone: a create
   returns once the task is accepted, and `meshy tasks wait TASK_ID` and

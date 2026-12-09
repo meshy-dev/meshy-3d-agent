@@ -2,12 +2,12 @@
 name: meshy-3d-printing
 description: "Turns a photo, a drawing, a description or an existing model into files a 3D printer can use, with the Meshy CLI: a figurine or part at a size in millimetres, single-colour or multicolor (3MF for an AMS or other multi-material printer, STL, OBJ), a model that will not slice checked and repaired, a large model split into parts that fit the bed, Creative Lab products such as figures, lamps and keychains, and the hand-off to a slicer (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura). Use when the user wants something 3D-printed, names a printer, a slicer or a print size, or asks for print or slicer files. Prefer it to modelling the object by hand whenever the print should look like a subject."
 license: MIT
-compatibility: "Needs the Meshy CLI 1.x, 1.0.0-beta.0 or later (npm install -g meshy-cli@1.0.0-beta.0); network access to the Meshy API."
+compatibility: "Needs the Meshy CLI 1.x, 1.0.0 or later (npm install -g meshy-cli@1); network access to the Meshy API."
 ---
 
 # Meshy 3D Printing
 
-Use Meshy CLI **1.x** (1.0.0-beta.0 or later) to deliver the requested print files at the intended size, with
+Use Meshy CLI **1.x** (1.0.0 or later) to deliver the requested print files at the intended size, with
 analysis/repair results where applicable and a slicer handoff when requested. This skill is
 self-contained. Ordinary digital assets belong to meshy-3d-generation.
 
@@ -51,7 +51,7 @@ local dimension check cannot establish full printability.
 In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set) run every command as
 `"$DSH_MESHY_NODE" "$DSH_MESHY_CLI" …`, never a `meshy` on PATH, install nothing, and sign in with
 the `meshy_sign_in` tool. Everywhere else run `meshy --version` before the first command, without
-asking; when it is missing or a 0.x version, install it with `npm install -g meshy-cli@1.0.0-beta.0`
+asking; when it is missing or a 0.x version, install it with `npm install -g meshy-cli@1`
 and say so in one line ([Setup](references/setup.md), section 1). Local-only work stops there.
 
 Creative Lab commands take an API key instead of the login: [Creative Lab](references/creative-lab.md)

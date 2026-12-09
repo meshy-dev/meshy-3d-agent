@@ -1,7 +1,7 @@
 # Meshy 3D Agent
 
 Meshy skills for creating digital assets and preparing 3D prints. The skills drive
-**Meshy CLI 1.x** (1.0.0-beta.0 or later, `meshy`), a native binary installed with npm, and the Meshy v2
+**Meshy CLI 1.x** (1.0.0 or later, `meshy`), a native binary installed with npm, and the Meshy v2
 API. They are instructions and references only — no bundled runtime scripts.
 Current release: **1.0.0**.
 
@@ -37,16 +37,16 @@ name none — with a rendered preview alongside it and the task IDs for whatever
 Two more things worth knowing:
 
 - **The agent installs the CLI.** With no `meshy` (or a 0.x one), it runs
-  `npm install -g meshy-cli@1.0.0-beta.0`. Where a global install is not allowed, or a newer major version
+  `npm install -g meshy-cli@1`. Where a global install is not allowed, or a newer major version
   is already installed, it runs the pinned package temporarily instead
-  (`npm exec --yes --package=meshy-cli@1.0.0-beta.0 -- meshy …`).
+  (`npm exec --yes --package=meshy-cli@1.0.0 -- meshy …`).
 - **Local print work needs no account.** Rescaling an OBJ or opening a 3MF in a slicer runs
   entirely on your machine — no login, no balance check, no credits.
 
 ### Doing it by hand instead
 
 ```bash
-npm install -g meshy-cli@1.0.0-beta.0
+npm install -g meshy-cli@1
 meshy --version
 meshy auth login
 meshy balance get --format json
@@ -192,8 +192,8 @@ to list exactly the generation and printing skills.
 
 Tests use a loopback API, synthetic credentials and temporary config/workspace directories.
 `MESHY_CLI_BIN` is a Meshy CLI 1.x binary: the `meshy` that
-`npm install --prefix DIR meshy-cli@1.0.0-beta.0` puts in `DIR/node_modules/.bin`, as CI does, or one built
-from the CLI repository with `go build -o bin/meshy ./cmd/meshy`.
+`npm install --prefix DIR meshy-cli@1.0.0` puts in `DIR/node_modules/.bin`, as CI does, or one
+built from the CLI repository with `go build -o bin/meshy ./cmd/meshy`.
 `tests/runner-contract.test.mjs` instead runs the documented `npm exec` entry point, so it
 populates an isolated npm cache from the registry on its first run and needs no `MESHY_CLI_BIN`;
 it reports itself as pending until the pinned version is published. A test for a command the CLI

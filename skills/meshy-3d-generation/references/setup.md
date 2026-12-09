@@ -84,6 +84,11 @@ meshy balance get --format json
 Exit 0 means the session works: continue with this account. **No new login.** Exit 3
 (`error.code: "auth"`) means the site refused the credential; `auth status` says which kind:
 
+- Not a refusal: a stored login due for a refresh, in a shell that cannot write the credentials
+  file (a sandbox), also exits 3, with an `error.message` saying the refresh needs to write the
+  credentials file and no `error.recovery`; `auth status` still shows the login. It is fine as
+  it is: run the same command again outside the sandbox (section 5), asking the user to allow
+  that if the host requires approval, and start no login.
 - `kind: "oauth"` from `source: "file"`, or `needs_login`: the stored login expired or was
   revoked. When `balance get` or `auth status` names a login in `error.recovery.command`, run
   that command, adding `--format json`: the CLI writes one only when it keeps the profile and its
@@ -225,8 +230,8 @@ concurrent workflows.
 
 The CLI refreshes stored OAuth tokens as commands need it. Where it cannot write the store (a
 sandboxed shell) it leaves the login alone instead: a still-valid token keeps working, and one
-due for a refresh fails with exit 11 saying the credentials file must be writable — run the
-command outside the sandbox rather than signing in again inside it.
+due for a refresh fails with exit 3 (`auth`) whose message says the refresh needs to write the
+credentials file — run the command outside the sandbox rather than signing in again inside it.
 
 ## 6. Existing API keys remain supported
 

@@ -87,7 +87,8 @@ exits 3 without `needs_login` (no credential). A stored login the site stopped a
 `"kind": "oauth"` with `"source": "file"`) is signed in again as section 2 of
 [setup](https://github.com/meshy-dev/meshy-3d-agent/blob/main/skills/meshy-3d-generation/references/setup.md)
 describes (the login the CLI names, or the user signs in themselves), not with the first login
-below. Exit 3 on an API key (`"kind": "api_key"`, from
+below. A `balance get` exit 3 whose message says the refresh needs to write the credentials file
+is a sandbox, not a refused login: run it again outside the sandbox. Exit 3 on an API key (`"kind": "api_key"`, from
 `env`, `env-file` or a stored profile) means that key was refused, and a login would not fix it:
 tell the user. Any other failure, such as exit 7 (`network`), is not a sign-in problem: follow the
 [troubleshooting reference](https://github.com/meshy-dev/meshy-3d-agent/blob/main/skills/meshy-3d-generation/references/troubleshooting.md) instead of

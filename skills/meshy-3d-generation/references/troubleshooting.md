@@ -42,8 +42,9 @@ answer. Keep the same explicit `--api-key-file` if that is the selected source.
   its own site, as [setup.md](setup.md) section 2 says; a refused API key, from any source, is reported to the
   user, not replaced by a login. Do not delete profiles.
 - **Refresh failure**: a still-valid access token may keep working; an expired one cannot.
-  Exit 11 saying a refresh needs to write the credentials file means a sandbox: run the command
-  outside it. Check connection/server errors before asking the user to authorize again.
+  Exit 3 whose message says the refresh needs to write the credentials file means a sandbox, not
+  a refused login: run the command outside it. Check connection/server errors before asking the
+  user to authorize again.
 - **Login code expired or denied**: rerun the same `auth login` for a fresh code, and show the
   new URL and code. Nothing paid is retried because a login timed out.
 - **Works in another terminal**: compare status `source`, `active_profile`, OS user and

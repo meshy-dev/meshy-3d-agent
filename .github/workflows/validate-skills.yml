@@ -35,30 +35,17 @@ jobs:
           python scripts/build.py --check
           python scripts/validate_skills.py
 
-      # Meshy CLI 1.x is not on npm yet, so the contract tests run against a binary built from a
-      # pinned commit of the CLI. Move the pin when the skills start relying on newer CLI behavior;
-      # once 1.0.0 is published the runner test also runs the documented npm package.
-      - name: Check out the Meshy CLI at the pinned commit
-        uses: actions/checkout@v4
-        with:
-          repository: meshy-dev/meshy-cli
-          ref: 1d270eb285b27a8747a87535423c09b5ef69f3e9
-          path: meshy-cli
-          persist-credentials: false
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: meshy-cli/go.mod
-          cache-dependency-path: meshy-cli/go.sum
-
-      - name: Build the CLI
-        working-directory: meshy-cli
+      # The contract tests run against the published Meshy CLI 1.0 beta, the package users install.
+      # Move the pin when the skills start relying on a newer release; once 1.0.0 is published the
+      # runner test also runs the documented `npm exec` entry point.
+      - name: Install the Meshy CLI
         run: |
-          go build -o "$RUNNER_TEMP/meshy" ./cmd/meshy
-          echo "MESHY_CLI_BIN=$RUNNER_TEMP/meshy" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/meshy-cli" --no-audit --no-fund meshy-cli@1.0.0-beta.0
+          echo "MESHY_CLI_BIN=$RUNNER_TEMP/meshy-cli/node_modules/.bin/meshy" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/meshy-cli/node_modules/.bin/meshy" --version
 
       # Covers auth, runner, generation and printing contracts. Every API call stays on loopback
       # with synthetic credentials. Tests for commands the pinned CLI does not have yet report
-      # themselves as skipped with the command named, and run once the pin includes them.
+      # themselves as skipped with the command named, and run once a release includes them.
       - name: Isolated CLI contract tests (no live API)
         run: node --test tests/*.test.mjs

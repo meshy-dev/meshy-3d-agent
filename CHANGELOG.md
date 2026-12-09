@@ -25,7 +25,8 @@ these need 1.x. A login made with CLI 0.8 keeps working.
   `auth list`/`auth use` are gone (`auth status` lists the profiles); `--api-key` is gone
   (`MESHY_API_KEY` or `--api-key-file`). A refused stored login signs in again into the same
   profile on its own site, with the login the CLI names or by the user; a refused API key is
-  reported, not replaced by a login.
+  reported, not replaced by a login. A login due for a refresh in a sandbox (exit 3, the refresh
+  needs to write the credentials file) is run again outside it, not replaced.
 - Creative Lab takes an API key, not the browser sign-in: a job already on an API key keeps its
   own credential flags (its `--profile` included), and a job signed in with a login uses a key
   file the user saves (`--api-key-file`, on the job's own site); a free list check comes

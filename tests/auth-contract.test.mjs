@@ -195,7 +195,7 @@ test('a denied code, a blocked network and a site without device sign-in fail di
 });
 
 // setup.md sections 3 and 5: a sandbox that cannot write the store stops before the user approves anything.
-test('a store the CLI cannot write fails with exit 11 before a code is shown or a refresh is sent', { skip: skip || noChmod }, async t => {
+test('a store the CLI cannot write: a login fails with exit 11 before a code is shown, and a login due for a refresh exits 3 without sending one', { skip: skip || noChmod }, async t => {
   const f = await fixture(t, { lifetime: 1, refresh: 'ok' });
   output(await f.run(LOGIN));
   await chmod(f.config, 0o500);
@@ -208,8 +208,15 @@ test('a store the CLI cannot write fails with exit 11 before a code is shown or 
     assert.equal(f.requests.filter(r => r.path === '/oauth/device_authorization').length, deviceRequests);
 
     await sleep(1100); // the stored token is due for a refresh
-    const due = output(await f.run(BALANCE), 11);
-    assert.equal(due.error.code, 'local_io');
+    const due = output(await f.run(BALANCE), 3);
+    assert.equal(due.error.code, 'auth');
+    // setup.md section 2: told apart from a refused login by its message, with no login to run;
+    // status still shows the stored login, so the kind alone would not say it.
+    assert.match(due.error.message, /refresh, which needs to write the credentials file/);
+    assert.equal(due.error.recovery, null);
+    assert.match(due.error.hint, /outside a sandbox/);
+    const status = output(await f.run(STATUS));
+    assert.deepEqual([status.result.kind, status.result.source], ['oauth', 'file']);
     assert.equal(f.requests.filter(r => r.payload?.includes?.('grant_type=refresh_token')).length, 0, 'no refresh is sent that could not be kept');
   } finally {
     await chmod(f.config, 0o700); // let the harness remove the folder

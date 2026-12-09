@@ -144,9 +144,11 @@ REST API with an API key. It is gone; its task IDs remain usable from the CLI.
 The CLI sends prompts, media and task requests to the resolved Meshy API origins (normally
 `api.meshy.ai`, or `api.meshy.cn` on the China site); OAuth opens Meshy's browser page. Its API
 commands are built from the spec the docs site publishes (`docs.meshy.ai`, or `docs.meshy.cn`),
-fetched without a credential and cached in the configuration folder. Asset downloads and input
-URL preflights contact their media hosts without the API credential. npm is contacted when the CLI is installed
-or run as a temporary package. An unexpected custom API or login origin must be resolved before
+fetched without a credential and cached in the configuration folder. API requests name the
+CLI and the AI agent running it (from the variables each agent sets) in their User-Agent;
+`MESHY_CLI_AGENT=none` leaves the agent out. Asset downloads contact their media hosts without
+the API credential; input URLs are checked by the API, not fetched by the CLI first. npm is
+contacted when the CLI is installed or run as a temporary package. An unexpected custom API or login origin must be resolved before
 credentials are sent.
 
 CLI profiles normally live in `~/.config/meshy/credentials.v2.json` with mode 0600, their keys

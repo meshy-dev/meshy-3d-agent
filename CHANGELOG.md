@@ -33,6 +33,21 @@ these need 1.x. A login made with CLI 0.8 keeps working.
   first. Its previews (a build without an image through its prototype), lookups and unknown
   submissions use the product's own `download` and `list`.
 - The default model (`latest`) is Meshy 7.5; white print recipes name `--ai-model meshy-7.1`.
+- Both skill descriptions name what the user holds and needs (concept art, a turnaround sheet, a
+  sketch, product photos, a drawing to print; a proxy, blockout or placeholder), so an agent
+  reaches for the skill instead of assembling primitives when the result should look like a
+  subject. New routes: a stand-in at draft settings, a sheet with several views in one image, and
+  several objects out of one scene image.
+- Finishing for where the asset goes is part of the job, not an extra to propose: real size in
+  metres and the origin at the bottom, the face budget, the format (a sized FBX is a resize, then
+  a convert of the resize task) and a 2k texture for web, AR and game use. The hand-over lists
+  each requirement with how it is known: measured, set by the request, or not checked.
+- The skills no longer assume the agent can see images: a preview or reference the host returns
+  as bytes is passed on and reported as not looked at, and checks rest on what can be measured.
+- When nobody can answer (an unattended or batch run), the agent takes stated defaults instead of
+  ending on a question or skipping a step, and lists what it assumed.
+- A sketch or drawing is rendered, not redesigned: the image edit names the subject and keeps the
+  drawn silhouette, proportions and features.
 - Text-to-3d is one create (no `--mode`; the preview → refine pair stops working on
   2027-03-15). A printed white model from text passes `--should-texture=false`, and colour comes
   from retexture as for image models.

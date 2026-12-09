@@ -5,8 +5,8 @@ session and `WORKSPACE`/`JOB_DIR`; this file covers what happens around a job: w
 what the user sees while it runs, what is handed over at the end, and how the next sentence
 ("make it 1500 faces", "now as FBX") reuses what already exists.
 
-Contents: cost · waiting · previews · handing over the result · continuing from something that
-already exists.
+Contents: cost · when nobody can answer · waiting · previews · handing over the result ·
+continuing from something that already exists.
 
 ## Cost: only estimates you can point at
 
@@ -51,13 +51,38 @@ meshy balance get --format json
 ```
 
 Spend rules: work already authorized by the user proceeds without asking again, stage by stage,
-to the end of the agreed plan. Ask only for a **new** cost the user has not agreed to — an extra
-stage, a second variant, a rerun after a disappointing result. One pause stays inside an agreed
-plan, and it is not about cost: a reference image is shown, and the model waits until the user
-approves it. Exit 9 (`error.code: "credit"`) stops new paid submissions immediately: keep everything
+to the end of the agreed plan. A request for a finished asset authorizes the stages its stated
+requirements need: the generation, and the remesh, resize, convert or rig that makes it the
+size, format and face count asked for. Ask only for a **new** cost the user has not agreed to: a
+second variant, an upgrade they did not ask for, a rerun after a disappointing result. One pause
+stays inside an agreed plan, and it is not about cost: a reference image is shown, and the model
+waits until the user approves it (unless nobody can answer, below). Exit 9 (`error.code: "credit"`) stops new paid submissions immediately: keep everything
 already produced, report what is missing and the cause `error.details.code` gives
 (`insufficient_credits`, `credit_limit_reached` or `plan_upgrade_required`; see Troubleshooting),
 and point at the account page rather than retrying.
+
+## When nobody can answer
+
+A question only helps when someone answers it. In a run with no one there, a turn that ends on a
+question delivers nothing, and a step skipped without saying so delivers something the user did
+not choose. Treat a job as unattended when the host or the task says so (a batch, a scheduled or
+CI run, "don't ask, just deliver"), or when a question you already asked in this job came back
+without an answer. Then do not stop: take the default below, continue to the delivered files, and
+list every default you took in the hand-over, so the user can redo one choice instead of the job.
+
+| What you would have asked | Without an answer |
+|---|---|
+| What the model is for | read it from the request: the engine, format, page or tool it names. With no sign at all, a general textured asset on the default models, GLB, 2k |
+| A reference image first, or straight from the description | straight from the description, one text-to-3d create: an image nobody reviews adds a stage and no control |
+| Approval of an image you made from a sketch or a description | go on once the image task SUCCEEDED and lists the images the next step needs. Save the image beside the model and say the model was built from it unreviewed |
+| A size that was not given | the object's ordinary real size for a digital asset, a common display size for a print (about 100 mm tall), stated as an assumption |
+| A stage the stated requirements need (remesh, resize, convert, rig, repair) | run it: it is inside the request |
+| A rerun because the result looks off, a second variant, an upgrade | do not spend on it. Deliver what exists, and say what you would change and what it costs |
+| A task that ended `FAILED` | it was refunded: submit it once more, then report |
+| A balance that cannot cover the plan | stop before the first paid stage and report what is missing |
+
+With someone there, nothing changes: ask what is worth asking once, and wait for the image
+approval.
 
 ## Waiting: the CLI polls, you narrate
 
@@ -90,10 +115,20 @@ meshy download TASK_ID --asset thumbnail_url -o "JOB_DIR/preview-TASK_ID.png" --
 repeats to take several. Take keys from the listing rather than guessing them. The download
 leaves a small sidecar beside the PNG as well; it is harmless.
 
-Then **open the downloaded PNG with the host's file-reading tool and look at it**, and show it
-to the user. Judge only what a render can show: is it the requested subject, is it complete, is
-it obviously untextured when texture was requested. A thumbnail says nothing about back-face
-topology, watertightness, print reliability or polygon count — do not imply otherwise.
+Then **open the downloaded PNG with the host's file-reading tool**, and show it to the user.
+What you may say about it depends on what the tool gave you:
+
+- **A picture you can see:** judge only what a render can show: is it the requested subject, is
+  it complete, is it obviously untextured when texture was requested.
+- **Bytes, a file path or an error instead of a picture** (some hosts hand an agent the PNG as
+  data): you have not seen it. Do not describe it, and do not infer its content from file size or
+  pixel statistics. Say the preview was saved and not looked at, give its path, and leave the
+  likeness to the user. The checks that need no eyes still apply: the face count, the size and
+  origin you set, the format and the clips for a digital asset; the dimensions and the analysis
+  report for a print.
+
+A thumbnail says nothing about back-face topology, watertightness, print reliability or polygon
+count — do not imply otherwise.
 
 Post-processing tasks (convert, repair, resize, multicolor) often have **no**
 thumbnail of their own. Walk back along the parent chain you kept (a convert's or repair's
@@ -105,23 +140,28 @@ download, and "looks right" is never claimed for an image nobody looked at.
 
 ## Handing over the result
 
-Deliver four things, every time:
+Deliver five things, every time:
 
 1. **The model file**, at the path the user asked for.
-2. **The preview**, shown inline when one exists, or an explicit note that none does.
+2. **Each requirement, with how you know it holds**: the format, the face count, the size and
+   origin, the texture size, the clips. Say for each whether it was measured, set by the request
+   you sent, or not checked; an assumption you made in place of a missing number (a size, a
+   budget) is named as one. "Done" without these leaves the user to find a two-metre shoe.
+3. **The preview**, shown inline when one exists, or an explicit note that none does, and
+   whether anyone looked at it.
    A PNG render is not an interactive 3D viewer, so say "rendered preview", never "3D preview".
    For a GLB or glTF, add that `meshy view PATH` opens it in a 3D viewer in the user's browser,
    served from their computer. If you start it yourself, add `--detach`: without it the command does
    not return while the viewer runs, and sending it to the background with `&` does not help,
    because the viewer is stopped when your shell call ends. Where your chat shows images or web
    pages, see [visual-hosts.md](visual-hosts.md).
-3. **The task trail**: the producing task ID(s) and the task type of each. That is what makes
+4. **The task trail**: the producing task ID(s) and the task type of each. That is what makes
    the next request cheap. A delivery made with `-o` or `download` also leaves a sidecar beside
    the model (`chest_meta.json` next to `chest.glb`, or `meta.json` in a directory;
    `mesh prepare-print` leaves none) recording the whole task: `task.id`, `task.type`, the request
    and the output. Name it in the handover: a later "now as FBX" continues from that task instead
    of generating again. It holds the task's signed URLs, so do not paste it.
-4. **What it cost**: `consumed_credits` when reported, otherwise stated as unknown, plus any
+5. **What it cost**: `consumed_credits` when reported, otherwise stated as unknown, plus any
    warnings that affect use.
 
 If the result is wrong, report it and offer the concrete fix (a rerun, a new or edited

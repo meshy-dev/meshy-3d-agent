@@ -1,6 +1,6 @@
 ---
 name: meshy-3d-printing
-description: "Generates and prepares models for physical 3D printing with the Meshy CLI: white and multicolor prints (3MF, STL, OBJ), printability analysis and repair, splitting into parts, Creative Lab products such as figures, lamps and keychains, sizing, and slicer handoff (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura). Use when the user wants something 3D-printed or asks for print or slicer files."
+description: "Turns a photo, a drawing, a description or an existing model into files a 3D printer can use, with the Meshy CLI: a figurine or part at a size in millimetres, single-colour or multicolor (3MF for an AMS or other multi-material printer, STL, OBJ), a model that will not slice checked and repaired, a large model split into parts that fit the bed, Creative Lab products such as figures, lamps and keychains, and the hand-off to a slicer (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura). Use when the user wants something 3D-printed, names a printer, a slicer or a print size, or asks for print or slicer files. Prefer it to modelling the object by hand whenever the print should look like a subject."
 license: MIT
 compatibility: "Needs the Meshy CLI 1.x, 1.0.0-beta.0 or later (npm install -g meshy-cli@1.0.0-beta.0); network access to the Meshy API."
 ---
@@ -87,11 +87,18 @@ touches its config directory.
   Delivery describes applicable estimates. Local preparation and printability analysis are free.
 - On the reference-image route, show the image and end your turn; make the model only once the
   user approves it. Picking the route is not approval of the image, and neither is your own look.
+- When nobody can answer (an unattended, batch or non-interactive run), do not end on a question
+  and do not skip a step silently: take the defaults in [Delivery](references/delivery.md),
+  *When nobody can answer*, finish, and list what you assumed.
+- Do not assume you can see images. When your file tool returns bytes instead of a picture, pass
+  the file to the CLI as the reference, rely on what can be measured (dimensions, the analysis
+  report, the colour count you requested), and say that nobody looked at the result.
 
 ## Finish the handoff
 
 Show an available rendered preview and deliver file paths, dimensions, analysis/repair status
-and reported charges. Launch a detected slicer only when requested or already authorized;
+and reported charges, saying for each requirement (size, colours, format, printability) whether it
+was measured, set by the request you sent, or not checked. Launch a detected slicer only when requested or already authorized;
 `launch_requested` does not prove successful import or start a physical printer. If no suitable
 slicer is installed, still deliver the files. Explain relevant remaining checks, such as supports
 and wall thickness, without describing an untested model as guaranteed printable. Where your chat

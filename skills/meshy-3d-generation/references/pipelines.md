@@ -1,7 +1,7 @@
 # Digital asset pipelines — CLI 1.x
 
 Contents: route choice; models by project; flags; shared lifecycle; text/image models;
-texture/topology/size; 2D images; downloads and recovery. Rigging, animation and generated
+texture/topology/size; finishing for where the asset goes; 2D images; downloads and recovery. Rigging, animation and generated
 motion are in [animation](animation.md); cost, previews, hand-over and follow-up requests in
 [delivery](delivery.md); the runner, login and the meaning of `WORKSPACE`/`JOB_DIR` in
 [setup](setup.md).
@@ -17,9 +17,12 @@ human-readable progress text.
 | What the user wants | Route | Notes |
 |---|---|---|
 | A model from a description | recommend: text-to-image → the user approves the image → image-to-3d from that task; or one text-to-3d create, textured unless `--should-texture=false` | offer both, image route first; see *Start from an image* below |
-| A model from a sketch, silhouette, line drawing or logo | image-to-image into a shaded image → the user approves it → image-to-3d from that task | an outline is not a photo; text-to-3d would ignore it |
+| A model from a sketch, silhouette, line drawing or logo | image-to-image into a shaded image → the user approves it → image-to-3d from that task | an outline is not a photo; text-to-3d would ignore it. The edit keeps the drawing's shape (*Start from an image*, step 2) |
+| A stand-in for a specific character, creature or object: a proxy, blockout, placeholder or previs model | the row that fits its reference (image, views or description), at draft settings: `--should-texture=false`, or `meshy-6-lite` | a stand-in still has to look like its subject, so generate it; assemble primitives by hand only when the user asked for primitives |
+| A model from a sheet that shows several views of one subject in one image (turnaround, model sheet) | one file per view, front first → multi-image-to-3d; when you cannot cut the sheet, image-to-image with the sheet as reference and `--generate-multi-view` → multi-image-to-3d from that task | image-to-3d reads one image as one object, so the whole sheet is not a single-object reference |
+| Several objects out of one scene image (a room render, a group shot) | per object: image-to-image that isolates it, whole, on a plain background → image-to-3d from that task | one model per object, each sized on its own (*Ready for where it goes*) |
 | A model whose exact shape matters: proportions, depth, sides or back one picture cannot show | multi-view text-to-image or image-to-image → the user approves the views → multi-image-to-3d from that task | see *Start from an image* below |
-| A model of a specific object in a photo | image-to-3d, textured by default (`--should-texture=false` for a draft) | one clean reference, whole subject visible; pick the models by project (below) |
+| A model of a specific object in a photo: concept art, a product shot, a catalogue photo | image-to-3d, textured by default (`--should-texture=false` for a draft) | one clean reference, whole subject visible; pick the models by project (below) |
 | A model from multi-view images of one object (front, side, back) | multi-image-to-3d | every view shows the same object; front first |
 | A game character to rig and animate, from an image | image-to-3d with smart topology (`--ai-model meshy-t2.5`) and `--texture-model meshy-n1` in A/T pose, then rigging | set `--target-polycount`; see [animation](animation.md) |
 | Many props for a game scene, or user-generated content, from images | image-to-3d with smart topology `--ai-model meshy-t2` and `--texture-model meshy-n1` | one task per prop |
@@ -35,7 +38,13 @@ human-readable progress text.
 | A printable physical object | the print workflow, not these recipes | it sets geometry, format and texture from the start |
 
 Prefer the shortest chain that satisfies the request. An untextured mesh is one create with
-`--should-texture=false`; a GLB does not need a convert step.
+`--should-texture=false`; a GLB does not need a convert step. The chain is not finished at the
+generated model: a stated or implied size, origin, face budget, format or texture limit is part
+of the request (*Ready for where it goes*).
+
+The reference is a file you pass to the CLI; you do not have to see it. Take what it is from the
+user's words (concept art, a turnaround, a sketch, three photos of one shoe) and the file names,
+and do not describe or judge an image your file tool returned as bytes rather than a picture.
 
 ## Start from an image
 
@@ -50,14 +59,19 @@ steer the result. When the request has no usable photo, recommend making one fir
    as flat shapes. Describe the subject as one object, whole and unobstructed, on a plain
    background in soft studio light, with the shape requirements the user stated (depth,
    proportions, what must not be thin). For a model whose exact shape matters, add
-   `--generate-multi-view` to get front, side and back views of the same object.
+   `--generate-multi-view` to get front, side and back views of the same object. From a sketch,
+   the edit is a rendering job, not a redesign: name the object in the user's words (a sketch
+   alone is often read as a generic rounded shape) and tell the model to keep the drawing's
+   silhouette, proportions, viewpoint and every drawn feature, adding only material and shading.
 3. **Show the image and end your turn.** Make the model only after the user approves it; your own
    look at the image is not approval. Adjust it with image-to-image from that task
    (`--input-task-id`) until the user is satisfied: a new image costs less than a new model. Skip
-   the review only when the user said not to stop for it.
+   the review when the user said not to stop for it, or when nobody can answer: then go on as
+   [delivery](delivery.md), *When nobody can answer*, says.
 4. **Make the model from that task** by `--input-task-id`: image-to-3d from a single image,
-   multi-image-to-3d from multi-view output. A multi-view task can return fewer than three views;
-   look at them before the 3D create.
+   multi-image-to-3d from multi-view output. A multi-view task can return fewer than three views:
+   count the images `meshy download IMAGE_TASK_ID --list` shows before the 3D create, and make the
+   views again when the side or back the shape needs is missing.
 
 Text-to-3d goes straight from words to geometry: faster, but the only way to steer it is to
 reword the prompt and pay for another model. Run it when the user picks it, asks for a quick
@@ -258,6 +272,74 @@ external one included), with no network and no sign-in. Proceed only after a pas
 followed by a new download and check. An unknown count is not a pass, and not a reason for a
 speculative remesh. When the API knows a mesh is too dense it refuses the create (exit 4, no
 charge); otherwise the task fails.
+
+## Ready for where it goes
+
+A generated model is not at its real size and its origin is not on the floor: a sneaker can
+arrive nearly two metres long and half below the ground. The user asked for something to drop
+into a game, a product page, a shot or a room, so finishing it for that place is part of the job,
+with no extra question and no extra approval: these stages serve the request as stated.
+
+| Where it goes | Size and origin | Format | Faces | Texture |
+|---|---|---|---|---|
+| Game engine (Unity, Unreal, Godot, Roblox) | real size in metres, origin at the bottom | the one named; else FBX for Unity and Unreal, GLB for Godot and the web | the budget named; else smart topology at its default | 2k |
+| Web page, three.js, product page, AR | real size in metres, origin at the bottom | GLB; USDZ for AR on iPhone | keep it light: smart topology or a remesh, and report the file size | 2k at most |
+| Film, previs, layout, a DCC scene (Blender, Maya) | real size in metres, origin at the bottom | the one named; FBX and GLB both import | no budget unless named | 2k for a stand-in, 4k and PBR for a render |
+| Interior or architecture scene (SketchUp, D5, 3ds Max) | each object at its real size, origin on the floor | the one named; else FBX | the budget named; else 30,000 or fewer | 2k |
+| A 3D print | the print workflow | | | |
+
+**Size.** Use the size the user gave, in the dimension they named. With none, a destination in
+the table still needs a real one: take the object's ordinary size (a sneaker is about 0.3 m
+long, an adult character about 1.7 m tall, a dining chair about 0.9 m) and say in the hand-over
+that it is your assumption. `--auto-size` on the create or on resize asks Meshy to estimate the
+height instead; it is a fallback, because the task also succeeds, at the generated size, when
+no estimate could be made. Resize scales the whole model by one factor, so one
+dimension is set and the others follow the generated proportions: with several given (1.1 × 0.6
+× 0.4 m), set the largest with `--resize-longest-side` and report that the rest follow the
+generated shape.
+
+**Origin.** `--origin-at bottom` (the default with a size) puts the origin under the model, so it
+stands on the floor at zero height; `center` is the other choice. Meshy sets no other origin: a
+sword's grip or the point a lamp hangs from is an edit in the user's own tool, or in a local one
+you have (Blender, a glTF library). Do that edit when you can, and say plainly when you could not.
+
+**Order.** Generate → remesh, only when the face budget was not met at creation → resize →
+convert. Resize returns a GLB, and a convert of the resize task keeps its size, so a sized FBX,
+OBJ or USDZ is two steps:
+
+```bash
+meshy resize create --input-task-id SOURCE_ID --resize-longest-side 0.3 --origin-at bottom --format json
+meshy convert create --input-task-id RESIZE_ID --target-formats fbx --format json
+```
+
+Remesh comes before the resize: the API sizes a remeshed model by a resize of the remesh task.
+Rigging does not take a resize task, so a character gets its height from
+`rigging create --height-meters` ([animation](animation.md)).
+
+**Faces.** A budget named up front belongs in the create (`--ai-model meshy-t2.5` or `meshy-t2`
+with `--target-polycount`), which image-to-3d and text-to-3d take; multi-image-to-3d and a model
+that already exists get a remesh. Aim a little under the limit: the count is a target, not a cap.
+
+**Texture.** The API's default is a 2k (2048 px) base color, which is what the web, AR, product
+pages and most game assets take: leave `--texture-resolution 4k` out of the recipes above for
+them. Meshy makes no texture smaller than 2k; a 1024 px limit is a local downscale, or a limit to
+report as not met.
+
+**Then check what can be checked,** and report each requirement with how you know it:
+
+| Requirement | How you know |
+|---|---|
+| Format, and that the file is where it was asked for | the delivered path in the download result |
+| Face count | `meshy inspect faces --model FILE --max-faces N` on the GLB: `result.face_count`, exit 0 within the limit. An FBX or OBJ converted from that task has the same mesh |
+| Size and origin | set by the resize or rigging request you sent, echoed in that task's `input`. Measured only if you opened the file with a tool that reports bounds |
+| Texture size | the resolution you requested, or the 2k default |
+| File size | `bytes` of the file in the download result |
+| Animation clips | the keys `meshy download TASK_ID --list` shows |
+| That it looks like the reference | only someone who saw the preview: you, when your file tool shows you the picture, or the user |
+
+A requirement that failed its check is fixed by the stage that owns it (a remesh for faces, a
+resize for size) before delivery. One you could not check is reported as not checked, never as
+met.
 
 ## 2D images
 

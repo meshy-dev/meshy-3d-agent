@@ -64,8 +64,9 @@ test('every documented generation create submits once, with the intended payload
     json(res, 202, { id: `accepted-${accepted}`, type: req.path.split('/').at(-1), status: 'PENDING', progress: 0, input: req.payload, output: null });
   });
   const creates = commands.filter(line => /^meshy \S+ create /.test(line));
-  assert.equal(creates.length, 21, 'review workflow coverage when adding/removing a recipe');
+  assert.equal(creates.length, 23, 'review workflow coverage when adding/removing a recipe');
   const pairs = new Set(); // geometry + texture model of each image recipe, checked against the guide below
+  const sized = []; // the sized-delivery pair, in document order
   for (const line of creates) {
     const args = argv(line, f.replacements);
     const count = f.requests.length;
@@ -129,8 +130,15 @@ test('every documented generation create submits once, with the intended payload
         assert.equal(p.enable_pbr, true); assert.equal(p.texture_resolution, '4k'); assert.deepEqual(p.target_formats, ['glb']);
         break;
       case 'remesh': assert.equal(p.input_task_id, 'source'); assert.equal(p.target_polycount, 30000); assert.equal(p.topology, 'triangle'); assert.deepEqual(p.target_formats, ['glb']); break;
-      case 'convert': assert.equal(p.input_task_id, 'source'); assert.deepEqual(p.target_formats, ['fbx', 'obj']); break;
-      case 'resize': assert.equal(p.input_task_id, 'source'); assert.equal(p.resize_height, 0.15); assert.equal(p.origin_at, 'bottom'); break;
+      case 'convert':
+        // "Ready for where it goes": a sized FBX is a convert of the resize task, which keeps its size.
+        if (p.input_task_id === 'RESIZE_ID') { assert.deepEqual(p, { input_task_id: 'RESIZE_ID', target_formats: ['fbx'] }); sized.push('convert'); break; }
+        assert.equal(p.input_task_id, 'source'); assert.deepEqual(p.target_formats, ['fbx', 'obj']); break;
+      case 'resize':
+        // One size per resize, in metres, with the origin under the model.
+        assert.equal(p.input_task_id, 'source'); assert.equal(p.origin_at, 'bottom');
+        if (p.resize_longest_side !== undefined) { assert.deepEqual(p, { input_task_id: 'source', resize_longest_side: 0.3, origin_at: 'bottom' }); sized.push('resize'); break; }
+        assert.equal(p.resize_height, 0.15); break;
       case 'uv-unwrap': assert.deepEqual(p, { input_task_id: 'source' }); break;
       case 'rigging': assert.deepEqual(p, { input_task_id: 'source', height_meters: 1.7 }); break;
       case 'animations':
@@ -149,7 +157,8 @@ test('every documented generation create submits once, with the intended payload
       default: assert.fail(`unreviewed recipe resource: ${args[0]}`);
     }
   }
-  assert.equal(f.requests.filter(req => req.method === 'POST').length, 21);
+  assert.equal(f.requests.filter(req => req.method === 'POST').length, 23);
+  assert.deepEqual(sized, ['resize', 'convert'], 'the resize comes before the convert that keeps its size');
   // Every digital row of the models guide has a recipe; the print row lives in the print workflow.
   assert.deepEqual([...pairs].sort(), [
     'image-to-3d meshy-6-lite meshy-6-lite', 'image-to-3d meshy-7.5 meshy-7', 'image-to-3d meshy-t2 meshy-n1',
@@ -165,6 +174,38 @@ test('a description is routed to an approved reference image first, with text-to
   assert.ok(row.indexOf('text-to-image') < row.indexOf('text-to-3d'), 'the image route is offered first');
   assert.match(table, /\| A model from a sketch, silhouette, line drawing or logo \| image-to-image/);
   assert.doesNotMatch(doc, /only when offered and accepted|does not need a 2D concept/);
+});
+
+// What decides whether an agent reaches for the skill, finishes the asset and gets through a run
+// with nobody to ask. These are instructions, not commands, so the test only keeps them in place.
+test('the skills name the user\'s situation, the finish for the destination and the unattended defaults', () => {
+  const skillDoc = name => readDoc(`${name}/SKILL.md`);
+  const description = doc => doc.match(/^description: "(.*)"$/m)[1];
+  const generation = skillDoc('meshy-3d-generation'), printing = skillDoc('meshy-3d-printing');
+  // The description is all an agent sees before choosing a tool: it names what the user holds and needs.
+  for (const word of ['concept art', 'turnaround', 'sketch', 'product photos', 'proxy', 'blockout', 'placeholder', 'real-world size'])
+    assert.ok(description(generation).includes(word), `generation description names "${word}"`);
+  for (const word of ['drawing', 'millimetres', 'will not slice', 'fit the bed', 'slicer'])
+    assert.ok(description(printing).includes(word), `printing description names "${word}"`);
+  for (const doc of [description(generation), description(printing)]) assert.ok(doc.length <= 1024, 'a description fits the 1024-character limit');
+
+  const pipelines = readDoc('meshy-3d-generation/references/pipelines.md');
+  const routes = pipelines.slice(pipelines.indexOf('## Pick the route from the intent'), pipelines.indexOf('## Start from an image'));
+  for (const row of ['| A stand-in for a specific character, creature or object', '| A model from a sheet that shows several views', '| Several objects out of one scene image'])
+    assert.ok(routes.includes(row), `route row: ${row}`);
+  const ready = pipelines.split('## Ready for where it goes')[1]?.split('\n## ')[0];
+  assert.ok(ready, 'pipelines.md has a "Ready for where it goes" section');
+  for (const part of ['**Size.**', '**Origin.**', '**Order.**', '**Faces.**', '**Texture.**', '| Requirement | How you know |']) assert.ok(ready.includes(part), part);
+  assert.ok(generation.includes('*Ready for where it goes*'), 'the generation skill sends a size or a destination there');
+
+  // The shared delivery reference carries the defaults, and both skills point at them.
+  for (const name of ['meshy-3d-generation', 'meshy-3d-printing']) {
+    const delivery = readDoc(`${name}/references/delivery.md`);
+    const unattended = delivery.split('## When nobody can answer')[1]?.split('\n## ')[0];
+    assert.ok(unattended?.includes('| What you would have asked | Without an answer |'), `${name}: delivery.md lists the defaults`);
+    assert.ok(delivery.includes('Bytes, a file path or an error instead of a picture'), `${name}: an unseen preview is not described`);
+    assert.ok(skillDoc(name).includes('*When nobody can answer*'), `${name}: SKILL.md points at the defaults`);
+  }
 });
 
 // The "choose models by project" rows follow the Models page: changes to them go

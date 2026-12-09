@@ -76,12 +76,15 @@ once, with text-to-3d (below) named as the quicker alternative with nothing to r
 yes covers the cost of every stage of the route they pick, not the image, which they still approve
 before the model. Describe one solid object, whole and unobstructed, on a plain background in soft
 studio light, with the shape requirements the user stated (depth, proportions, what must not be
-thin). From a sketch, use image-to-image on it instead; wait on that task the same way. When
-depth, sides or back matter, add `--generate-multi-view` for front, side and back views:
+thin). From a sketch or a drawing, use image-to-image on it instead; wait on that task the same
+way. That edit is a rendering job, not a redesign: name the subject in the user's words and keep
+the drawing's silhouette, proportions and every drawn feature, or the model comes back as a
+generic rounded shape. When depth, sides or back matter, add `--generate-multi-view` for front,
+side and back views:
 
 ```bash
 meshy text-to-image create --ai-model gpt-image-2-5-flare --prompt "A single solid owl figurine on a broad flat base, whole object in view, plain background, soft studio light" --format json
-meshy image-to-image create --ai-model gpt-image-2-5-flare --prompt "Turn this outline into one solid, rounded object, whole object in view, plain background, soft studio light" --reference-image-urls INPUT_IMAGE --format json
+meshy image-to-image create --ai-model gpt-image-2-5-flare --prompt "Render this drawing of SUBJECT as one solid physical object. Keep its silhouette, proportions and every drawn feature, and add only volume and soft studio light. Whole object in view, plain background" --reference-image-urls INPUT_IMAGE --format json
 meshy text-to-image create --ai-model gpt-image-2-5-flare --prompt "A single solid owl figurine on a broad flat base" --generate-multi-view --format json
 meshy tasks wait DESIGN_ID --timeout 600 --format json
 ```
@@ -89,7 +92,9 @@ meshy tasks wait DESIGN_ID --timeout 600 --format json
 Save the image with `tasks get DESIGN_ID -o "JOB_DIR/design" --workspace "WORKSPACE"`, show it
 and end your turn; your own look at it is not approval. Continue once the user approves it,
 adjusting it with image-to-image `--input-task-id DESIGN_ID` until they do (unless they said not
-to stop for review). A multi-view task can return fewer than three views; look at them. Then make
+to stop for review, or nobody can answer: [delivery](delivery.md), *When nobody can answer*). A
+multi-view task can return fewer than three views: count the images
+`meshy download DESIGN_ID --list` shows. Then make
 the model from that task: one image feeds image-to-3d, multi-view output feeds
 multi-image-to-3d.
 

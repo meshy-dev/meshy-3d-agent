@@ -10,12 +10,18 @@ triangles (a quad counts as 2); a denser model needs a remesh to 300,000 or fewe
 quad topology) first.
 Use a textured text-to-3d, image-to-3d or retexture task, not an untextured mesh. Verify geometry
 and texture suitability from the task and its preview; a face check alone cannot establish them.
+When you cannot see the preview, rely on how the model was made (a textured create with
+`--pose-mode a-pose`) and say the pose was not looked at.
 
 ```bash
 meshy download TEXTURED_ID --asset model_urls.glb -o "JOB_DIR/textured-TEXTURED_ID.glb" --workspace "WORKSPACE" --format json
 meshy inspect faces --model "JOB_DIR/textured-TEXTURED_ID.glb" --max-faces 380000 --format json
 meshy rigging create --input-task-id TEXTURED_ID --height-meters 1.7 --format json
 ```
+
+`--height-meters` is the character's real height, and the only place a rigged character gets
+its size (rigging does not take a resize task): the height the user gave, else a believable one
+for the character (about 1.7 m for an adult), named as your assumption in the hand-over.
 
 Apply the same pass/fail/unknown rule as for UV unwrap in [pipelines](pipelines.md). Wait with
 `tasks wait` on the newly accepted ID. For external input rigging accepts a textured GLB via
@@ -33,6 +39,12 @@ Choose the motion source in this order; stop at the first that gives the request
 3. **An action the library does not have: text-to-motion.** Generate the clip with the recipe
    below, wait for it, then apply it with `--motion-task-id`. Biped rigs only, and
    apply it within 3 days of the motion task.
+
+The bundled clips are separate files, each the character with one clip. When the request is one
+file that holds several clips ("a GLB that can walk and run", a character for an engine's
+animation player), that is the `--action-ids` task of step 2 with the library's walk and run
+actions, not two bundled files. After the download, the clips a file was made with are the keys
+`download --list` showed and the actions you requested: report those.
 
 Select the rig or bundled clips individually, each to its own `OUTPUT_FILE`:
 

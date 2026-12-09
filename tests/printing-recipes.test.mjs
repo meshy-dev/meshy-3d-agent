@@ -313,7 +313,10 @@ test('Creative Lab keeps the job\'s own key, or takes the file a signed-in user 
   const keyFile = join(f.cwd, 'meshy key.env');
   await writeFile(keyFile, 'MESHY_API_KEY=msy_synthetic_file_key\n');
   const key = 'Bearer msy_synthetic_file_key';
-  const withKey = args => [...args, '--api-key-file', keyFile];
+  // creative-lab.md: the key file plus the job's own site, the base_url its auth status reported.
+  const base = output(await f.run(['auth', 'status', '--api-key-file', keyFile, '--format', 'json'])).result.base_url;
+  assert.equal(base, f.env.MESHY_BASE_URL_V2);
+  const withKey = args => [...args, '--api-key-file', keyFile, '--base-url-v2', base];
   const before = f.requests.length;
   await f.ok(withKey(argv(check, { PRODUCT: 'figure' })));
   const reconcile = recipe('creative-lab PRODUCT STAGE list ');

@@ -28,7 +28,7 @@ these need 1.x. A login made with CLI 0.8 keeps working.
   reported, not replaced by a login.
 - Creative Lab takes an API key, not the browser sign-in: a job already on an API key keeps its
   own credential flags (its `--profile` included), and a job signed in with a login uses a key
-  file the user saves (`--api-key-file`, with that profile's site); a free list check comes
+  file the user saves (`--api-key-file`, on the job's own site); a free list check comes
   first. Its previews (a build without an image through its prototype), lookups and unknown
   submissions use the product's own `download` and `list`.
 - The default model (`latest`) is Meshy 7.5; white print recipes name `--ai-model meshy-7.1`.

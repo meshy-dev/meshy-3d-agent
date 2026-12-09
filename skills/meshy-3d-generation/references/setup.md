@@ -90,9 +90,13 @@ Exit 0 means the session works: continue with this account. **No new login.** Ex
   site. Otherwise do not sign in from here, since a login the CLI did not write can land in
   another profile or on the other site (a plain `auth login` writes `default`, for the active
   profile's site). Stop before any paid step and ask the user to sign that profile in again in
-  their own terminal, as `error.hint` says (or
-  `meshy auth login --profile PROFILE --region global|cn`, PROFILE the status's `profile`, for
-  the site they use); continue when they say it is done, from the free `balance get`.
+  their own terminal, on the job's own API base and credentials settings, as `error.hint` says.
+  On a production site that is `meshy auth login --profile PROFILE --region global|cn`, PROFILE
+  the status's `profile`; on any other API base it is
+  `meshy auth login --profile PROFILE --base-url-v2 BASE` with the job's base, and the job's
+  `MESHY_CONFIG_DIR` or `MESHY_CREDENTIALS_PATH` unchanged, so the login lands in the store the
+  job reads. When they say it is done, run the free `balance get` with the job's own flags
+  before continuing.
 - `kind: "api_key"`, from any source (`env`, `env-file` or a key stored in a profile): the key
   itself was refused. Tell the user; a login would not replace an environment key (section 6),
   and would make another profile active, possibly for another account.

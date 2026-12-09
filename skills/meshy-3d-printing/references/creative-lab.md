@@ -29,11 +29,11 @@ credential the job's other commands use (`auth status` run with the job's own fl
   file of their choice as the one line `MESHY_API_KEY=msy_...`, never in the chat. Keys are made
   under API in the account settings of the site they signed in to
   (<https://www.meshy.ai/settings/api> on the global site). The Creative Lab flags are then
-  `--api-key-file KEY_FILE`, that file's path, without `--profile`, which the CLI refuses next to
-  it. The file carries no site and a command without `--profile` goes to the active profile's
-  site, so when the job runs with `--profile`, add that profile's site as well:
-  `--base-url-v2 BASE`, BASE the `base_url` from `meshy auth status --profile PROFILE --format
-  json`. In DeepSeek Harness the file is the only way ([setup](setup.md), section 6).
+  `--api-key-file KEY_FILE`, that file's path, in place of the job's `--profile`, which the CLI
+  refuses next to it, and the job's own site: `--base-url-v2 BASE`, BASE the `result.base_url`
+  of the `auth status` above, run with the job's own flags. The file carries no site, and a
+  command without `--profile` or that base would go to the active profile's site. In DeepSeek
+  Harness the file is the only way ([setup](setup.md), section 6).
 - Do not open, print or copy the file, and do not store the key with `meshy auth login
   --with-key`: that makes it the active profile for every later command, v2 included, which is
   the user's choice to make.

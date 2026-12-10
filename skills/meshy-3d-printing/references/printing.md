@@ -191,8 +191,9 @@ glTF up to 100 MB: it refuses a local STL, OBJ or FBX (exit 4, no task), so ask 
 link instead.
 
 Set CURRENT_ID=REPAIR_ID. Inspect its model assets. Re-analyze with `--input-task-id REPAIR_ID`
-and the same printer and size as the first analysis, and use that repaired model for printing,
-conversion and texturing. Repair discards textures; a previously textured source cannot stand in
+and the printer and size the repair used (the analysis's, or any `--printer-type` or print size
+passed to the repair in their place), and use that repaired model for printing, conversion and
+texturing. Repair discards textures; a previously textured source cannot stand in
 for the repaired mesh.
 
 ## 3. Multicolor 3MF

@@ -15,6 +15,14 @@ const creative = shellLines(creativeDoc);
 const lines = [...printing, ...creative];
 const recipe = prefix => pick(lines, line => line.startsWith(`meshy ${prefix}`), `command ${prefix}`);
 const PRODUCTS = ['figure', 'vinyl-figure', 'brick-figure', 'lamp', 'keychain', 'fridge-magnet', 'keycap'];
+// The smallest valid GLB: the 12-byte header and one JSON chunk. The CLI checks a GLB's header on download.
+const GLB = (() => {
+  const json = Buffer.from('{"asset":{"version":"2.0"}} '); // padded to a multiple of 4 bytes
+  const out = Buffer.alloc(20 + json.length);
+  out.write('glTF', 0); out.writeUInt32LE(2, 4); out.writeUInt32LE(out.length, 8);
+  out.writeUInt32LE(json.length, 12); out.write('JSON', 16); json.copy(out, 20);
+  return out;
+})();
 const OBJ = 'v 0 0 0\nv 1 0 0\nv 1 2 0\nv 0 2 0\nv 0 0 3\nv 1 0 3\nv 1 2 3\nv 0 2 3\nf 1 2 3 4\nf 5 8 7 6\nf 1 5 6 2\nf 4 3 7 8\nf 1 4 8 5\nf 2 6 7 3\n';
 
 // A loopback v2 API that accepts every create, remembers the task, and answers
@@ -25,6 +33,7 @@ async function fixture(t) {
   const f = await harness(t, (req, res) => {
     if (req.path.startsWith('/assets/')) {
       const name = req.path.split('/').at(-1);
+      if (name.endsWith('.glb')) return bytes(res, req, GLB);
       return bytes(res, req, Buffer.from(name.endsWith('.obj') ? OBJ : name.endsWith('.zip') ? 'PK\x03\x04synthetic-zip' : `synthetic ${name}`));
     }
     // Creative Lab: POST /openapi/creative-lab/PRODUCT/v1[/STAGE] answers {result: id}, and the task
@@ -72,6 +81,7 @@ async function fixture(t) {
   const tokens = {
     WORKSPACE: workspace, JOB_DIR: join(workspace, 'meshy_output', 'owl'), INPUT_IMAGE: image,
     SOURCE_ID: 'source-task', ANALYSIS_ID: 'analysis-task', CURRENT_ID: 'repair-task', TEXT_ID: 'text-preview', TEXTURED_ID: 'textured-task',
+    RESIZE_ID: 'resize-task',
     PROTOTYPE_ID: 'prototype-task', DESIGN_ID: 'design-task',
   };
   const ok = async (args, code = 0) => output(await f.run(args), code);
@@ -103,7 +113,7 @@ const MULTI_VIEW_PROMPT = 'A single solid owl figurine on a broad flat base';
 test('the documented white, analysis, repair, multicolor and split creates submit the expected payloads', { skip }, async t => {
   const f = await fixture(t);
   const creates = printing.filter(line => argv(line).includes('create'));
-  assert.equal(creates.length, 12, 'review workflow coverage when adding/removing a recipe');
+  assert.equal(creates.length, 13, 'review workflow coverage when adding/removing a recipe');
   let multiView = 0;
   for (const line of creates) {
     const args = argv(line, f.tokens);
@@ -149,7 +159,9 @@ test('the documented white, analysis, repair, multicolor and split creates submi
       case 'print/analyze': assert.deepEqual(p, { input_task_id: 'source-task' }); break;
       // Repair reads the analysis, so it thickens walls for the printer and size that were checked.
       case 'print/repair': assert.deepEqual(p, { input_task_id: 'analysis-task' }); break;
-      case 'print/multi-color': assert.deepEqual(p, { input_task_id: 'textured-task', max_colors: 4, max_depth: 4 }); break;
+      // A multicolor 3MF keeps the size of a resized input, so the textured model is resized to the print height first.
+      case 'resize': assert.deepEqual(p, { input_task_id: 'textured-task', resize_height: 0.1, origin_at: 'bottom' }); break;
+      case 'print/multi-color': assert.deepEqual(p, { input_task_id: 'resize-task', max_colors: 4, max_depth: 4 }); break;
       case 'print/split':
         assert.equal(p.input_task_id, 'source-task'); assert.equal(p.mode, 'by_parts'); assert.equal(p.prompt, 'head, body, base');
         assert.equal(p.layout, 'on_plate'); assert.deepEqual(p.target_formats, ['glb', '3mf']);
@@ -209,15 +221,24 @@ test('repair lineage, carried by task ID, feeds retexture and multicolor, and th
   const textureId = (await f.ok(argv(recipe('retexture create '), rt))).result.submission.task_id;
   const tt = { ...rt, TEXTURED_ID: textureId };
   await f.ok(argv(lines.find(line => line.startsWith('meshy tasks wait TEXTURED_ID ')), tt));
-  const multiId = (await f.ok(argv(recipe('print multi-color create '), tt))).result.submission.task_id;
-  const mt = { ...tt, MULTICOLOR_ID: multiId };
+  const resizeId = (await f.ok(argv(recipe('resize create '), tt))).result.submission.task_id;
+  const zt = { ...tt, RESIZE_ID: resizeId };
+  await f.ok(argv(recipe('tasks wait RESIZE_ID '), zt));
+  const multiId = (await f.ok(argv(recipe('print multi-color create '), zt))).result.submission.task_id;
+  const mt = { ...zt, MULTICOLOR_ID: multiId };
   await f.ok(argv(recipe('tasks wait MULTICOLOR_ID '), mt));
   const download = await f.ok(argv(recipe('download MULTICOLOR_ID '), mt));
   assert.deepEqual(download.result.downloads.files.map(file => file.key), ['model_urls.3mf']);
   assert.equal(existsSync(join(f.tokens.JOB_DIR, 'multicolor', 'model.3mf')), true);
   const retexturePost = f.posts().find(r => r.path.endsWith('/retexture'));
   assert.equal(retexturePost.payload.input_task_id, repairId, 'retexture takes the repair task, not the original mesh');
-  assert.equal(f.posts().find(r => r.path.endsWith('/print/multi-color')).payload.input_task_id, textureId);
+  assert.equal(f.posts().find(r => r.path.endsWith('/resize')).payload.input_task_id, textureId, 'the resize takes the textured task');
+  assert.equal(f.posts().find(r => r.path.endsWith('/print/multi-color')).payload.input_task_id, resizeId, 'multicolor takes the resize, so the 3MF has its height');
+  // Without a way to read the 3MF, the resize's GLB is measured instead; the documented download saves it.
+  const check = await f.ok(argv(recipe('download RESIZE_ID '), mt));
+  assert.deepEqual(check.result.downloads.files.map(file => file.key), ['model_urls.glb']);
+  assert.equal(existsSync(join(f.tokens.JOB_DIR, 'check-resize-task.glb')), false, 'the check file is named after the real resize ID');
+  assert.equal(existsSync(join(f.tokens.JOB_DIR, `check-${resizeId}.glb`)), true);
 
   const splitId = (await f.ok(argv(recipe('print split create '), f.tokens))).result.submission.task_id;
   const st = { ...f.tokens, SPLIT_ID: splitId };

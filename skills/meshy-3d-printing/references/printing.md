@@ -51,10 +51,12 @@ refuses them together.
 
 ## Print size
 
-Only an OBJ is sized here, by `mesh prepare-print`. Cloud print files (a multicolor 3MF, split
-parts, product STLs) arrive in millimetres at a size Meshy chooses, not the user's: scale them
-uniformly in the slicer to the requested size, and in the hand-over say which size to set rather
-than claiming the file already has it.
+An OBJ is sized locally, by `mesh prepare-print`. A multicolor 3MF takes its size from its input:
+a resized or uploaded model keeps its own size, while a model Meshy generated is scaled down to at
+most 150 mm on its longest side. So a multicolor print is resized to its height before multicolor
+and its 3MF measured (section 3). Split parts and product STLs arrive in millimetres at a size
+Meshy chooses, not the user's: scale them uniformly in the slicer to the requested size, and in the
+hand-over say which size to set rather than claiming the file already has it.
 
 ## 1. White geometry from a photo, an image or text
 
@@ -199,27 +201,52 @@ Print, Elegoo Slicer and Anycubic Slicer Next as multicolor-capable; report the 
 not an assumed install. Default to 4 colors/depth 4 unless the request specifies otherwise;
 supported colors 1–16 and depth 3–6.
 
-The input must carry textures. An unrepaired image-to-3d task made with
-`--texture-model meshy-7` already does: pass it straight to multicolor. `meshy-7.1` geometry
-with the `meshy-7` texture is the pair for printing in color
-(<https://docs.meshy.ai/en/api/v2/models>). Retexture takes the current task by ID: the white
-image or text task, or after a repair the repair task (its GLB):
+The input must carry textures. An unrepaired image-to-3d task made with `--texture-model meshy-7`
+already does: skip the retexture and use it as TEXTURED_ID below. `meshy-7.1` geometry with the
+`meshy-7` texture is the pair for printing in color (<https://docs.meshy.ai/en/api/v2/models>).
+Retexture takes the current task by ID: the white image or text task, or after a repair the repair
+task (its GLB):
 
 ```bash
 meshy retexture create --input-task-id CURRENT_ID --texture-model meshy-7 --texture-prompt "Natural owl colors with a warm brown body and cream face" --target-formats glb --format json
 meshy tasks wait TEXTURED_ID --timeout 600 --format json
 ```
 
-Pass a model URL or the downloaded GLB only when the ID is refused; a URL taken from a task
-expires with it, so use it at once rather than storing it. Replace the style with the user's
-requested look. Use only one style input. After repair,
-CURRENT_ID here is REPAIR_ID; this preserves lineage instead of mistakenly returning to the
-original mesh. After `SUCCEEDED`, an accepted textured task can be passed to multicolor:
+Pass a model URL or the downloaded GLB only when the ID is refused; a URL taken from a task expires
+with it, so use it at once rather than storing it. Replace the style with the user's requested
+look. Use only one style input. After repair, CURRENT_ID here is REPAIR_ID; this preserves lineage
+instead of mistakenly returning to the original mesh. After `SUCCEEDED`, resize the textured task
+to the print's height, then pass the resize to multicolor. The 3MF keeps the resized model's size;
+without the resize it comes out at the size Meshy generated, at most 150 mm on its longest side.
+Use the requested height in metres (100 mm is 0.1), or the size [delivery](delivery.md) assumes
+when none was given; `--resize-longest-side` instead sets a size given as the longest side. The
+resize is inside the request ([delivery](delivery.md), *Cost*): name it in the plan with the other
+stages.
 
 ```bash
-meshy print multi-color create --input-task-id TEXTURED_ID --max-colors 4 --max-depth 4 --format json
+meshy resize create --input-task-id TEXTURED_ID --resize-height 0.1 --origin-at bottom --format json
+meshy tasks wait RESIZE_ID --timeout 600 --format json
+meshy print multi-color create --input-task-id RESIZE_ID --max-colors 4 --max-depth 4 --format json
 meshy tasks wait MULTICOLOR_ID --timeout 600 --format json
 meshy download MULTICOLOR_ID --asset model_urls.3mf -o "JOB_DIR/multicolor" --workspace "WORKSPACE" --format json
+```
+
+Measure the 3MF before opening or delivering it; `meshy inspect model` does not read 3MF. A 3MF
+is a ZIP: the `.model` parts under `3D/` list every `<vertex>` in the unit the root `<model>`
+names (millimetres for Meshy's), and Meshy's multicolor build only moves the model on the plate,
+so the height is the largest `z` minus the smallest. Read it with a ZIP and XML reader the host
+already has. With none, measure the resize instead and report the height as measured on that
+GLB, not on the 3MF: `result.bounds.height` is in metres.
+
+```bash
+meshy download RESIZE_ID --asset model_urls.glb -o "JOB_DIR/check-RESIZE_ID.glb" --workspace "WORKSPACE" --format json
+meshy inspect model "JOB_DIR/check-RESIZE_ID.glb" --format json
+```
+
+A height other than the one you resized to means multicolor was given another input: check the
+ID it was given before paying for another run. Then open the measured 3MF:
+
+```bash
 meshy slicer open --slicer SLICER_ID --file DOWNLOADED_3MF_PATH --format json
 ```
 
@@ -229,12 +256,14 @@ uses `--max-depth`; `--style cartoon` makes flat colour regions and a smaller fi
 `elegoo`, `flashforge`, `prusa`, `qidi`, `snapmaker`, `ankermake`) so the 3MF carries that
 slicer's preset.
 
-Multicolor reads at most 8,000,000 faces (400, no charge, above that): remesh first and pass the
-remesh ID. PrusaSlicer is not detected as multicolor-capable, but `--printer-brand prusa` still
-makes a 3MF for a Prusa MMU.
+Multicolor reads at most 8,000,000 faces (400, no charge, above that): remesh first and resize the
+remesh. PrusaSlicer is not detected as multicolor-capable, but `--printer-brand prusa` still makes
+a 3MF for a Prusa MMU.
 
 For a textured Creative Lab build or external model, replace the create source with
-`--model-url TEXTURED_GLB_URL`: an http(s) GLB or FBX URL, or a local GLB. Do not pass a
+`--model-url TEXTURED_GLB_URL`: an http(s) GLB or FBX URL, or a local GLB. The 3MF keeps that
+file's size, so resize it first in the same way, with `--model-url` in place of
+`--input-task-id`, and pass the resize to multicolor. Do not pass a
 Creative Lab build ID as `--input-task-id`. 3MF is already a print format; do not run OBJ coordinate preparation on it.
 Merely converting GLB to 3MF does not substitute for multicolor segmentation.
 

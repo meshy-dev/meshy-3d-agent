@@ -30,7 +30,7 @@ needed for the user's output.
 | Scale, orient or ground an existing OBJ | Local `mesh prepare-print`; no auth or balance |
 | Open an existing STL or 3MF | Local `slicer detect` and `slicer open`; no auth or balance |
 | White model from a photo, a sketch or text | Photo: image-to-3d. Otherwise recommend a reference image first (multi-view when depth or sides matter), with text-to-3d as the quicker alternative; geometry without textures; analyze/repair as needed; prepare the file |
-| Multicolor model | Generate/reuse geometry; analyze/repair as needed; texture; print multi-color |
+| Multicolor model | Generate/reuse geometry; analyze/repair as needed; texture; resize to the print height; print multi-color; measure the 3MF |
 | Print in separate parts (build plate, colours per part, fewer supports) | Generate/reuse geometry; print split; slice the parts |
 | Check or fix an existing model (holes, thin walls), any format | Free print analyze by task ID or `--model-url`; repair only if needed |
 | Resize an existing STL, 3MF or GLB | Scale it in the slicer; only an OBJ is resized locally |
@@ -75,8 +75,9 @@ touches its config directory.
   thickness is checked too; its report does not establish material suitability.
 - Prepare a Y-up OBJ as a new Z-up file at the requested height, centered and grounded. Do not
   repeat the transform or apply it to STL, 3MF, or relief product output. A multicolor 3MF
-  requires no OBJ conversion; cloud print files are scaled in the slicer (Printing recipes, *Print size*). Product ZIPs and optional lamp bases have distinct handling in
-  Printing recipes.
+  requires no OBJ conversion and keeps the size of a resized input, so resize before multicolor
+  and measure the 3MF; split parts and product files are scaled in the slicer (Printing recipes,
+  *Print size*). Product ZIPs and optional lamp bases have distinct handling in Printing recipes.
 - API, downloads and geometry operations use the CLI. A local model must be GLB or glTF up to
   100 MB (multicolor: GLB); an STL, OBJ or FBX goes to Meshy only as an http(s) URL.
   Every command uses `--format json` and prints one `meshy.cli/v2` envelope; writes carry the

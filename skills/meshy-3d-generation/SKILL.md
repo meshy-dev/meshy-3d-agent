@@ -37,10 +37,17 @@ parameters are uncertain.
 In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set) first call the plugin's `meshy`
 tool with `args` `["auth", "status"]`: go on only when its envelope's `schema_version` is
 `meshy.cli/v2`, and otherwise stop before any other Meshy command, as Setup, section 1 says. Then
-run every command through `"$DSH_MESHY_NODE" "$DSH_MESHY_CLI"`, never a `meshy` on PATH, install
-nothing, and sign in with the `meshy_sign_in` tool. Everywhere else run `meshy --version` before
-the first command, without asking; when it is missing, a 0.x version or 1.0.0, install it with
-`npm install -g meshy-cli@1` and say so in one line ([Setup](references/setup.md), section 1).
+run every command through that tool, never in the shell: its `args` are the command's arguments
+after `meshy`, one item per argument. The plugin sets the JSON output and the session's workspace
+itself, asks the user before a command that spends credits (pass it `estimated_credits` and
+`estimate_source` from Delivery, *Cost*), and runs waits as background jobs whose notice, when it
+says it started one, is the result, so the turn need not stay open for them; Setup, section 1 maps
+the recipes onto it. Install nothing, take a missing or refused sign-in to the `meshy_sign_in`
+tool, never to `auth login` (a refused API key goes back to the user), and after one let a job's
+paid steps go on only on its own account, site and `default` profile. Everywhere else run
+`meshy --version` before the first command, without asking; when it is missing, a 0.x version or
+1.0.0, install it with `npm install -g meshy-cli@1` and say so in one line
+([Setup](references/setup.md), section 1).
 
 Reuse a working session: `auth status`, then the free `balance get`. A stored login the site
 stopped accepting is handled as Setup, section 2 says, never with a new first login. With no

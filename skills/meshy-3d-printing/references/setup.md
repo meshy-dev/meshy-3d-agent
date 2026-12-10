@@ -35,14 +35,72 @@ returns, whether `ok` is true or false:
 
 Either way, do not install or run another CLI there: the plugin holds the sign-in.
 
-On `meshy.cli/v2`, run every recipe as `"$DSH_MESHY_NODE" "$DSH_MESHY_CLI" …` in place of
-`meshy …` (PowerShell: `& $env:DSH_MESHY_NODE $env:DSH_MESHY_CLI …`), keep both paths quoted,
-install nothing, and go on to section 2. The shell there cannot store a login, so never
-run `auth login`, set `MESHY_CONFIG_DIR` or copy a credential file in it: when `auth status`
-reports no usable credential, or a command reports a rejected session, call the
-`meshy_sign_in` tool (`region: "cn"` for the China site), show the user its link and code, and
-retry once they say they approved; or ask them to sign in from Settings → Meshy. Everywhere
-else:
+On `meshy.cli/v2`, run every recipe through that same `meshy` tool, never in the shell, install
+nothing, and go on to section 2. Its `args` are the recipe's arguments after `meshy`, one item per
+argument: `meshy download TASK_ID --list --format json` becomes
+`["download", "TASK_ID", "--list"]`. The tool runs the plugin's CLI signed in as the user, in the
+session's workspace, and returns the CLI's envelope. Where the recipes assume a shell, it works
+this way instead:
+
+- **Arguments.** Nothing is quoted or escaped: a path with spaces or non-ASCII characters is one
+  item as it is. Leave out `--format json` and `--workspace WORKSPACE`: the plugin sets both
+  itself, and its workspace is the session's. So `WORKSPACE` (section 4) is the session
+  workspace: relative paths resolve there, `JOB_DIR` and every `-o` path go inside it, and the
+  CLI refuses a path outside it (`local_io`). When the user named one outside, say so and offer a
+  path inside it.
+- **Results.** The tool returns the envelope, not the exit code: where a recipe names an exit
+  code, go by `ok` and `error.code`. Exit 0 is `ok: true`; 8 is `timed_out`, 12 `check_failed`
+  (an `inspect faces` count over the limit), 13 `check_unknown` and 130 `interrupted`; the other
+  codes are named beside their exit codes in [troubleshooting.md](troubleshooting.md).
+- **Credits.** A command that spends credits (`make`, an API `create`, a non-GET `api`) asks the
+  user before it runs. Pass `estimated_credits` and `estimate_source` with it from the sources in
+  [delivery.md](delivery.md), *Cost* (`make --dry-run` or the published price list), never a
+  guess; leave both out when neither source covers the step. A declined command spent nothing
+  and is the user's no to that step: do not send it again unasked.
+- **Waiting.** `make`, `tasks wait`, `tasks stream` and any command run with `--wait` run as
+  background jobs: when the tool says it started one, it returns at once, and a notice with the
+  CLI's envelope arrives when the command ends. When it returns the envelope itself (a
+  `make --dry-run` always does, and so does a job that could not start), read that as the result.
+  The notice stands in for the skills' rule, here and in [delivery.md](delivery.md), *Waiting*,
+  to keep the turn open on a running command: do not poll the job, run it again or keep the turn
+  busy waiting for it. Where a recipe waits with `tasks wait TASK_ID`, follow the task with
+  `tasks stream TASK_ID` and the same `--timeout` and `-o`: it shows the task's progress and ends
+  like the wait. A Creative Lab stage keeps its own `wait`. A timeout or a dropped stream ends
+  only the job, and the task keeps running on Meshy: after a timeout, follow it again with
+  `tasks stream TASK_ID`; after a dropped stream (`network`), with `tasks wait TASK_ID` and the
+  same `-o`, as the CLI's `error.recovery` says. Never follow it with a new create.
+- **Not here.** The tool refuses `auth` other than `auth status` (sign in as below), `view`, and
+  the options that would replace the sign-in or send it to another site, `--api-key-file` and
+  `--base-url-v2` among them: the plugin's sign-in fixes the account and the site, so leave such
+  options out, also from an `error.recovery.command` (sections 5 and 6). The plugin's Meshy
+  Studio is the 3D viewer for `.glb`, `.3mf`, `.png`, `.jpg`, `.jpeg` and `.webp` files: of the
+  files a command saves in the workspace, the plugin opens one there on its own (a model before an
+  image), and the `meshy_preview_model` tool opens any other such file, or a finished task. For any
+  other format (glTF, OBJ, FBX, STL) give the file's path, and open the task that produced it
+  when there is one. Skip `meshy view` wherever the skills run or offer it.
+
+The shell there cannot store a login either, so never run `auth login`, set `MESHY_CONFIG_DIR` or
+copy a credential file in it. A missing or refused sign-in goes to the plugin, whatever `source`
+`auth status` reports (the tool's CLI reads the sign-in the plugin stored, so it can say `file`):
+the sign-in branches of sections 2 and 3 and of [troubleshooting.md](troubleshooting.md), and an
+`error.recovery.command` that signs in, do not apply there. The exception is a refused API key
+(`kind: "api_key"`): tell the user, as section 2 says, and start no sign-in, which would replace
+the stored key. Otherwise call the `meshy_sign_in` tool (`region: "cn"` for the China site), show
+the user its link and code, and retry once they say they approved; or ask them to sign in from
+Settings → Meshy. Then run `auth status` and `balance get` again:
+
+- No job has run yet: go on once both succeed.
+- A job already ran (it has tasks, or paid steps still to come): sign in on the job's own site.
+  Its free reads go on (following, reading and downloading its tasks): on another account they
+  find no task and spend nothing. Its paid steps go on only when `auth status` reports the
+  job's account (`result.account`) and site (`result.base_url`) again, and its profile
+  (`result.profile`) was `default`, the profile the plugin signs in, both in the job's first
+  `auth status` and now (section 5). When the account is not reported, a profile is not
+  `default`, or anything differs, its paid steps stay stopped, and the user's word does not lift
+  that: tell them which account and site the job ran on. A job started after the sign-in runs on
+  it.
+
+Everywhere else:
 
 ```bash
 meshy --version
@@ -281,8 +339,8 @@ change the user's environment or account implicitly. `--profile` is refused whil
 environment key, a key file or the plugin's session supplies the credential.
 
 In DeepSeek Harness an exported `MESHY_API_KEY` never reaches the CLI (dsh removes
-credential-shaped variables); the plugin's sign-in (section 1) or an explicit `--api-key-file` is
-used instead.
+credential-shaped variables), and the plugin's `meshy` tool refuses `--api-key-file`: the
+plugin's sign-in (section 1) is the credential there.
 
 There is no automatic `.env` discovery. If the user chooses a project key file, pass its
 explicit path on authenticated commands. `auth status --api-key-file ./.env` reports it as
@@ -311,5 +369,6 @@ meshy auth login --region cn --format json
 
 The CLI remembers the region on the profile, so later commands call `api.meshy.cn` on their own;
 `--region global` on a new login switches back. For an API-key session set `MESHY_REGION=cn`
-instead — it is not credential-shaped, so it survives DeepSeek Harness too. `auth status` shows
-the resolved API origin in `result.base_url`. Do not move a user to the China site unasked.
+instead; in DeepSeek Harness the site is the one the plugin signed in to (section 1).
+`auth status` shows the resolved API origin in `result.base_url`. Do not move a user to the China
+site unasked.

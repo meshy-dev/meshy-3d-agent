@@ -148,13 +148,16 @@ meshy print analyze create --input-task-id SOURCE_ID --format json
 meshy tasks wait ANALYSIS_ID --timeout 600 --format json
 ```
 
-Every analysis also checks walls too thin to print, against the printer's minimum (FDM 1.0 mm,
-SLA 0.8 mm, full colour 2.0 mm), and reports it in `printability.thin_walls`. Without a printer
-or a size it assumes FDM at 150 mm tall (an STL at its own size; an OBJ, FBX or glTF URL at
-150 mm on its longest side). When the printer or the print size is known, add
+Every analysis also checks walls too thin to print, against the printer's minimum (FDM 1.0 mm, SLA
+0.8 mm, full colour 2.0 mm), and reports it in `printability.thin_walls`. Without a printer or a
+size it assumes FDM at 150 mm tall (an STL at its own size; an OBJ, FBX or glTF URL at 150 mm on
+its longest side). When the printer or the print size is known, add
 `--printer-type fdm|sla|full_color` and the planned size, `--intended-print-height-mm N` (GLB
 input only) or `--intended-print-longest-side-mm N`, to the analysis create. Use the user's real
-size rather than inventing one; the size only sets the check, it does not scale the model.
+size rather than inventing one; the size only sets the check, it does not scale the model. When no
+size was given but the job is resized to one later (a multicolor print takes the size
+[delivery](delivery.md) assumes, about 100 mm tall), pass that size here, so the walls are checked
+at the size delivered.
 
 Read `result.task.output.printability`: `status` (`healthy`, `warning`, `error` or `unknown`,
 the worse of the mesh checks and `thin_walls.status`), `error_count`, `warning_count`,
@@ -187,9 +190,10 @@ returns the input's format. A **local** file is sent inline, which the API takes
 glTF up to 100 MB: it refuses a local STL, OBJ or FBX (exit 4, no task), so ask for an http(s)
 link instead.
 
-Set CURRENT_ID=REPAIR_ID. Inspect its model assets. Re-analyze with `--input-task-id REPAIR_ID`,
-and use that repaired model for printing, conversion and texturing. Repair discards textures; a
-previously textured source cannot stand in for the repaired mesh.
+Set CURRENT_ID=REPAIR_ID. Inspect its model assets. Re-analyze with `--input-task-id REPAIR_ID`
+and the same printer and size as the first analysis, and use that repaired model for printing,
+conversion and texturing. Repair discards textures; a previously textured source cannot stand in
+for the repaired mesh.
 
 ## 3. Multicolor 3MF
 

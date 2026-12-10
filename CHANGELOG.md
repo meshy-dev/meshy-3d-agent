@@ -1,5 +1,94 @@
 # Changelog
 
+## [1.0.0] - Unreleased
+
+The skills now drive Meshy CLI 1.x, a native binary installed with `npm install -g meshy-cli@1`,
+and the Meshy v2 API. Install it before updating the skills: the 0.9.x skills need CLI 0.8, and
+these need 1.x. A login made with CLI 0.8 keeps working.
+
+### Changed
+
+- Requirements: Meshy CLI 1.0.0 or later. Node.js 22.12 is no longer required; npm installs the
+  CLI, and the temporary package is `npm exec --yes --package=meshy-cli@1.0.0 -- meshy`.
+- Commands print the `meshy.cli/v2` envelope. Recipes no longer pass `--no-update-check` (1.x
+  shows its update notice only on an interactive terminal), and `--async` is gone: a create
+  returns once the task is accepted, and `meshy tasks wait TASK_ID` and
+  `meshy tasks get TASK_ID` read any API task by its ID (Creative Lab tasks through
+  `meshy creative-lab`). `create --wait` is mentioned as a
+  shortcut; the recipes keep create and wait apart so the ID is noted first.
+- `result.task` is the v2 task object: results are under `output` (for example
+  `result.task.output.printability`), the request under `input`.
+- Sign-in is `meshy auth login` (device code by default) with the new stderr wording. `auth status`
+  only reads the stored credential, so the skills confirm a session with the free
+  `meshy balance get`. The two-step sign-in (`--no-wait`, `--device-flow`) does not exist in 1.x:
+  a host that cannot wait in the turn asks the user to sign in from their own terminal.
+  `auth list`/`auth use` are gone (`auth status` lists the profiles); `--api-key` is gone
+  (`MESHY_API_KEY` or `--api-key-file`). A refused stored login signs in again into the same
+  profile on its own site, with the login the CLI names or by the user; a refused API key is
+  reported, not replaced by a login. A login due for a refresh in a sandbox (exit 3, the refresh
+  needs to write the credentials file) is run again outside it, not replaced.
+- Creative Lab takes an API key, not the browser sign-in: a job already on an API key keeps its
+  own credential flags (its `--profile` included), and a job signed in with a login uses a key
+  file the user saves (`--api-key-file`, on the job's own site); a free list check comes
+  first. Its previews (a build without an image through its prototype), lookups and unknown
+  submissions use the product's own `download` and `list`.
+- The default model (`latest`) is Meshy 7.5; white print recipes name `--ai-model meshy-7.1`.
+- Both skill descriptions name what the user holds and needs (concept art, a turnaround sheet, a
+  sketch, product photos, a drawing to print; a proxy, blockout or placeholder), so an agent
+  reaches for the skill instead of assembling primitives when the result should look like a
+  subject. New routes: a stand-in at draft settings, a sheet with several views in one image, and
+  several objects out of one scene image.
+- Finishing for where the asset goes is part of the job, not an extra to propose: real size in
+  metres and the origin at the bottom, the face budget, the format (a sized FBX is a resize, then
+  a convert of the resize task) and a 2k texture for web, AR and game use. The file to deliver (for a format the command does not read, the GLB it was converted from) is
+  measured with `meshy inspect model` (size, lowest point, triangles, texture sizes, joints and
+  clips) from a copy in the job directory, before anything is saved to the requested path, and
+  the hand-over lists each requirement with how it is known: measured, set by the request, or
+  not checked.
+- One spending rule, in Delivery: the finishing a request's requirements or destination need is
+  inside the request and reported; a rerun, a resubmit after a failed task and rework after a
+  measurement that does not match are asked for first, and not spent on when nobody can answer.
+- One identity per job, in Setup: every signed-in command, a reconciliation and a login the user
+  runs included, carries the job's credential, API base and configuration directory.
+- The skills no longer assume the agent can see images: a preview or reference the host returns
+  as bytes is passed on and reported as not looked at, and checks rest on what can be measured.
+- When nobody can answer (an unattended or batch run), the agent takes stated defaults instead of
+  ending on a question or skipping a step, and lists what it assumed.
+- A sketch or drawing is rendered, not redesigned: the image edit names the subject and keeps the
+  drawn silhouette, proportions and features.
+- Text-to-3d is one create (no `--mode`; the preview → refine pair stops working on
+  2027-03-15). A printed white model from text passes `--should-texture=false`, and colour comes
+  from retexture as for image models.
+- Every textured text-to-3d, image-to-3d, multi-image-to-3d and retexture recipe names its
+  `--texture-model`, which the v2 API requires. Smart topology and Meshy 6 Lite are `--ai-model` values
+  (recipes no longer pass `--model-type`, which text-to-3d still accepts for older scripts, and
+  `--data` is gone); the `meshy-t2` default is 4,000 triangles. PBR and 4K
+  are asked for explicitly, since the API defaults to 2K without PBR.
+- Retexture uses `--texture-prompt`, `--texture-image-url` and `--uv-mode` (default `auto` keeps
+  usable UVs). Image commands use `--background` (transparent by default) in place of
+  `--remove-background`.
+- Boolean flags are switches (`--enable-pbr`, `--should-texture=false`); image lists repeat the
+  flag once per image.
+- The CLI no longer refuses texture combinations locally: the API answers 400 (exit 4,
+  `error.details.code`) before a task exists, and nothing is charged.
+- Downloads: `meshy download TASK_ID --list`, `--asset KEY` and `--all`, with `-o`; `download`
+  writes a sidecar too. Sidecars record the whole task (`task.id`, `task.type`). Previous API tasks
+  are found with `meshy tasks list --type …`; Creative Lab tasks are not listed there.
+- Exit 9 is `error.code: "credit"` with `error.details.code` (`insufficient_credits`,
+  `credit_limit_reached`, `plan_upgrade_required`); for an unknown submission the paged
+  `meshy tasks list` of its type (a Creative Lab one: its product's own `list`) gives candidates
+  only, and the record stays unknown until the user, or evidence beyond the list, confirms one.
+- Printing: `meshy print analyze|repair|multi-color|split create`. Every analysis checks thin
+  walls (FDM at 150 mm tall unless told otherwise); split takes text-to-3d and retexture results
+  and can keep the texture (`--keep-texture`). Rigging takes up to 380,000 triangles.
+- Creative Lab files are listed with `meshy creative-lab PRODUCT STAGE download ID --list` and
+  saved with `download ID --asset KEY -o DIR` (keys such as `model_urls.lamp_stl`).
+- Estimates: `meshy make "…" --dry-run` names the one create it would send and its
+  `estimated_credits`.
+- A local model is sent inline: GLB or glTF up to 100 MB. The 50 MiB CLI limit is gone.
+- `validate_skills.py` refuses 0.8-only flags and commands in documented commands, and the
+  contract tests run against the Go CLI's v2 requests.
+
 ## [0.9.8] - 2026-11-18
 
 ### Added

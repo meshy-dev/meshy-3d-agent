@@ -28,20 +28,23 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "22.12"
+          node-version: "22"
 
       - name: Validate skills and shared references
         run: |
           python scripts/build.py --check
           python scripts/validate_skills.py
 
-      - name: Install supported CLI into isolated prefix
+      # The contract tests run against the published Meshy CLI, the package users install: the
+      # minimum version the skills name (MIN_CLI in scripts/validate_skills.py). Move the pin with it.
+      - name: Install the Meshy CLI
         run: |
-          npm install --prefix "$RUNNER_TEMP/meshy-cli" meshy-cli@0.8 --no-audit --no-fund
-          echo "MESHY_CLI_BIN=$RUNNER_TEMP/meshy-cli/node_modules/meshy-cli/dist/index.js" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/meshy-cli" --no-audit --no-fund meshy-cli@1.0.0
+          echo "MESHY_CLI_BIN=$RUNNER_TEMP/meshy-cli/node_modules/.bin/meshy" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/meshy-cli/node_modules/.bin/meshy" --version
 
-      # Covers auth, runner, generation and printing contracts. The runner test runs the
-      # documented `npm exec --package=meshy-cli@0.8.5` entry point, so it reaches the npm
-      # registry; every API call in the suite stays on loopback with synthetic credentials.
+      # Covers auth, runner, generation and printing contracts. Every API call stays on loopback
+      # with synthetic credentials. Tests for commands the pinned CLI does not have yet report
+      # themselves as skipped with the command named, and run once a release includes them.
       - name: Isolated CLI contract tests (no live API)
         run: node --test tests/*.test.mjs

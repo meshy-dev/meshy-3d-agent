@@ -23,14 +23,47 @@ CURSOR_SCHEMAS = {
     "marketplace": "50c85058bf329588401fd2fc93180a574fa64abbb6c2606400febfb6f4d094e8",
 }
 PATH_KEYS = ("composerIcon", "logo", "skills", "rules", "icon_small", "icon_large")
-VERSION = "0.9.8"
-# The Meshy CLI the skills are written for: any 0.8.x from MIN_CLI.
-MIN_CLI = "0.8.6"
+VERSION = "1.0.0"
+# The Meshy CLI the skills are written for: any 1.x from MIN_CLI.
+MIN_CLI = "1.0.0"
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 # The pinned temporary-package runner documented in setup.md; recipes stay written as `meshy ...`.
 RUNNER = ["npm", "exec", "--yes", f"--package=meshy-cli@{MIN_CLI}", "--"]
 # Written paths are placeholders resolved from the user's request, never a hardcoded directory.
 WORKSPACE_FLAGS = ("--workspace", "WORKSPACE")
+# 0.8 flags a 1.x recipe must not pass: the 1.x CLI refuses an unknown flag (exit 2).
+# --no-update-check is listed too, whether or not the CLI accepts it: the skills never need it,
+# since the update notice shows only on an interactive terminal. Value: what replaces the flag.
+REMOVED_FLAGS = {
+    "--no-update-check": "nothing (no update notice reaches a non-interactive agent)",
+    "--async": "nothing (create returns once the task is accepted)",
+    "--device": "plain auth login (device sign-in is the default)",
+    "--no-wait": "the user's own terminal (no two-step sign-in in 1.x)",
+    "--device-flow": "the user's own terminal (no two-step sign-in in 1.x)",
+    "--manual": "plain auth login",
+    "--api-key": "MESHY_API_KEY or --api-key-file",
+    "--data": "the flag for that field",
+    "--model-type": "--ai-model",
+    "--text-style-prompt": "--texture-prompt",
+    "--enable-original-uv": "--uv-mode",
+    "--image-style-url": "--texture-image-url",
+    "--remove-background": "--background",
+    "--overwrite": "a new path (nothing is overwritten)",
+    "--all-assets": "download --all",
+    "--output-schema": "nothing (removed in 0.5)",
+    "--project": "nothing (removed in 0.7)",
+    "--stage": "nothing (removed in 0.7)",
+}
+# download takes the task ID as its argument and -o for where to save.
+REMOVED_DOWNLOAD_FLAGS = ("--resource", "--task-id", "--model-format", "--output-dir", "--output", "--kind")
+REMOVED_COMMANDS = {
+    "analyze-printability": "print analyze", "repair-printability": "print repair",
+    "multi-color-print": "print multi-color", "auto-split": "print split", "animate": "animations",
+    "animation-catalog": "animations library", "delete": "tasks delete", "project": "nothing",
+}
+# Commands generated from the v2 API: reads go through `tasks get/wait`, so only `create` follows.
+API_RESOURCES = ("text-to-3d", "image-to-3d", "multi-image-to-3d", "retexture", "remesh", "convert", "resize",
+                 "uv-unwrap", "rigging", "text-to-image", "image-to-image", "text-to-motion", "relief")
 
 def require(condition, message):
     if not condition:
@@ -84,11 +117,16 @@ def validate_skill(folder):
             if "--help" in argv or "--version" in argv:
                 continue
             require("--format" in argv and argv[argv.index("--format") + 1] == "json", f"{file}: missing JSON output")
-            require("--no-update-check" in argv, f"{file}: unexpected update check")
-            # Removed upstream: every command prints the v1 envelope (0.5.0), and the project store is gone (0.7.0).
-            # The CLI refuses all of these (exit 2), so a documented command must not carry them.
-            require("--output-schema" not in argv, f"{file}: --output-schema no longer exists")
-            require(argv[1] != "project" and "--project" not in argv and "--stage" not in argv, f"{file}: the project store no longer exists")
+            for flag, instead in REMOVED_FLAGS.items():
+                require(flag not in argv, f"{file}: a 1.x recipe does not pass {flag}; use {instead}: {shlex.join(argv)}")
+            require(argv[1] not in REMOVED_COMMANDS, f"{file}: meshy {argv[1]} does not exist in CLI 1.x; use meshy {REMOVED_COMMANDS.get(argv[1])}")
+            require(argv[1] not in API_RESOURCES or argv[2] in ("create", "check"), f"{file}: meshy {argv[1]} {argv[2]}: read tasks with meshy tasks get/wait")
+            require(argv[1:2] != ["balance"] or argv[2:3] == ["get"], f"{file}: the balance is meshy balance get")
+            if argv[1] == "download":
+                require(not any(flag in argv for flag in REMOVED_DOWNLOAD_FLAGS), f"{file}: meshy download TASK_ID takes --list, --asset KEY, --all and -o: {shlex.join(argv)}")
+            # A boolean flag is a switch in 1.x: --flag or --flag=false, never --flag true.
+            for flag, value in zip(argv, argv[1:]):
+                require(not (flag.startswith("--") and value in ("true", "false")), f"{file}: {flag} {value}: write {flag} or {flag}=false")
             require(not any("meshy_output" in arg for arg in argv[1:]), f"{file}: hardcoded output root instead of a resolved placeholder")
             writes = any(flag in argv for flag in ("--save-json", "--output", "-o", "--output-dir")) or argv[1:3] == ["mesh", "prepare-print"]
             if writes and argv[1] != "auth":
@@ -103,12 +141,10 @@ def validate_skill(folder):
     require(markdown <= reachable, f"{folder}: unreachable documents {markdown - reachable}")
     # The first-run contract each skill must be able to answer on its own.
     setup = (folder / "references" / "setup.md").read_text()
-    for needle in (f"npm exec --yes --package=meshy-cli@{MIN_CLI} -- meshy", "auth login --device", "--region cn", "./meshy_output", "WORKSPACE", "JOB_DIR"):
+    for needle in (f"npm exec --yes --package=meshy-cli@{MIN_CLI} -- meshy", "meshy auth login --format json", "meshy balance get --format json", "--region cn", "./meshy_output", "WORKSPACE", "JOB_DIR"):
         require(needle in setup, f"{folder}: setup.md does not document {needle!r}")
-    # --no-wait only in the two-step sign-in, which resumes by flow_id (CLI 0.7.3 no longer prints the device code).
-    require("--no-wait" not in setup or "--device-flow FLOW_ID" in setup, f"{folder}: --no-wait without the --device-flow resume")
     delivery = (folder / "references" / "delivery.md").read_text()
-    for needle in ("thumbnail.primary", "docs.meshy.ai/en/api/pricing", "--dry-run", "_meta.json"):
+    for needle in ("thumbnail_url", "docs.meshy.ai/en/api/pricing", "--dry-run", "_meta.json"):
         require(needle in delivery, f"{folder}: delivery.md does not document {needle!r}")
 
 def safe_path(child, root):
@@ -175,6 +211,10 @@ def validate(root):
     for name in SKILLS:
         validate_skill(root / "skills" / name)
     require(f"Current release: **{VERSION}**" in (root / "README.md").read_text(), "README.md: current release is not " + VERSION)
+    # The temporary-package pin is spelled out in prose as well as in setup.md's command; all must agree.
+    for file in [root / "README.md", root / "INSTALL.md", *(root / "skills").rglob("*.md")]:
+        for pin in re.findall(r"--package=meshy-cli@([^\s`]+)", file.read_text()):
+            require(pin == MIN_CLI, f"{file.relative_to(root)}: temporary package pinned to {pin}, not {MIN_CLI}")
     for name in (".claude-plugin/plugin.json", ".cursor-plugin/plugin.json"):
         manifest = json.loads((root / name).read_text())
         require(manifest.get("version") == VERSION, f"{name}: version mismatch")

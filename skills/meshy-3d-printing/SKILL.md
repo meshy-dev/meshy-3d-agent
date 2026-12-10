@@ -51,10 +51,14 @@ local dimension check cannot establish full printability.
 In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set) first call the plugin's `meshy`
 tool with `args` `["auth", "status"]`: go on only when its envelope's `schema_version` is
 `meshy.cli/v2`, and otherwise stop before any other Meshy command, as Setup, section 1 says. Then
-run every command through `"$DSH_MESHY_NODE" "$DSH_MESHY_CLI"`, never a `meshy` on PATH, install
-nothing, and sign in with the `meshy_sign_in` tool. Everywhere else run `meshy --version` before
-the first command, without asking; when it is missing, a 0.x version or 1.0.0, install it with
-`npm install -g meshy-cli@1` and say so in one line ([Setup](references/setup.md), section 1).
+run every command through that tool, never in the shell: its `args` are the command's arguments
+after `meshy`, one item per argument. The plugin sets the JSON output and the session's workspace
+itself, asks the user before a command that spends credits (pass it `estimated_credits` and
+`estimate_source` from Delivery, *Cost*), and runs waits as background jobs whose notice is the
+result; Setup, section 1 maps the recipes onto it. Install nothing, and sign in with the
+`meshy_sign_in` tool. Everywhere else run `meshy --version` before the first command, without
+asking; when it is missing, a 0.x version or 1.0.0, install it with `npm install -g meshy-cli@1`
+and say so in one line ([Setup](references/setup.md), section 1).
 Local-only work stops there.
 
 Creative Lab commands take an API key instead of the login: [Creative Lab](references/creative-lab.md)

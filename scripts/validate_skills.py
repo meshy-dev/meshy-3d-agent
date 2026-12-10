@@ -98,6 +98,8 @@ def validate_skill(folder):
     for file in markdown:
         content = file.read_text()
         require(not re.search(r"\b(?:meshy_task\.py|fix_obj\.py|slicers\.py|pip install requests)\b", content), f"{file}: old runtime instruction")
+        # DeepSeek Harness runs the CLI through the plugin's own `meshy` tool, not its shell runner.
+        require("DSH_MESHY_NODE" not in content, f"{file}: DeepSeek Harness runs recipes through the plugin's meshy tool, not \"$DSH_MESHY_NODE\" \"$DSH_MESHY_CLI\"")
         links = set()
         for target in LINK.findall(content):
             if re.match(r"[a-z]+://|#", target):
@@ -141,8 +143,10 @@ def validate_skill(folder):
     require(markdown <= reachable, f"{folder}: unreachable documents {markdown - reachable}")
     # The first-run contract each skill must be able to answer on its own.
     setup = (folder / "references" / "setup.md").read_text()
-    for needle in (f"npm exec --yes --package=meshy-cli@{MIN_CLI} -- meshy", "meshy auth login --format json", "meshy balance get --format json", "--region cn", "./meshy_output", "WORKSPACE", "JOB_DIR", '`args` `["auth", "status"]`', "`meshy.cli/v2`"):
+    for needle in (f"npm exec --yes --package=meshy-cli@{MIN_CLI} -- meshy", "meshy auth login --format json", "meshy balance get --format json", "--region cn", "./meshy_output", "WORKSPACE", "JOB_DIR", '`args` `["auth", "status"]`', "`meshy.cli/v2`", "never in the shell", "`tasks stream TASK_ID`", "`estimated_credits`", "`estimate_source`", "`meshy_preview_model`"):
         require(needle in setup, f"{folder}: setup.md does not document {needle!r}")
+    for needle in ('`args` `["auth", "status"]`', "never in the shell", "`estimated_credits`"):
+        require(needle in text, f"{entry}: the DeepSeek Harness paragraph does not document {needle!r}")
     delivery = (folder / "references" / "delivery.md").read_text()
     for needle in ("thumbnail_url", "docs.meshy.ai/en/api/pricing", "--dry-run", "_meta.json"):
         require(needle in delivery, f"{folder}: delivery.md does not document {needle!r}")

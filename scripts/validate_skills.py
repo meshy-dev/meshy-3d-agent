@@ -74,7 +74,7 @@ DSH_SETUP = ("When that prints `meshy-dsh`", "Everywhere else:", (
     "**Credits.**", "`estimated_credits`", "`estimate_source`",
     "**Waiting.**", "`tasks stream TASK_ID`", "`tasks wait TASK_ID`",
     "**Not here.**", "`--api-key-file`", "`--base-url-v2`", "`meshy_preview_model`", "Skip `meshy view`",
-    "`meshy_sign_in`", "whatever `source`", '`kind: "api_key"`', "`result.account`", "`result.base_url`",
+    "`meshy_sign_in`", "whatever `source`", '`kind: "api_key"`', "`result.account`", "`result.base_url`", "its paid steps stay stopped",
 ))
 DSH_SKILL = ("In DeepSeek Harness with the Meshy plugin", "Everywhere else run", (
     '`args` `["auth", "status"]`', "`meshy.cli/v2`", "run every command through that tool, never in the shell",

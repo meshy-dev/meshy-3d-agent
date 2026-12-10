@@ -35,20 +35,21 @@
 - A model for a web page, product page or AR is no longer remeshed by default. Without a face
   budget or file size from the user it stays as generated (smart topology at its default where
   the create takes it), and the hand-over reports its face count and file size.
-- DeepSeek Harness: after the CLI check, every command runs through the Meshy plugin's `meshy`
-  tool, as the plugin's own instructions ask, instead of the shell (`"$DSH_MESHY_NODE"
-  "$DSH_MESHY_CLI" …`). Setup maps the recipes onto the tool: the arguments after `meshy` go in as
-  a list, with no shell quoting; the plugin sets the JSON output and the workspace, which is the
-  session's, so `-o` paths go inside it; a command that spends credits asks the user, with the
-  estimate from `make --dry-run` or the published price list; a wait runs as a background job
-  whose notice is its result, follows the task with `tasks stream`, and picks it up again with
-  `tasks wait` after a dropped stream; the tool's envelope carries no exit code, so the recipes'
-  exit codes are read as their `error.code` (a face count over the limit is `check_failed`); a
-  missing or refused sign-in goes to the plugin's `meshy_sign_in` (a refused API key goes back to
-  the user), and a job resumes after it only once its account and site are confirmed unchanged;
-  and `meshy view`, `--api-key-file` and `--base-url-v2` are left out, the plugin's Meshy Studio
-  being the viewer for GLB, 3MF and images there. On a browser sign-in, Creative Lab is not available in DeepSeek
-  Harness yet, since the tool takes no key file: the agent says so instead of asking for a key.
+- DeepSeek Harness: after the CLI check, every command runs through the Meshy plugin's `meshy` tool,
+  as the plugin's own instructions ask, instead of the shell (`"$DSH_MESHY_NODE" "$DSH_MESHY_CLI"
+  …`). Setup maps the recipes onto the tool: the arguments after `meshy` go in as a list, with no
+  shell quoting; the plugin sets the JSON output and the workspace, which is the session's, so `-o`
+  paths go inside it; a command that spends credits asks the user, with the estimate from `make
+  --dry-run` or the published price list; a wait runs as a background job whose notice is its
+  result, follows the task with `tasks stream`, and picks it up again with `tasks wait` after a
+  dropped stream; the tool's envelope carries no exit code, so the recipes' exit codes are read as
+  their `error.code` (a face count over the limit is `check_failed`); a missing or refused sign-in
+  goes to the plugin's `meshy_sign_in` (a refused API key goes back to the user), and after it a
+  job's paid steps go on only once its account and site are confirmed unchanged, while its free
+  reads go on; and `meshy view`, `--api-key-file` and `--base-url-v2` are left out, the plugin's
+  Meshy Studio being the viewer for GLB, 3MF and images there. On a browser sign-in, Creative Lab is
+  not available in DeepSeek Harness yet, since the tool takes no key file: the agent says so instead
+  of asking for a key.
 
 ## [1.0.0] - 2026-12-10
 

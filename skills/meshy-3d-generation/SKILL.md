@@ -43,10 +43,10 @@ itself, asks the user before a command that spends credits (pass it `estimated_c
 `estimate_source` from Delivery, *Cost*), and runs waits as background jobs whose notice is the
 result, so the turn need not stay open for them; Setup, section 1 maps the recipes onto it.
 Install nothing, take a missing or refused sign-in to the `meshy_sign_in` tool, never to
-`auth login` (a refused API key goes back to the user), and after one resume a job only on its own
-account and site. Everywhere else run `meshy --version` before the first command, without asking;
-when it is missing, a 0.x version or 1.0.0, install it with `npm install -g meshy-cli@1` and say so
-in one line ([Setup](references/setup.md), section 1).
+`auth login` (a refused API key goes back to the user), and after one take a job's paid steps on
+only on its own account and site. Everywhere else run `meshy --version` before the first command,
+without asking; when it is missing, a 0.x version or 1.0.0, install it with
+`npm install -g meshy-cli@1` and say so in one line ([Setup](references/setup.md), section 1).
 
 Reuse a working session: `auth status`, then the free `balance get`. A stored login the site
 stopped accepting is handled as Setup, section 2 says, never with a new first login. With no

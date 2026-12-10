@@ -90,11 +90,13 @@ Settings → Meshy. Then run `auth status` and `balance get` again:
 
 - No job has run yet: go on once both succeed.
 - A job already ran (it has tasks, or paid steps still to come): sign in on the job's own site.
-  Resume the job only when `auth status` reports its account (`result.account`) and site
-  (`result.base_url`) again, and the job ran without `--profile` or on `default`, the profile the
-  plugin signs in (section 5). When the account is not reported, the job used another profile, or
-  anything differs, stop before any paid step, tell the user which account and site the job ran
-  on, and go on only when they confirm it is the same.
+  Its free reads go on (following, reading and downloading its tasks): on another account they
+  find no task and spend nothing. Its paid steps go on only when `auth status` reports its
+  account (`result.account`) and site (`result.base_url`) again, and the job ran without
+  `--profile` or on `default`, the profile the plugin signs in (section 5). When the account is
+  not reported, the job used another profile, or anything differs, its paid steps stay stopped,
+  and the user's word does not lift that: tell them which account and site the job ran on. A job
+  started after the sign-in runs on it.
 
 Everywhere else:
 

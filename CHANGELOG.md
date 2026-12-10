@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-12-10
 
 The skills now drive Meshy CLI 1.x, a native binary installed with `npm install -g meshy-cli@1`,
 and the Meshy v2 API. Install it before updating the skills: the 0.9.x skills need CLI 0.8, and

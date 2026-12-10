@@ -286,7 +286,7 @@ reported.
 | Where it goes | Size and origin | Format | Faces | Texture |
 |---|---|---|---|---|
 | Game engine (Unity, Unreal, Godot, Roblox) | real size in metres, origin at the bottom | the one named; else FBX for Unity and Unreal, GLB for Godot and the web | the budget named; else smart topology at its default | 2k |
-| Web page, three.js, product page, AR | real size in metres, origin at the bottom | GLB; USDZ for AR on iPhone | keep it light: smart topology or a remesh, and report the file size | 2k at most |
+| Web page, three.js, product page, AR | real size in metres, origin at the bottom | GLB; USDZ for AR on iPhone | the budget or file size named; else smart topology at its default when the create takes it, or the model as generated, with no remesh; report the face count and file size | 2k at most |
 | Film, previs, layout, a DCC scene (Blender, Maya) | real size in metres, origin at the bottom | the one named; FBX and GLB both import | no budget unless named | 2k for a stand-in, 4k and PBR for a render |
 | Interior or architecture scene (SketchUp, D5, 3ds Max) | each object at its real size, origin on the floor | the one named; else FBX | the budget named; else 30,000 or fewer | 2k |
 | A 3D print | the print workflow | | | |

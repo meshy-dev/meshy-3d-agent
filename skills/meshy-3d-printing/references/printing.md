@@ -227,8 +227,11 @@ stages.
 Multicolor reads at most 8,000,000 faces, so only a model whose faces were counted is resized: save
 the textured GLB (free) and count it locally first. The count decides the route:
 
-- exit 0, within the limit: resize, then give multicolor the resize, as below.
-- exit 12, too dense: remesh first, then resize the remesh.
+- exit 0, within the limit: resize the counted model itself (`--input-task-id TEXTURED_ID`, or the
+  file's `--model-url`), then give multicolor the resize ID, as below.
+- exit 12, too dense: remesh the counted model first (its task ID or the file's `--model-url`),
+  then resize the remesh (`--input-task-id REMESH_ID`) and give multicolor that resize ID. Never
+  resize the original after a remesh.
 - anything else (13, unknown; an error such as exit 2 for a file it cannot read; or no local copy
   to count): no paid resize. Give multicolor the textured task or file as it is
   (`--input-task-id TEXTURED_ID`, or the file's `--model-url`), and have its 3MF scaled in the
@@ -281,10 +284,9 @@ a 3MF for a Prusa MMU.
 For a textured Creative Lab build or external model, replace the create source with `--model-url
 TEXTURED_GLB_URL`: an http(s) GLB or FBX URL, or a local GLB. The 3MF keeps that file's size. The
 copy to count is the local GLB itself or, for a URL, a copy the host saves with its own tools (the
-CLI does not download a URL); the count decides the route as above, the resize takes `--model-url`
-in place of `--input-task-id`, and multicolor gets the resize ID, or on the last route the URL
-itself. Do not pass a Creative Lab build ID as `--input-task-id`. 3MF is already a print format; do
-not run OBJ coordinate preparation on it.
+CLI does not download a URL). The count then decides the route and its inputs exactly as above,
+with the file's `--model-url` wherever the rule names it. Do not pass a Creative Lab build ID as
+`--input-task-id`. 3MF is already a print format; do not run OBJ coordinate preparation on it.
 Merely converting GLB to 3MF does not substitute for multicolor segmentation.
 
 ## 4. Split a model into printable parts

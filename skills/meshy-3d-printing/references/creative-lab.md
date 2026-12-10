@@ -163,8 +163,8 @@ STL/3MF/relief bundles. A figure OBJ that is Y-up can use the local preparation 
 
 For multicolor figure/keychain/magnet, obtain the **textured build GLB** (request GLB for relief
 builds when that is the intended route), then follow the multicolor section of
-[printing](printing.md): count its faces, resize it by `--model-url` when they were counted, and
-give `print multi-color create` the resize ID, or the GLB as it is when they could not be. Never feed an OBJ ZIP or lamp STL into the GLB/FBX
+[printing](printing.md) with that GLB's `--model-url` as the input: its face count decides whether
+it is resized, remeshed first, or given to `print multi-color create` as it is. Never feed an OBJ ZIP or lamp STL into the GLB/FBX
 multicolor input. A second build is a separate paid operation, so choose the intended output up
 front.
 

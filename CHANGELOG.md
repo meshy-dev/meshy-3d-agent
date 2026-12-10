@@ -16,13 +16,16 @@
 
 ### Changed
 
-- A multicolor 3MF is made at the print's height: the recipe resizes the textured model to the
-  requested height (or the size Delivery assumes when none was given) and passes the resize to
-  `print multi-color`, since the 3MF keeps the size of a resized or uploaded model but scales a
-  generated one down to at most 150 mm on its longest side. A Creative Lab build or external
-  GLB is resized by `--model-url` first; an FBX still goes to multicolor as it is. The 3MF is measured before it is opened or delivered,
-  from its vertices (`meshy inspect model` does not read 3MF), or from the resize's GLB when the
-  host cannot read it. Split parts and product STLs are still scaled in the slicer.
+- A multicolor 3MF is made at the print's size: the recipe resizes the textured model to the
+  requested height or longest side (or the size Delivery assumes when none was given) and passes
+  the resize to `print multi-color`, since the 3MF keeps the size of a resized or uploaded model
+  but scales a generated one down to at most 150 mm on its longest side. The faces are counted on
+  the saved GLB before the resize, since multicolor refuses more than 8,000,000 at no charge. A
+  Creative Lab build or external GLB is resized by `--model-url` first; an FBX still goes to
+  multicolor as it is. The 3MF is measured in the dimension the request set before it is opened or
+  delivered, from its vertices (`meshy inspect model` does not read 3MF), or from the GLB it was
+  made from when the host cannot read it. Split parts and product STLs are still scaled in the
+  slicer.
 - A model for a web page, product page or AR is no longer remeshed by default. Without a face
   budget or file size from the user it stays as generated (smart topology at its default where
   the create takes it), and the hand-over reports its face count and file size.

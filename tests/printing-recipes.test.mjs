@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { argv, bytes, harness, json, output, pendingUntil, pick, png, readDoc, shellLines, skip } from './harness.mjs';
+import { argv, bytes, glb, harness, json, output, pendingUntil, pick, png, readDoc, shellLines, skip } from './harness.mjs';
 
 // Exercises commands extracted from the shipped printing references, not handwritten copies.
 const printingDoc = readDoc('meshy-3d-printing/references/printing.md');
@@ -15,14 +15,6 @@ const creative = shellLines(creativeDoc);
 const lines = [...printing, ...creative];
 const recipe = prefix => pick(lines, line => line.startsWith(`meshy ${prefix}`), `command ${prefix}`);
 const PRODUCTS = ['figure', 'vinyl-figure', 'brick-figure', 'lamp', 'keychain', 'fridge-magnet', 'keycap'];
-// The smallest valid GLB: the 12-byte header and one JSON chunk. The CLI checks a GLB's header on download.
-const GLB = (() => {
-  const json = Buffer.from('{"asset":{"version":"2.0"}} '); // padded to a multiple of 4 bytes
-  const out = Buffer.alloc(20 + json.length);
-  out.write('glTF', 0); out.writeUInt32LE(2, 4); out.writeUInt32LE(out.length, 8);
-  out.writeUInt32LE(json.length, 12); out.write('JSON', 16); json.copy(out, 20);
-  return out;
-})();
 const OBJ = 'v 0 0 0\nv 1 0 0\nv 1 2 0\nv 0 2 0\nv 0 0 3\nv 1 0 3\nv 1 2 3\nv 0 2 3\nf 1 2 3 4\nf 5 8 7 6\nf 1 5 6 2\nf 4 3 7 8\nf 1 4 8 5\nf 2 6 7 3\n';
 
 // A loopback v2 API that accepts every create, remembers the task, and answers
@@ -33,7 +25,8 @@ async function fixture(t) {
   const f = await harness(t, (req, res) => {
     if (req.path.startsWith('/assets/')) {
       const name = req.path.split('/').at(-1);
-      if (name.endsWith('.glb')) return bytes(res, req, GLB);
+      // The CLI checks a GLB's header on download, so a GLB asset is a real (empty) one.
+      if (name.endsWith('.glb')) return bytes(res, req, glb());
       return bytes(res, req, Buffer.from(name.endsWith('.obj') ? OBJ : name.endsWith('.zip') ? 'PK\x03\x04synthetic-zip' : `synthetic ${name}`));
     }
     // Creative Lab: POST /openapi/creative-lab/PRODUCT/v1[/STAGE] answers {result: id}, and the task
@@ -221,6 +214,14 @@ test('repair lineage, carried by task ID, feeds retexture and multicolor, and th
   const textureId = (await f.ok(argv(recipe('retexture create '), rt))).result.submission.task_id;
   const tt = { ...rt, TEXTURED_ID: textureId };
   await f.ok(argv(lines.find(line => line.startsWith('meshy tasks wait TEXTURED_ID ')), tt));
+  // The face count is checked on the saved textured GLB before the paid resize, with no request.
+  const before = f.posts().length;
+  await f.ok(argv(recipe('download TEXTURED_ID '), tt));
+  const gate = await f.ok(argv(recipe('inspect faces --model '), tt));
+  assert.equal(gate.result.limit, 8000000, 'the multicolor face limit');
+  assert.equal(gate.result.source.path, join(f.tokens.JOB_DIR, `check-${textureId}.glb`));
+  assert.equal(f.posts().length, before, 'counting faces creates nothing');
+  assert.ok(printingDoc.indexOf('meshy inspect faces --model') < printingDoc.indexOf('meshy resize create'), 'faces are counted before the paid resize');
   const resizeId = (await f.ok(argv(recipe('resize create '), tt))).result.submission.task_id;
   const zt = { ...tt, RESIZE_ID: resizeId };
   await f.ok(argv(recipe('tasks wait RESIZE_ID '), zt));

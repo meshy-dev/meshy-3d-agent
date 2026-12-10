@@ -172,8 +172,8 @@ Repair from ANALYSIS_ID, as above: it takes the analysis's printer and size, so 
 for the print that was checked. That works when the analysis read a task, a GLB or an OBJ. An
 analysis of an STL, FBX or glTF URL is repaired with the same `--model-url`: pass the analysis's
 `--printer-type` and `--intended-print-longest-side-mm` to that repair too (height is for GLB input
-only), since without them a repair checks walls for the defaults (FDM, 150 mm tall), not the user's
-print. On a repair from ANALYSIS_ID, `--printer-type` and a print size override the analysis's.
+only), since without them a repair checks walls for the defaults (FDM; an STL at its own size, an
+FBX or glTF at 150 mm on its longest side), not the user's print. On a repair from ANALYSIS_ID, `--printer-type` and a print size override the analysis's.
 When more than 5% of the surface is too thin it thickens the walls, and the repaired model has
 about 1,000,000 faces; `output.print_repair_report.route` says which repair ran. A repair keeps the
 model's scale and, from a task ID, returns GLB. Pass ANALYSIS_ID to repair only, never to another
@@ -223,7 +223,14 @@ when none was given; `--resize-longest-side` instead sets a size given as the lo
 resize is inside the request ([delivery](delivery.md), *Cost*): name it in the plan with the other
 stages.
 
+Multicolor reads at most 8,000,000 faces and refuses more with no charge, so count them before
+paying for the resize: save the textured GLB (free) and check it locally. Exit 0 goes on; 12, too
+dense, means a remesh first and then a resize of the remesh; 13, unknown, is not a pass and not a
+reason for a speculative remesh: say so before any paid step.
+
 ```bash
+meshy download TEXTURED_ID --asset model_urls.glb -o "JOB_DIR/check-TEXTURED_ID.glb" --workspace "WORKSPACE" --format json
+meshy inspect faces --model "JOB_DIR/check-TEXTURED_ID.glb" --max-faces 8000000 --format json
 meshy resize create --input-task-id TEXTURED_ID --resize-height 0.1 --origin-at bottom --format json
 meshy tasks wait RESIZE_ID --timeout 600 --format json
 meshy print multi-color create --input-task-id RESIZE_ID --max-colors 4 --max-depth 4 --format json
@@ -231,20 +238,24 @@ meshy tasks wait MULTICOLOR_ID --timeout 600 --format json
 meshy download MULTICOLOR_ID --asset model_urls.3mf -o "JOB_DIR/multicolor" --workspace "WORKSPACE" --format json
 ```
 
-Measure the 3MF before opening or delivering it; `meshy inspect model` does not read 3MF. A 3MF
-is a ZIP: the `.model` parts under `3D/` list every `<vertex>` in the unit the root `<model>`
-names (millimetres for Meshy's), and Meshy's multicolor build only moves the model on the plate,
-so the height is the largest `z` minus the smallest. Read it with a ZIP and XML reader the host
-already has. With none, measure the resize instead and report the height as measured on that
-GLB, not on the 3MF: `result.bounds.height` is in metres.
+Measure the 3MF before opening or delivering it, in the dimension the request set; `meshy
+inspect model` does not read 3MF. A 3MF is a ZIP: the `.model` parts under `3D/` list every
+`<vertex>` in the unit the root `<model>` names (millimetres for Meshy's), and Meshy's multicolor
+build only moves the model on the plate, so the height is the largest `z` minus the smallest and
+the longest side is the largest of the `x`, `y` and `z` ranges. Read it with a ZIP and XML reader
+the host already has. With none, measure the GLB the 3MF was made from, here the resize's, and
+report the number as measured on that GLB, not on the 3MF: `inspect model` gives
+`result.bounds.height` and `result.bounds.size` in metres. An FBX that went to multicolor as it is
+has no resize: with no reader, report its 3MF's size as not checked.
 
 ```bash
 meshy download RESIZE_ID --asset model_urls.glb -o "JOB_DIR/check-RESIZE_ID.glb" --workspace "WORKSPACE" --format json
 meshy inspect model "JOB_DIR/check-RESIZE_ID.glb" --format json
 ```
 
-A height other than the one you resized to means multicolor was given another input: check the
-ID it was given before paying for another run. Then open the measured 3MF:
+A size that does not match the request is rework ([delivery](delivery.md), *Cost*): report what
+was measured and what was asked, and check first that multicolor was given the resize. Then open
+the measured 3MF:
 
 ```bash
 meshy slicer open --slicer SLICER_ID --file DOWNLOADED_3MF_PATH --format json
@@ -256,14 +267,14 @@ uses `--max-depth`; `--style cartoon` makes flat colour regions and a smaller fi
 `elegoo`, `flashforge`, `prusa`, `qidi`, `snapmaker`, `ankermake`) so the 3MF carries that
 slicer's preset.
 
-Multicolor reads at most 8,000,000 faces (400, no charge, above that): remesh first and resize the
-remesh. PrusaSlicer is not detected as multicolor-capable, but `--printer-brand prusa` still makes
+PrusaSlicer is not detected as multicolor-capable, but `--printer-brand prusa` still makes
 a 3MF for a Prusa MMU.
 
 For a textured Creative Lab build or external model, replace the create source with
 `--model-url TEXTURED_GLB_URL`: an http(s) GLB or FBX URL, or a local GLB. The 3MF keeps that
 file's size. Resize a GLB first in the same way, with `--model-url` in place of `--input-task-id`,
-and pass the resize ID to multicolor. A resize returns the file's own format and multicolor reads a
+and pass the resize ID to multicolor; count a local GLB's faces first as above (the CLI does not
+download a URL, so a URL's count is unknown unless the host saves the file). A resize returns the file's own format and multicolor reads a
 task's GLB, so an FBX goes to multicolor as it is, and its 3MF is scaled in the slicer. Do not pass
 a Creative Lab build ID as `--input-task-id`. 3MF is already a print format; do not run OBJ coordinate preparation on it.
 Merely converting GLB to 3MF does not substitute for multicolor segmentation.

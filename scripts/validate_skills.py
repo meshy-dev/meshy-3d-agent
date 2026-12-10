@@ -141,7 +141,7 @@ def validate_skill(folder):
     require(markdown <= reachable, f"{folder}: unreachable documents {markdown - reachable}")
     # The first-run contract each skill must be able to answer on its own.
     setup = (folder / "references" / "setup.md").read_text()
-    for needle in (f"npm exec --yes --package=meshy-cli@{MIN_CLI} -- meshy", "meshy auth login --format json", "meshy balance get --format json", "--region cn", "./meshy_output", "WORKSPACE", "JOB_DIR"):
+    for needle in (f"npm exec --yes --package=meshy-cli@{MIN_CLI} -- meshy", "meshy auth login --format json", "meshy balance get --format json", "--region cn", "./meshy_output", "WORKSPACE", "JOB_DIR", '"$DSH_MESHY_NODE" "$DSH_MESHY_CLI" --version'):
         require(needle in setup, f"{folder}: setup.md does not document {needle!r}")
     delivery = (folder / "references" / "delivery.md").read_text()
     for needle in ("thumbnail_url", "docs.meshy.ai/en/api/pricing", "--dry-run", "_meta.json"):

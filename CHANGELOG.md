@@ -1,5 +1,41 @@
 # Changelog
 
+## [1.0.1] - Unreleased
+
+### Fixed
+
+- DeepSeek Harness: Setup checks which CLI the Meshy plugin ships before using it, by calling the
+  plugin's `meshy` tool with `["auth", "status"]`, and goes on only when the envelope's
+  `schema_version` is `meshy.cli/v2` (CLI 1.x). Plugin releases made before CLI 1.x ship a 0.x CLI
+  without these skills' commands, and a copy of the skills installed in DeepSeek Harness is used
+  instead of the plugin's own. On another envelope the agent stops before any other Meshy command
+  and asks the user to update the plugin or to remove this copy; when the check gets no envelope
+  (the tool is missing, fails or times out), it stops and says the CLI could not be checked.
+- The print repair example repairs from the analysis task (`--input-task-id ANALYSIS_ID`), so the
+  repair thickens walls for the printer and size that were checked, not for the default FDM print
+  150 mm tall. A repair of an STL, FBX or glTF URL passes the analysis's printer and size again.
+
+### Changed
+
+- A multicolor 3MF is made at the print's size: the recipe resizes the textured model to the
+  requested height or longest side (or the size Delivery assumes when none was given) and passes
+  the resize to `print multi-color`, since the 3MF keeps the size of a resized or uploaded model
+  but scales a generated one down to at most 150 mm on its longest side. Multicolor reads at most
+  8,000,000 faces, so the faces are counted on a saved GLB first: within the limit it is resized,
+  too dense it is remeshed first, and when it cannot be counted (or is an FBX) it goes to
+  multicolor as it is and its 3MF is scaled in the slicer, with no paid resize. A Creative Lab
+  build or external GLB is counted on the local file or a copy the host saves, and follows the same
+  routes with its `--model-url`. The 3MF is measured in the dimension the request set before it is
+  opened or delivered, from its vertices (`meshy inspect model` does not read 3MF); when the host
+  cannot read it, a 3MF from a resize is measured on the resize's GLB and reported as such, and a
+  3MF made without one is reported as not checked, with the size to set in the slicer. When no
+  size was given, the print analysis and the re-analysis after a repair check walls at the size
+  the resize will use, not at the 150 mm default. Split parts and product STLs are still scaled in
+  the slicer.
+- A model for a web page, product page or AR is no longer remeshed by default. Without a face
+  budget or file size from the user it stays as generated (smart topology at its default where
+  the create takes it), and the hand-over reports its face count and file size.
+
 ## [1.0.0] - 2026-12-10
 
 The skills now drive Meshy CLI 1.x, a native binary installed with `npm install -g meshy-cli@1`,

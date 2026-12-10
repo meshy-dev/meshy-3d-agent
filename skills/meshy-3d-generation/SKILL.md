@@ -34,11 +34,13 @@ parameters are uncertain.
 
 ## First use and authorization
 
-In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set) run every command as
-`"$DSH_MESHY_NODE" "$DSH_MESHY_CLI" …`, never a `meshy` on PATH, install nothing, and sign in with
-the `meshy_sign_in` tool. Everywhere else run `meshy --version` before the first command, without
-asking; when it is missing, a 0.x version or 1.0.0, install it with `npm install -g meshy-cli@1`
-and say so in one line ([Setup](references/setup.md), section 1).
+In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set) first call the plugin's `meshy`
+tool with `args` `["auth", "status"]`: go on only when its envelope's `schema_version` is
+`meshy.cli/v2`, and otherwise stop before any other Meshy command, as Setup, section 1 says. Then
+run every command through `"$DSH_MESHY_NODE" "$DSH_MESHY_CLI"`, never a `meshy` on PATH, install
+nothing, and sign in with the `meshy_sign_in` tool. Everywhere else run `meshy --version` before
+the first command, without asking; when it is missing, a 0.x version or 1.0.0, install it with
+`npm install -g meshy-cli@1` and say so in one line ([Setup](references/setup.md), section 1).
 
 Reuse a working session: `auth status`, then the free `balance get`. A stored login the site
 stopped accepting is handled as Setup, section 2 says, never with a new first login. With no

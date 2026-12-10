@@ -162,8 +162,9 @@ and orientation in the slicer; the generic Y-up rotation is not a blanket requir
 STL/3MF/relief bundles. A figure OBJ that is Y-up can use the local preparation recipe.
 
 For multicolor figure/keychain/magnet, obtain the **textured build GLB** (request GLB for relief
-builds when that is the intended route), then use `print multi-color create --model-url` as in the
-multicolor section of [printing](printing.md). Never feed an OBJ ZIP or lamp STL into the GLB/FBX
+builds when that is the intended route), then follow the multicolor section of
+[printing](printing.md) with that GLB's `--model-url` as the input: its face count decides whether
+it is resized, remeshed first, or given to `print multi-color create` as it is. Never feed an OBJ ZIP or lamp STL into the GLB/FBX
 multicolor input. A second build is a separate paid operation, so choose the intended output up
 front.
 

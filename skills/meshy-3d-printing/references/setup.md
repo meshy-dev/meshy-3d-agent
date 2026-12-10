@@ -17,9 +17,27 @@ for it first:
 test -n "$DSH_MESHY_CLI" && echo meshy-dsh
 ```
 
-When that prints `meshy-dsh`, run every recipe as `"$DSH_MESHY_NODE" "$DSH_MESHY_CLI" …` in
-place of `meshy …` (PowerShell: `& $env:DSH_MESHY_NODE $env:DSH_MESHY_CLI …`), keep both paths
-quoted, install nothing, and go on to section 2. The shell there cannot store a login, so never
+When that prints `meshy-dsh`, check which CLI the plugin ships before anything else. Call the
+plugin's `meshy` tool with `args` `["auth", "status"]`: it is free and only reads the stored
+sign-in (that tool takes no bare `--version`). Read the `schema_version` of the envelope it
+returns, whether `ok` is true or false:
+
+- `meshy.cli/v2`: the plugin ships CLI 1.x, which runs these recipes. Go on below.
+- `meshy.cli/v1` or any other value: the plugin's CLI is not 1.x (plugin releases before CLI 1.x
+  ship 0.x, which lacks these recipes' commands `balance get` and `tasks wait`). Stop before any
+  other Meshy command and tell the user that the Meshy plugin's CLI does not match these skills.
+  They come from a copy installed in DeepSeek Harness (for example in the project's `.dsh/skills`),
+  which is used instead of the skills the plugin ships for its own CLI. Ask the user to update the
+  Meshy plugin, or to remove this copy so the plugin's own skills are used.
+- No envelope (the tool is missing, or it fails or times out before the CLI answers): the CLI
+  could not be checked. Stop before any other Meshy command, tell the user so with the error, and
+  check again when they ask; do not call the CLI old.
+
+Either way, do not install or run another CLI there: the plugin holds the sign-in.
+
+On `meshy.cli/v2`, run every recipe as `"$DSH_MESHY_NODE" "$DSH_MESHY_CLI" …` in place of
+`meshy …` (PowerShell: `& $env:DSH_MESHY_NODE $env:DSH_MESHY_CLI …`), keep both paths quoted,
+install nothing, and go on to section 2. The shell there cannot store a login, so never
 run `auth login`, set `MESHY_CONFIG_DIR` or copy a credential file in it: when `auth status`
 reports no usable credential, or a command reports a rejected session, call the
 `meshy_sign_in` tool (`region: "cn"` for the China site), show the user its link and code, and

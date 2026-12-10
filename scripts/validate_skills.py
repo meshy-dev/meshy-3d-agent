@@ -23,7 +23,7 @@ CURSOR_SCHEMAS = {
     "marketplace": "50c85058bf329588401fd2fc93180a574fa64abbb6c2606400febfb6f4d094e8",
 }
 PATH_KEYS = ("composerIcon", "logo", "skills", "rules", "icon_small", "icon_large")
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 # The Meshy CLI the skills are written for: any 1.x from MIN_CLI.
 MIN_CLI = "1.0.1"
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
@@ -141,7 +141,7 @@ def validate_skill(folder):
     require(markdown <= reachable, f"{folder}: unreachable documents {markdown - reachable}")
     # The first-run contract each skill must be able to answer on its own.
     setup = (folder / "references" / "setup.md").read_text()
-    for needle in (f"npm exec --yes --package=meshy-cli@{MIN_CLI} -- meshy", "meshy auth login --format json", "meshy balance get --format json", "--region cn", "./meshy_output", "WORKSPACE", "JOB_DIR"):
+    for needle in (f"npm exec --yes --package=meshy-cli@{MIN_CLI} -- meshy", "meshy auth login --format json", "meshy balance get --format json", "--region cn", "./meshy_output", "WORKSPACE", "JOB_DIR", '`args` `["auth", "status"]`', "`meshy.cli/v2`"):
         require(needle in setup, f"{folder}: setup.md does not document {needle!r}")
     delivery = (folder / "references" / "delivery.md").read_text()
     for needle in ("thumbnail_url", "docs.meshy.ai/en/api/pricing", "--dry-run", "_meta.json"):

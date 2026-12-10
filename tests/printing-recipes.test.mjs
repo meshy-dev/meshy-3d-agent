@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { argv, bytes, harness, json, output, pendingUntil, pick, png, readDoc, shellLines, skip } from './harness.mjs';
+import { argv, bytes, glb, harness, json, output, pendingUntil, pick, png, readDoc, shellLines, skip } from './harness.mjs';
 
 // Exercises commands extracted from the shipped printing references, not handwritten copies.
 const printingDoc = readDoc('meshy-3d-printing/references/printing.md');
@@ -25,6 +25,8 @@ async function fixture(t) {
   const f = await harness(t, (req, res) => {
     if (req.path.startsWith('/assets/')) {
       const name = req.path.split('/').at(-1);
+      // The CLI checks a GLB's header on download, so a GLB asset is a real (empty) one.
+      if (name.endsWith('.glb')) return bytes(res, req, glb());
       return bytes(res, req, Buffer.from(name.endsWith('.obj') ? OBJ : name.endsWith('.zip') ? 'PK\x03\x04synthetic-zip' : `synthetic ${name}`));
     }
     // Creative Lab: POST /openapi/creative-lab/PRODUCT/v1[/STAGE] answers {result: id}, and the task
@@ -71,7 +73,8 @@ async function fixture(t) {
   await writeFile(image, png);
   const tokens = {
     WORKSPACE: workspace, JOB_DIR: join(workspace, 'meshy_output', 'owl'), INPUT_IMAGE: image,
-    SOURCE_ID: 'source-task', CURRENT_ID: 'repair-task', TEXT_ID: 'text-preview', TEXTURED_ID: 'textured-task',
+    SOURCE_ID: 'source-task', ANALYSIS_ID: 'analysis-task', CURRENT_ID: 'repair-task', TEXT_ID: 'text-preview', TEXTURED_ID: 'textured-task',
+    RESIZE_ID: 'resize-task',
     PROTOTYPE_ID: 'prototype-task', DESIGN_ID: 'design-task',
   };
   const ok = async (args, code = 0) => output(await f.run(args), code);
@@ -103,7 +106,7 @@ const MULTI_VIEW_PROMPT = 'A single solid owl figurine on a broad flat base';
 test('the documented white, analysis, repair, multicolor and split creates submit the expected payloads', { skip }, async t => {
   const f = await fixture(t);
   const creates = printing.filter(line => argv(line).includes('create'));
-  assert.equal(creates.length, 12, 'review workflow coverage when adding/removing a recipe');
+  assert.equal(creates.length, 13, 'review workflow coverage when adding/removing a recipe');
   let multiView = 0;
   for (const line of creates) {
     const args = argv(line, f.tokens);
@@ -147,8 +150,11 @@ test('the documented white, analysis, repair, multicolor and split creates submi
         assert.equal(p.texture_model, 'meshy-7', 'a retexture names its texture model'); assert.ok(p.texture_prompt);
         break;
       case 'print/analyze': assert.deepEqual(p, { input_task_id: 'source-task' }); break;
-      case 'print/repair': assert.deepEqual(p, { input_task_id: 'source-task' }); break;
-      case 'print/multi-color': assert.deepEqual(p, { input_task_id: 'textured-task', max_colors: 4, max_depth: 4 }); break;
+      // Repair reads the analysis, so it thickens walls for the printer and size that were checked.
+      case 'print/repair': assert.deepEqual(p, { input_task_id: 'analysis-task' }); break;
+      // A multicolor 3MF keeps the size of a resized input, so the textured model is resized to the print height first.
+      case 'resize': assert.deepEqual(p, { input_task_id: 'textured-task', resize_height: 0.1, origin_at: 'bottom' }); break;
+      case 'print/multi-color': assert.deepEqual(p, { input_task_id: 'resize-task', max_colors: 4, max_depth: 4 }); break;
       case 'print/split':
         assert.equal(p.input_task_id, 'source-task'); assert.equal(p.mode, 'by_parts'); assert.equal(p.prompt, 'head, body, base');
         assert.equal(p.layout, 'on_plate'); assert.deepEqual(p.target_formats, ['glb', '3mf']);
@@ -197,24 +203,43 @@ test('the documented white-model wait and download save the OBJ and its sidecar 
 test('repair lineage, carried by task ID, feeds retexture and multicolor, and the split recipe delivers its parts', { skip }, async t => {
   const f = await fixture(t);
   const analyzed = await f.ok(argv(recipe('print analyze create '), f.tokens));
-  const report = await f.ok(argv(recipe('tasks wait ANALYSIS_ID '), { ...f.tokens, ANALYSIS_ID: analyzed.result.submission.task_id }));
+  const at = { ...f.tokens, ANALYSIS_ID: analyzed.result.submission.task_id };
+  const report = await f.ok(argv(recipe('tasks wait ANALYSIS_ID '), at));
   assert.equal(report.result.task.output.printability.status, 'healthy', 'printing.md reads result.task.output.printability');
   // Exercise repair as an explicitly chosen test branch; a healthy report does not trigger it.
-  const repairId = (await f.ok(argv(recipe('print repair create '), f.tokens))).result.submission.task_id;
-  const rt = { ...f.tokens, REPAIR_ID: repairId, CURRENT_ID: repairId };
+  const repairId = (await f.ok(argv(recipe('print repair create '), at))).result.submission.task_id;
+  assert.equal(f.posts().at(-1).payload.input_task_id, at.ANALYSIS_ID, 'repair takes the analysis task, not the source model');
+  const rt = { ...at, REPAIR_ID: repairId, CURRENT_ID: repairId };
   await f.ok(argv(recipe('tasks wait REPAIR_ID '), rt));
   const textureId = (await f.ok(argv(recipe('retexture create '), rt))).result.submission.task_id;
   const tt = { ...rt, TEXTURED_ID: textureId };
   await f.ok(argv(lines.find(line => line.startsWith('meshy tasks wait TEXTURED_ID ')), tt));
-  const multiId = (await f.ok(argv(recipe('print multi-color create '), tt))).result.submission.task_id;
-  const mt = { ...tt, MULTICOLOR_ID: multiId };
+  // The face count is checked on the saved textured GLB before the paid resize, with no request.
+  const before = f.posts().length;
+  await f.ok(argv(recipe('download TEXTURED_ID '), tt));
+  const gate = await f.ok(argv(recipe('inspect faces --model '), tt));
+  assert.equal(gate.result.limit, 8000000, 'the multicolor face limit');
+  assert.equal(gate.result.source.path, join(f.tokens.JOB_DIR, `check-${textureId}.glb`));
+  assert.equal(f.posts().length, before, 'counting faces creates nothing');
+  assert.ok(printingDoc.indexOf('meshy inspect faces --model') < printingDoc.indexOf('meshy resize create'), 'faces are counted before the paid resize');
+  const resizeId = (await f.ok(argv(recipe('resize create '), tt))).result.submission.task_id;
+  const zt = { ...tt, RESIZE_ID: resizeId };
+  await f.ok(argv(recipe('tasks wait RESIZE_ID '), zt));
+  const multiId = (await f.ok(argv(recipe('print multi-color create '), zt))).result.submission.task_id;
+  const mt = { ...zt, MULTICOLOR_ID: multiId };
   await f.ok(argv(recipe('tasks wait MULTICOLOR_ID '), mt));
   const download = await f.ok(argv(recipe('download MULTICOLOR_ID '), mt));
   assert.deepEqual(download.result.downloads.files.map(file => file.key), ['model_urls.3mf']);
   assert.equal(existsSync(join(f.tokens.JOB_DIR, 'multicolor', 'model.3mf')), true);
   const retexturePost = f.posts().find(r => r.path.endsWith('/retexture'));
   assert.equal(retexturePost.payload.input_task_id, repairId, 'retexture takes the repair task, not the original mesh');
-  assert.equal(f.posts().find(r => r.path.endsWith('/print/multi-color')).payload.input_task_id, textureId);
+  assert.equal(f.posts().find(r => r.path.endsWith('/resize')).payload.input_task_id, textureId, 'the resize takes the textured task');
+  assert.equal(f.posts().find(r => r.path.endsWith('/print/multi-color')).payload.input_task_id, resizeId, 'multicolor takes the resize, so the 3MF has its height');
+  // Without a way to read the 3MF, the resize's GLB is measured instead; the documented download saves it.
+  const check = await f.ok(argv(recipe('download RESIZE_ID '), mt));
+  assert.deepEqual(check.result.downloads.files.map(file => file.key), ['model_urls.glb']);
+  assert.equal(existsSync(join(f.tokens.JOB_DIR, 'check-resize-task.glb')), false, 'the check file is named after the real resize ID');
+  assert.equal(existsSync(join(f.tokens.JOB_DIR, `check-${resizeId}.glb`)), true);
 
   const splitId = (await f.ok(argv(recipe('print split create '), f.tokens))).result.submission.task_id;
   const st = { ...f.tokens, SPLIT_ID: splitId };

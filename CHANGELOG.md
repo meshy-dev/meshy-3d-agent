@@ -19,11 +19,12 @@
 - A multicolor 3MF is made at the print's size: the recipe resizes the textured model to the
   requested height or longest side (or the size Delivery assumes when none was given) and passes
   the resize to `print multi-color`, since the 3MF keeps the size of a resized or uploaded model
-  but scales a generated one down to at most 150 mm on its longest side. The faces are counted on
-  the saved GLB before the resize, since multicolor refuses more than 8,000,000 at no charge. A
-  Creative Lab build or external GLB is counted and resized by `--model-url` first (a GLB URL is
-  saved with the host's own tools to be counted); an FBX, or a GLB URL the host cannot save, still
-  goes to multicolor as it is and is scaled in the slicer. The 3MF is measured in the dimension the request set before it is opened or
+  but scales a generated one down to at most 150 mm on its longest side. Multicolor reads at most
+  8,000,000 faces, so the faces are counted on a saved GLB first: within the limit it is resized,
+  too dense it is remeshed first, and when it cannot be counted (or is an FBX) it goes to
+  multicolor as it is and its 3MF is scaled in the slicer, with no paid resize. A Creative Lab
+  build or external GLB is counted on the local file or a copy the host saves, and resized by
+  `--model-url`. The 3MF is measured in the dimension the request set before it is opened or
   delivered, from its vertices (`meshy inspect model` does not read 3MF), or from the GLB it was
   made from when the host cannot read it. Split parts and product STLs are still scaled in the
   slicer.

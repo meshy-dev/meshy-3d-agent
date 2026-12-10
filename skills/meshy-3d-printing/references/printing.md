@@ -54,10 +54,10 @@ refuses them together.
 An OBJ is sized locally, by `mesh prepare-print`. A multicolor 3MF takes its size from its input: a
 resized or uploaded model keeps its own size, while a model Meshy generated is scaled down to at
 most 150 mm on its longest side. So a multicolor print is resized to its size before multicolor and
-its 3MF measured; the exceptions, an FBX and a GLB URL the host cannot save, are scaled in the
-slicer (section 3). Split parts and product STLs arrive in millimetres at a size Meshy chooses, not
-the user's: scale them uniformly in the slicer to the requested size, and in the hand-over say
-which size to set rather than claiming the file already has it.
+its 3MF measured; a model whose faces could not be counted, and an FBX, go to multicolor as they
+are and are scaled in the slicer (section 3). Split parts and product STLs arrive in millimetres at
+a size Meshy chooses, not the user's: scale them uniformly in the slicer to the requested size, and
+in the hand-over say which size to set rather than claiming the file already has it.
 
 ## 1. White geometry from a photo, an image or text
 
@@ -224,10 +224,16 @@ when none was given; `--resize-longest-side` instead sets a size given as the lo
 resize is inside the request ([delivery](delivery.md), *Cost*): name it in the plan with the other
 stages.
 
-Multicolor reads at most 8,000,000 faces and refuses more with no charge, so count them before
-paying for the resize: save the textured GLB (free) and check it locally. Exit 0 goes on; 12, too
-dense, means a remesh first and then a resize of the remesh; 13, unknown, is not a pass and not a
-reason for a speculative remesh: say so before any paid step.
+Multicolor reads at most 8,000,000 faces, so only a model whose faces were counted is resized: save
+the textured GLB (free) and count it locally first. The count decides the route:
+
+- exit 0, within the limit: resize, then give multicolor the resize, as below.
+- exit 12, too dense: remesh first, then resize the remesh.
+- anything else (13, unknown; an error such as exit 2 for a file it cannot read; or no local copy
+  to count): no paid resize. Give multicolor the textured task or file as it is
+  (`--input-task-id TEXTURED_ID`, or the file's `--model-url`), and have its 3MF scaled in the
+  slicer. An FBX takes this route too: a resize returns the file's own format, and
+  multicolor reads a task's GLB.
 
 ```bash
 meshy download TEXTURED_ID --asset model_urls.glb -o "JOB_DIR/check-TEXTURED_ID.glb" --workspace "WORKSPACE" --format json
@@ -246,8 +252,8 @@ build only moves the model on the plate, so the height is the largest `z` minus 
 the longest side is the largest of the `x`, `y` and `z` ranges. Read it with a ZIP and XML reader
 the host already has. With none, measure the GLB the 3MF was made from, here the resize's, and
 report the number as measured on that GLB, not on the 3MF: `inspect model` gives
-`result.bounds.height` and `result.bounds.size` in metres. A 3MF made without a resize (below)
-has no such GLB: with no reader, report its size as not checked.
+`result.bounds.height` and `result.bounds.size` in metres. A 3MF made without a resize (the last
+route above) has no such GLB: with no reader, report its size as not checked.
 
 ```bash
 meshy download RESIZE_ID --asset model_urls.glb -o "JOB_DIR/check-RESIZE_ID.glb" --workspace "WORKSPACE" --format json
@@ -272,16 +278,13 @@ slicer's preset.
 PrusaSlicer is not detected as multicolor-capable, but `--printer-brand prusa` still makes
 a 3MF for a Prusa MMU.
 
-For a textured Creative Lab build or external model, replace the create source with
-`--model-url TEXTURED_GLB_URL`: an http(s) GLB or FBX URL, or a local GLB. The 3MF keeps that
-file's size. A GLB is counted and resized first, in the same way, with `--model-url` in place of
-`--input-task-id`, and the resize ID goes to multicolor. Count a local GLB as above; the CLI does
-not download a URL, so save a GLB you have only as a URL with the host's own tools and count that
-copy. Two inputs go to multicolor as they are, with no resize, and their 3MF is scaled in the
-slicer: an FBX, since a resize returns the file's own format and multicolor reads a task's GLB;
-and a GLB URL the host cannot save, since its faces cannot be counted before a paid resize
-(multicolor checks them itself at no charge). Do not pass a Creative Lab build ID as
-`--input-task-id`. 3MF is already a print format; do not run OBJ coordinate preparation on it.
+For a textured Creative Lab build or external model, replace the create source with `--model-url
+TEXTURED_GLB_URL`: an http(s) GLB or FBX URL, or a local GLB. The 3MF keeps that file's size. The
+copy to count is the local GLB itself or, for a URL, a copy the host saves with its own tools (the
+CLI does not download a URL); the count decides the route as above, the resize takes `--model-url`
+in place of `--input-task-id`, and multicolor gets the resize ID, or on the last route the URL
+itself. Do not pass a Creative Lab build ID as `--input-task-id`. 3MF is already a print format; do
+not run OBJ coordinate preparation on it.
 Merely converting GLB to 3MF does not substitute for multicolor segmentation.
 
 ## 4. Split a model into printable parts

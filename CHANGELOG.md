@@ -20,7 +20,7 @@
   requested height (or the size Delivery assumes when none was given) and passes the resize to
   `print multi-color`, since the 3MF keeps the size of a resized or uploaded model but scales a
   generated one down to at most 150 mm on its longest side. A Creative Lab build or external
-  model is resized by `--model-url` first. The 3MF is measured before it is opened or delivered,
+  GLB is resized by `--model-url` first; an FBX still goes to multicolor as it is. The 3MF is measured before it is opened or delivered,
   from its vertices (`meshy inspect model` does not read 3MF), or from the resize's GLB when the
   host cannot read it. Split parts and product STLs are still scaled in the slicer.
 - A model for a web page, product page or AR is no longer remeshed by default. Without a face

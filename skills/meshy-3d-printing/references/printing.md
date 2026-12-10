@@ -262,9 +262,10 @@ a 3MF for a Prusa MMU.
 
 For a textured Creative Lab build or external model, replace the create source with
 `--model-url TEXTURED_GLB_URL`: an http(s) GLB or FBX URL, or a local GLB. The 3MF keeps that
-file's size, so resize it first in the same way, with `--model-url` in place of
-`--input-task-id`, and pass the resize to multicolor. Do not pass a
-Creative Lab build ID as `--input-task-id`. 3MF is already a print format; do not run OBJ coordinate preparation on it.
+file's size. Resize a GLB first in the same way, with `--model-url` in place of `--input-task-id`,
+and pass the resize ID to multicolor. A resize returns the file's own format and multicolor reads a
+task's GLB, so an FBX goes to multicolor as it is, and its 3MF is scaled in the slicer. Do not pass
+a Creative Lab build ID as `--input-task-id`. 3MF is already a print format; do not run OBJ coordinate preparation on it.
 Merely converting GLB to 3MF does not substitute for multicolor segmentation.
 
 ## 4. Split a model into printable parts

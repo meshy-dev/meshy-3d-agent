@@ -64,19 +64,28 @@ REMOVED_COMMANDS = {
 # DeepSeek Harness: after the CLI check, every recipe runs through the Meshy plugin's own `meshy`
 # tool. Each DSH passage is the text from its start marker to its end marker, compared with its
 # whitespace collapsed so a reflow does not matter; it names the tool and every part of the
-# mapping, and never a shell runner.
+# mapping, and never a shell runner. The rules a reword could turn around are matched as whole
+# sentences, condition and action together; the text around them is for review.
+DSH_ARGS = ("Its `args` are the recipe's arguments after `meshy`, one item per argument: "
+            '`meshy download TASK_ID --list --format json` becomes `["download", "TASK_ID", "--list"]`.')
+DSH_FOLLOW = ("Where a recipe waits with `tasks wait TASK_ID`, follow the task with `tasks stream TASK_ID` "
+              "and the same `--timeout` and `-o`: it shows the task's progress and ends like the wait.")
+DSH_RESUME = ("A timeout or a dropped stream ends only the job, and the task keeps running on Meshy: after a "
+              "timeout, follow it again with `tasks stream TASK_ID`; after a dropped stream (`network`), with "
+              "`tasks wait TASK_ID` and the same `-o`, as the CLI's `error.recovery` says.")
+DSH_FREE_READS = ("Its free reads go on (following, reading and downloading its tasks): on another account they "
+                  "find no task and spend nothing.")
+DSH_SKIP_VIEW = "Skip `meshy view` wherever the skills run or offer it."
 DSH_SETUP = ("When that prints `meshy-dsh`", "Everywhere else:", (
     '`args` `["auth", "status"]`', "`meshy.cli/v2`", "run every recipe through that same `meshy` tool, never in the shell",
-    "the recipe's arguments after `meshy`, one item per argument", '`["download", "TASK_ID", "--list"]`',
+    DSH_ARGS,
     "**Arguments.**", "Nothing is quoted or escaped", "is one item as it is",
     "Leave out `--format json` and `--workspace WORKSPACE`", "`-o` path",
     "**Results.**", "`timed_out`", "`check_failed`", "`check_unknown`", "`interrupted`",
     "**Credits.**", "`estimated_credits`", "`estimate_source`",
-    "**Waiting.**", "follow the task with `tasks stream TASK_ID`",
-    "after a timeout, follow it again with `tasks stream TASK_ID`",
-    "after a dropped stream (`network`), with `tasks wait TASK_ID`",
-    "**Not here.**", "`--api-key-file`", "`--base-url-v2`", "`meshy_preview_model`", "Skip `meshy view`",
-    "`meshy_sign_in`", "whatever `source`", '`kind: "api_key"`', "Its free reads go on",
+    "**Waiting.**", DSH_FOLLOW, DSH_RESUME,
+    "**Not here.**", "`--api-key-file`", "`--base-url-v2`", "`meshy_preview_model`", DSH_SKIP_VIEW,
+    "`meshy_sign_in`", "whatever `source`", '`kind: "api_key"`', DSH_FREE_READS,
     "`result.account`", "`result.base_url`", "`result.profile`", "its paid steps stay stopped",
 ))
 DSH_SKILL = ("In DeepSeek Harness with the Meshy plugin", "Everywhere else run", (
@@ -85,9 +94,10 @@ DSH_SKILL = ("In DeepSeek Harness with the Meshy plugin", "Everywhere else run",
 ))
 # A shell runner in a DSH passage: the plugin's, a `meshy` on PATH, or a PowerShell form. A DSH
 # passage also holds no code block, says "in the shell" only as "never in the shell", and writes a
-# `meshy …` command only as the args conversion example or as the `meshy view` it skips.
+# `meshy …` command only inside its own sentence: the args conversion example, or the `meshy view`
+# it skips.
 DSH_SHELL = ("DSH_MESHY_NODE", "PATH", "PowerShell", "$env:")
-DSH_COMMANDS = ("meshy download TASK_ID --list --format json", "meshy view")
+DSH_COMMANDS = {"meshy download TASK_ID --list --format json": DSH_ARGS, "meshy view": DSH_SKIP_VIEW}
 # Commands generated from the v2 API: reads go through `tasks get/wait`, so only `create` follows.
 API_RESOURCES = ("text-to-3d", "image-to-3d", "multi-image-to-3d", "retexture", "remesh", "convert", "resize",
                  "uv-unwrap", "rigging", "text-to-image", "image-to-image", "text-to-motion", "relief")
@@ -109,8 +119,9 @@ def dsh_passage(file, text, spec):
     for runner in DSH_SHELL:
         require(runner not in passage, f"{file}: the DeepSeek Harness passage names a shell runner ({runner!r}); recipes run through the plugin's meshy tool")
     require(passage.count("in the shell") == passage.count("never in the shell"), f"{file}: the DeepSeek Harness passage runs something in the shell; recipes run through the plugin's meshy tool")
-    for command in re.findall(r"`(meshy [^`]*)`", passage):
-        require(command in DSH_COMMANDS, f"{file}: the DeepSeek Harness passage runs `{command}` as a command; recipes run through the plugin's meshy tool as args")
+    for command in set(re.findall(r"`(meshy [^`]*)`", passage)):
+        sentence = DSH_COMMANDS.get(command)
+        require(sentence and passage.count(f"`{command}`") == passage.count(sentence), f"{file}: the DeepSeek Harness passage writes `{command}` outside its own sentence; recipes run through the plugin's meshy tool as args")
 
 def commands(text):
     for fence in re.finditer(r"```(?:bash|sh|shell)\n(.*?)```", text, re.S):

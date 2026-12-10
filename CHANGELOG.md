@@ -8,8 +8,10 @@ these need 1.x. A login made with CLI 0.8 keeps working.
 
 ### Changed
 
-- Requirements: Meshy CLI 1.0.0 or later. Node.js 22.12 is no longer required; npm installs the
-  CLI, and the temporary package is `npm exec --yes --package=meshy-cli@1.0.0 -- meshy`.
+- Requirements: Meshy CLI 1.0.1 or later. An installed 1.0.0 is upgraded like a 0.x one: 1.0.1 has
+  the same commands, built with a Go release that has security fixes. Node.js 22.12 is no longer
+  required; npm installs the CLI, and the temporary package is
+  `npm exec --yes --package=meshy-cli@1.0.1 -- meshy`.
 - Commands print the `meshy.cli/v2` envelope. Recipes no longer pass `--no-update-check` (1.x
   shows its update notice only on an interactive terminal), and `--async` is gone: a create
   returns once the task is accepted, and `meshy tasks wait TASK_ID` and

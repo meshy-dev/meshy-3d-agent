@@ -2,7 +2,7 @@
 
 Shared by the generation and print workflows. Three things are settled before any job
 starts: **how to run the CLI**, **whether a session already exists**, and **where files go**.
-The supported CLI is **1.x, from 1.0.0**. npm installs it; the installed `meshy` is a native
+The supported CLI is **1.x, from 1.0.1**. npm installs it; the installed `meshy` is a native
 binary, so no particular Node.js version is needed.
 
 Contents: 1 runner · 2 reuse a session · 3 first login · 4 where files go · 5 one session
@@ -32,25 +32,26 @@ meshy --version
 
 | Observation | What to do |
 |---|---|
-| `meshy --version` prints 1.0.0 or a later 1.x | run `meshy` |
-| no `meshy` command, or a 0.x version | install the newest 1.x (below), then run `meshy` |
+| `meshy --version` prints 1.0.1 or a later 1.x | run `meshy` |
+| no `meshy` command, a 0.x version, or 1.0.0 | install the newest 1.x (below), then run `meshy` |
 | 2.0 or newer | keep it, since something else may rely on it, and run the temporary package |
 
 ```bash
 npm install -g meshy-cli@1
 ```
 
-Check and install without asking first; say in one line that you are installing it. Install at
-most once: when `meshy --version` still reports a 0.x version afterwards, another `meshy` comes
-first on `PATH` or the registry this machine uses lags npm, so report that instead of installing
-again. Never use `sudo` or change system policy: when the install is refused (permissions, a
-managed machine, a sandbox), use the temporary package instead. It runs the same CLI without
-installing anything: put `npm exec --yes --package=meshy-cli@1.0.0 --` in front of the same
-arguments, and the exit code and the JSON on stdout are forwarded unchanged. Recipes are written
-as `meshy …`; example:
+Check and install without asking first; say in one line that you are installing it (1.0.0 is
+replaced too: 1.0.1 has the same commands, built with a Go release that has security fixes).
+Install at most once: when `meshy --version` still reports 0.x or 1.0.0 afterwards, another
+`meshy` comes first on `PATH` or the registry this machine uses lags npm, so report that
+instead of installing again. Never use `sudo` or change system policy: when the install is
+refused (permissions, a managed machine, a sandbox), use the temporary package instead. It runs
+the same CLI without installing anything: put `npm exec --yes --package=meshy-cli@1.0.1 --` in
+front of the same arguments, and the exit code and the JSON on stdout are forwarded unchanged.
+Recipes are written as `meshy …`; example:
 
 ```bash
-npm exec --yes --package=meshy-cli@1.0.0 -- meshy auth status --format json
+npm exec --yes --package=meshy-cli@1.0.1 -- meshy auth status --format json
 ```
 
 The first such call downloads the package into the npm cache; later calls reuse it. It names an

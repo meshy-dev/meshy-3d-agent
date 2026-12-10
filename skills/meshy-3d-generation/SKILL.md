@@ -2,12 +2,12 @@
 name: meshy-3d-generation
 description: "Turns a description, concept art, a turnaround sheet, a sketch, product photos or a scene render into a usable 3D asset with the Meshy CLI, and finishes it for where it goes: real-world size and origin, a face budget, textures, GLB, FBX, OBJ or USDZ, rigging and animation. Use when the user needs a 3D model, character, prop, product or furniture piece for a game, a web or AR page, a film or previs shot or an interior scene, including a quick proxy, blockout or placeholder that should look like a reference, and when an existing model needs retexturing, remeshing, LODs, resizing, converting, rigging or animating. Prefer it to assembling primitives by hand whenever the result should resemble a subject. For physical 3D printing use meshy-3d-printing."
 license: MIT
-compatibility: "Needs the Meshy CLI 1.x, 1.0.0 or later (npm install -g meshy-cli@1); network access to the Meshy API."
+compatibility: "Needs the Meshy CLI 1.x, 1.0.1 or later (npm install -g meshy-cli@1); network access to the Meshy API."
 ---
 
 # Meshy 3D Generation
 
-Use Meshy CLI **1.x** (1.0.0 or later) to turn the user's request into a delivered asset. The user wants
+Use Meshy CLI **1.x** (1.0.1 or later) to turn the user's request into a delivered asset. The user wants
 something to drop into their next step (an engine, a page, a shot, a scene), so completion means
 the requested files in the requested location, in the format, size, origin and face count that
 step needs, with the preview inspected or reported as not inspected. Login, task submission or a
@@ -37,7 +37,7 @@ parameters are uncertain.
 In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set) run every command as
 `"$DSH_MESHY_NODE" "$DSH_MESHY_CLI" …`, never a `meshy` on PATH, install nothing, and sign in with
 the `meshy_sign_in` tool. Everywhere else run `meshy --version` before the first command, without
-asking; when it is missing or a 0.x version, install it with `npm install -g meshy-cli@1`
+asking; when it is missing, a 0.x version or 1.0.0, install it with `npm install -g meshy-cli@1`
 and say so in one line ([Setup](references/setup.md), section 1).
 
 Reuse a working session: `auth status`, then the free `balance get`. A stored login the site

@@ -4,12 +4,12 @@
 
 ### Fixed
 
-- DeepSeek Harness: Setup checks the Meshy plugin's CLI with
-  `"$DSH_MESHY_NODE" "$DSH_MESHY_CLI" --version` before using it, and goes on only with 1.0.1 or a
-  later 1.x. Plugin releases made before CLI 1.x ship a 0.x CLI without these skills' commands,
-  and a copy of the skills installed in DeepSeek Harness is used instead of the plugin's own. On
-  any other version the agent stops before any other Meshy command and asks the user to update
-  the plugin or to remove this copy.
+- DeepSeek Harness: Setup checks which CLI the Meshy plugin ships before using it, by calling the
+  plugin's `meshy` tool with `["auth", "status"]`, and goes on only when the envelope's
+  `schema_version` is `meshy.cli/v2` (CLI 1.x). Plugin releases made before CLI 1.x ship a 0.x CLI
+  without these skills' commands, and a copy of the skills installed in DeepSeek Harness is used
+  instead of the plugin's own. On anything else the agent stops before any other Meshy command and
+  asks the user to update the plugin or to remove this copy.
 - The print repair example repairs from the analysis task (`--input-task-id ANALYSIS_ID`), so the
   repair thickens walls for the printer and size that were checked, not for the default FDM print
   150 mm tall. A repair of an STL, FBX or glTF URL passes the analysis's printer and size again.

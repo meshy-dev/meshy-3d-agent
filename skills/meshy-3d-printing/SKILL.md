@@ -48,13 +48,14 @@ local dimension check cannot establish full printability.
 
 ## Cloud authorization
 
-In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set) first check that
-`"$DSH_MESHY_NODE" "$DSH_MESHY_CLI" --version` is 1.0.1 or a later 1.x; on any other version stop
-before any other Meshy command, as Setup, section 1 says. Then run every command that way, never a
-`meshy` on PATH, install nothing, and sign in with the `meshy_sign_in` tool. Everywhere else run
-`meshy --version` before the first command, without asking; when it is missing, a 0.x version or
-1.0.0, install it with `npm install -g meshy-cli@1` and say so in one line
-([Setup](references/setup.md), section 1). Local-only work stops there.
+In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set) first call the plugin's `meshy`
+tool with `args` `["auth", "status"]`: go on only when its envelope's `schema_version` is
+`meshy.cli/v2`, and otherwise stop before any other Meshy command, as Setup, section 1 says. Then
+run every command through `"$DSH_MESHY_NODE" "$DSH_MESHY_CLI"`, never a `meshy` on PATH, install
+nothing, and sign in with the `meshy_sign_in` tool. Everywhere else run `meshy --version` before
+the first command, without asking; when it is missing, a 0.x version or 1.0.0, install it with
+`npm install -g meshy-cli@1` and say so in one line ([Setup](references/setup.md), section 1).
+Local-only work stops there.
 
 Creative Lab commands take an API key instead of the login: [Creative Lab](references/creative-lab.md)
 starts with how the key is settled. A Creative Lab job's v2 steps (an image to start from, a

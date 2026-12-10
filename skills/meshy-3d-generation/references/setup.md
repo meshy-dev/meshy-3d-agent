@@ -17,22 +17,21 @@ for it first:
 test -n "$DSH_MESHY_CLI" && echo meshy-dsh
 ```
 
-When that prints `meshy-dsh`, check the version of the plugin's CLI before anything else
-(PowerShell: `& $env:DSH_MESHY_NODE $env:DSH_MESHY_CLI --version`):
+When that prints `meshy-dsh`, check which CLI the plugin ships before anything else. Call the
+plugin's `meshy` tool with `args` `["auth", "status"]`: it is free and only reads the stored
+sign-in (that tool takes no bare `--version`). Read the `schema_version` of the envelope it returns,
+whether `ok` is true or false:
 
-```bash
-"$DSH_MESHY_NODE" "$DSH_MESHY_CLI" --version
-```
+- `meshy.cli/v2`: the plugin ships CLI 1.x, which runs these recipes. Go on below.
+- `meshy.cli/v1`, any other value, or an error with no envelope: the plugin ships an older CLI,
+  which lacks these recipes' commands (`balance get`, `tasks wait`). Stop before any other Meshy
+  command and tell the user that the Meshy plugin's CLI does not match these skills. They come
+  from a copy installed in DeepSeek Harness (for example in the project's `.dsh/skills`), which is
+  used instead of the skills the plugin ships for its own CLI. Ask the user to update the Meshy
+  plugin, or to remove this copy so the plugin's own skills are used. Do not install or run
+  another CLI there: the plugin holds the sign-in.
 
-Only 1.0.1 or a later 1.x runs these recipes. Plugin releases made before CLI 1.x ship a 0.x CLI,
-which lacks their commands (`balance get`, `tasks wait`). On any other version, stop before any
-other Meshy command and tell the user that the Meshy plugin's CLI does not match these skills.
-They come from a copy installed in DeepSeek Harness (for example in the project's
-`.dsh/skills`), which is used instead of the skills the plugin ships for its own CLI. Ask the user
-to update the Meshy plugin, or to remove this copy so the plugin's own skills are used. Do not
-install or run another CLI there: the plugin holds the sign-in.
-
-On 1.0.1 or a later 1.x, run every recipe as `"$DSH_MESHY_NODE" "$DSH_MESHY_CLI" …` in place of
+On `meshy.cli/v2`, run every recipe as `"$DSH_MESHY_NODE" "$DSH_MESHY_CLI" …` in place of
 `meshy …` (PowerShell: `& $env:DSH_MESHY_NODE $env:DSH_MESHY_CLI …`), keep both paths quoted,
 install nothing, and go on to section 2. The shell there cannot store a login, so never
 run `auth login`, set `MESHY_CONFIG_DIR` or copy a credential file in it: when `auth status`

@@ -162,20 +162,24 @@ when the intended print requires it; discuss relevant warnings. Retain existing 
 authorization; ask only if this additional paid repair is outside it.
 
 ```bash
-meshy print repair create --input-task-id SOURCE_ID --format json
+meshy print repair create --input-task-id ANALYSIS_ID --format json
 meshy tasks wait REPAIR_ID --timeout 600 --format json
 ```
 
-Repair also takes ANALYSIS_ID as its `--input-task-id` when that analysis read a task, a GLB or an
-OBJ; repair an analysis of an STL, FBX or glTF URL with the same `--model-url`. Repair takes the
-analysis's printer and size, or the defaults; `--printer-type` and a print size on the repair set
-or override them. When more than 5% of the surface is too thin it thickens the walls, and the
+Repair from ANALYSIS_ID, as above: it takes the analysis's printer and size, so it thickens walls
+for the print that was checked. That works when the analysis read a task, a GLB or an OBJ. An
+analysis of an STL, FBX or glTF URL is repaired with the same `--model-url`: pass the analysis's
+`--printer-type` and print size to that repair too, since without them a repair checks walls for
+the defaults (FDM, 150 mm tall), not the user's print. On a repair from ANALYSIS_ID,
+`--printer-type` and a print size override the analysis's. When more than 5% of the surface is
+too thin it thickens the walls, and the
 repaired model has about 1,000,000 faces; `output.print_repair_report.route` says which repair
 ran. A repair keeps the model's scale and, from a task ID, returns GLB. Pass ANALYSIS_ID to repair
 only, never to another model endpoint.
 
-For uploaded models replace `--input-task-id SOURCE_ID` with `--model-url MODEL_SOURCE` in
-create. Both accept GLB, glTF, OBJ, FBX or STL from an http(s) URL (up to 400 MB), and repair
+For an uploaded model, analyze with `--model-url MODEL_SOURCE` in place of
+`--input-task-id SOURCE_ID`. Analysis and repair accept GLB, glTF, OBJ, FBX or STL from an
+http(s) URL (up to 400 MB), and repair
 returns the input's format. A **local** file is sent inline, which the API takes only as GLB or
 glTF up to 100 MB: it refuses a local STL, OBJ or FBX (exit 4, no task), so ask for an http(s)
 link instead.

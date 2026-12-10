@@ -71,7 +71,7 @@ async function fixture(t) {
   await writeFile(image, png);
   const tokens = {
     WORKSPACE: workspace, JOB_DIR: join(workspace, 'meshy_output', 'owl'), INPUT_IMAGE: image,
-    SOURCE_ID: 'source-task', CURRENT_ID: 'repair-task', TEXT_ID: 'text-preview', TEXTURED_ID: 'textured-task',
+    SOURCE_ID: 'source-task', ANALYSIS_ID: 'analysis-task', CURRENT_ID: 'repair-task', TEXT_ID: 'text-preview', TEXTURED_ID: 'textured-task',
     PROTOTYPE_ID: 'prototype-task', DESIGN_ID: 'design-task',
   };
   const ok = async (args, code = 0) => output(await f.run(args), code);
@@ -147,7 +147,8 @@ test('the documented white, analysis, repair, multicolor and split creates submi
         assert.equal(p.texture_model, 'meshy-7', 'a retexture names its texture model'); assert.ok(p.texture_prompt);
         break;
       case 'print/analyze': assert.deepEqual(p, { input_task_id: 'source-task' }); break;
-      case 'print/repair': assert.deepEqual(p, { input_task_id: 'source-task' }); break;
+      // Repair reads the analysis, so it thickens walls for the printer and size that were checked.
+      case 'print/repair': assert.deepEqual(p, { input_task_id: 'analysis-task' }); break;
       case 'print/multi-color': assert.deepEqual(p, { input_task_id: 'textured-task', max_colors: 4, max_depth: 4 }); break;
       case 'print/split':
         assert.equal(p.input_task_id, 'source-task'); assert.equal(p.mode, 'by_parts'); assert.equal(p.prompt, 'head, body, base');
@@ -197,11 +198,13 @@ test('the documented white-model wait and download save the OBJ and its sidecar 
 test('repair lineage, carried by task ID, feeds retexture and multicolor, and the split recipe delivers its parts', { skip }, async t => {
   const f = await fixture(t);
   const analyzed = await f.ok(argv(recipe('print analyze create '), f.tokens));
-  const report = await f.ok(argv(recipe('tasks wait ANALYSIS_ID '), { ...f.tokens, ANALYSIS_ID: analyzed.result.submission.task_id }));
+  const at = { ...f.tokens, ANALYSIS_ID: analyzed.result.submission.task_id };
+  const report = await f.ok(argv(recipe('tasks wait ANALYSIS_ID '), at));
   assert.equal(report.result.task.output.printability.status, 'healthy', 'printing.md reads result.task.output.printability');
   // Exercise repair as an explicitly chosen test branch; a healthy report does not trigger it.
-  const repairId = (await f.ok(argv(recipe('print repair create '), f.tokens))).result.submission.task_id;
-  const rt = { ...f.tokens, REPAIR_ID: repairId, CURRENT_ID: repairId };
+  const repairId = (await f.ok(argv(recipe('print repair create '), at))).result.submission.task_id;
+  assert.equal(f.posts().at(-1).payload.input_task_id, at.ANALYSIS_ID, 'repair takes the analysis task, not the source model');
+  const rt = { ...at, REPAIR_ID: repairId, CURRENT_ID: repairId };
   await f.ok(argv(recipe('tasks wait REPAIR_ID '), rt));
   const textureId = (await f.ok(argv(recipe('retexture create '), rt))).result.submission.task_id;
   const tt = { ...rt, TEXTURED_ID: textureId };

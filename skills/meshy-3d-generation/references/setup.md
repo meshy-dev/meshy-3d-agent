@@ -49,7 +49,9 @@ this way instead:
   CLI refuses a path outside it (`local_io`). When the user named one outside, say so and offer a
   path inside it.
 - **Results.** The tool returns the envelope, not the exit code: where a recipe names an exit
-  code, go by `ok` and the `error.code` it names beside it (a timeout, exit 8, is `timed_out`).
+  code, go by `ok` and `error.code`. Exit 0 is `ok: true`; 8 is `timed_out`, 12 `check_failed`
+  (an `inspect faces` count over the limit), 13 `check_unknown` and 130 `interrupted`; the other
+  codes are named beside their exit codes in [troubleshooting.md](troubleshooting.md).
 - **Credits.** A command that spends credits (`make`, an API `create`, a non-GET `api`) asks the
   user before it runs. Pass `estimated_credits` and `estimate_source` with it from the sources in
   [delivery.md](delivery.md), *Cost* (`make --dry-run` or the published price list), never a
@@ -57,25 +59,36 @@ this way instead:
   and is the user's no to that step: do not send it again unasked.
 - **Waiting.** `make`, `tasks wait`, `tasks stream` and any command run with `--wait` run as
   background jobs: the tool returns at once, and a notice with the CLI's envelope arrives when
-  the command ends. Where a recipe waits with `tasks wait TASK_ID`, follow the task with
-  `tasks stream TASK_ID` and the same `--timeout` and `-o`: it shows the task's progress and ends
-  like the wait, or with `network` when the stream dropped. A Creative Lab stage keeps its own
-  `wait`. While a job runs, do not poll it, run it again or keep the turn busy waiting for it:
-  the notice is its result. After a timeout or a dropped stream the task keeps running on Meshy:
-  follow it again the same way, never with a new create.
+  the command ends. That notice stands in for the skills' rule, here and in
+  [delivery.md](delivery.md), *Waiting*, to keep the turn open on a running command: do not poll
+  the job, run it again or keep the turn busy waiting for it. Where a recipe waits with
+  `tasks wait TASK_ID`, follow the task with `tasks stream TASK_ID` and the same `--timeout` and
+  `-o`: it shows the task's progress and ends like the wait. A Creative Lab stage keeps its own
+  `wait`. Whatever ends the job, the task keeps running on Meshy: after a timeout, follow it again
+  with `tasks stream TASK_ID`; after a dropped stream (`network`), with `tasks wait TASK_ID` and
+  the same `-o`, as the CLI's `error.recovery` says. Never follow it with a new create.
 - **Not here.** The tool refuses `auth` other than `auth status` (sign in as below), `view`, and
   the options that would replace the sign-in or send it to another site, `--api-key-file` and
   `--base-url-v2` among them: the plugin's sign-in fixes the account and the site, so leave such
   options out, also from an `error.recovery.command` (sections 5 and 6). The plugin's Meshy
-  Studio is the 3D viewer: models and images saved in the workspace open there on their own, and
-  the `meshy_preview_model` tool opens another file or task. Skip `meshy view` wherever the
-  skills run or offer it.
+  Studio is the 3D viewer: a `.glb`, `.3mf`, `.png`, `.jpg` or `.webp` file a command saves in
+  the workspace opens there on its own, and the `meshy_preview_model` tool opens another such
+  file, or a finished task. For any other format (glTF, OBJ, FBX, STL) give the file's path, and
+  open the task that produced it when there is one. Skip `meshy view` wherever the skills run or
+  offer it.
 
 The shell there cannot store a login either, so never run `auth login`, set `MESHY_CONFIG_DIR` or
-copy a credential file in it: when `auth status` reports no usable credential, or a command
-reports a rejected session, call the `meshy_sign_in` tool (`region: "cn"` for the China site),
-show the user its link and code, and retry once they say they approved; or ask them to sign in
-from Settings → Meshy. Everywhere else:
+copy a credential file in it. Every missing or refused sign-in goes to the plugin, whatever
+`source` `auth status` reports (the tool's CLI reads the sign-in the plugin stored, so it can say
+`file`): the sign-in branches of sections 2 and 3 and of [troubleshooting.md](troubleshooting.md),
+and an `error.recovery.command` that signs in, do not apply there. When `auth status` reports no
+usable credential, or a command reports a rejected session (`auth`), call the `meshy_sign_in`
+tool (`region: "cn"` for the China site), show the user its link and code, and retry once they say
+they approved; or ask them to sign in from Settings → Meshy. Then run `auth status` and
+`balance get` again: when the job already ran on another account (`result.account`) or site
+(`result.base_url`), stop before any paid step and tell the user (section 5).
+
+Everywhere else:
 
 ```bash
 meshy --version

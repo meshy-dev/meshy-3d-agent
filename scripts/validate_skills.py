@@ -67,18 +67,21 @@ REMOVED_COMMANDS = {
 # mapping, and never a shell runner.
 DSH_SETUP = ("When that prints `meshy-dsh`", "Everywhere else:", (
     '`args` `["auth", "status"]`', "`meshy.cli/v2`", "run every recipe through that same `meshy` tool, never in the shell",
-    "**Arguments.**", "Leave out `--format json` and `--workspace WORKSPACE`", "`-o` path",
+    "the recipe's arguments after `meshy`, one item per argument", '`["download", "TASK_ID", "--list"]`',
+    "**Arguments.**", "Nothing is quoted or escaped", "is one item as it is",
+    "Leave out `--format json` and `--workspace WORKSPACE`", "`-o` path",
     "**Results.**", "`timed_out`", "`check_failed`", "`check_unknown`", "`interrupted`",
     "**Credits.**", "`estimated_credits`", "`estimate_source`",
     "**Waiting.**", "`tasks stream TASK_ID`", "`tasks wait TASK_ID`",
     "**Not here.**", "`--api-key-file`", "`--base-url-v2`", "`meshy_preview_model`", "Skip `meshy view`",
-    "`meshy_sign_in`", "whatever `source`",
+    "`meshy_sign_in`", "whatever `source`", '`kind: "api_key"`', "`result.account`", "`result.base_url`",
 ))
 DSH_SKILL = ("In DeepSeek Harness with the Meshy plugin", "Everywhere else run", (
     '`args` `["auth", "status"]`', "`meshy.cli/v2`", "run every command through that tool, never in the shell",
     "`estimated_credits`", "`estimate_source`", "background jobs", "`meshy_sign_in`",
 ))
-# A shell runner in a DSH passage: the plugin's, a `meshy` on PATH, or a PowerShell form.
+# A shell runner in a DSH passage: the plugin's, a `meshy` on PATH, or a PowerShell form. A DSH
+# passage also holds no code block, and says "in the shell" only as "never in the shell".
 DSH_SHELL = ("DSH_MESHY_NODE", "PATH", "PowerShell", "$env:")
 # Commands generated from the v2 API: reads go through `tasks get/wait`, so only `create` follows.
 API_RESOURCES = ("text-to-3d", "image-to-3d", "multi-image-to-3d", "retexture", "remesh", "convert", "resize",
@@ -94,11 +97,13 @@ def dsh_passage(file, text, spec):
     at = text.find(start)
     stop = text.find(end, at + len(start)) if at >= 0 else -1
     require(at >= 0 and stop >= 0, f"{file}: no DeepSeek Harness passage from {start!r} to {end!r}")
+    require("```" not in text[at:stop], f"{file}: the DeepSeek Harness passage holds a code block; its recipes run through the plugin's meshy tool")
     passage = " ".join(text[at:stop].split())
     for needle in needles:
         require(needle in passage, f"{file}: the DeepSeek Harness passage does not document {needle!r}")
     for runner in DSH_SHELL:
         require(runner not in passage, f"{file}: the DeepSeek Harness passage names a shell runner ({runner!r}); recipes run through the plugin's meshy tool")
+    require(passage.count("in the shell") == passage.count("never in the shell"), f"{file}: the DeepSeek Harness passage runs something in the shell; recipes run through the plugin's meshy tool")
 
 def commands(text):
     for fence in re.finditer(r"```(?:bash|sh|shell)\n(.*?)```", text, re.S):

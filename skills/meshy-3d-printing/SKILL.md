@@ -56,10 +56,11 @@ after `meshy`, one item per argument. The plugin sets the JSON output and the se
 itself, asks the user before a command that spends credits (pass it `estimated_credits` and
 `estimate_source` from Delivery, *Cost*), and runs waits as background jobs whose notice is the
 result, so the turn need not stay open for them; Setup, section 1 maps the recipes onto it.
-Install nothing, and take any missing or refused sign-in to the `meshy_sign_in` tool, never to
-`auth login`. Everywhere else run `meshy --version` before the first command, without asking; when
-it is missing, a 0.x version or 1.0.0, install it with `npm install -g meshy-cli@1` and say so in
-one line ([Setup](references/setup.md), section 1).
+Install nothing, take a missing or refused sign-in to the `meshy_sign_in` tool, never to
+`auth login` (a refused API key goes back to the user), and after one resume a job only on its own
+account and site. Everywhere else run `meshy --version` before the first command, without asking;
+when it is missing, a 0.x version or 1.0.0, install it with `npm install -g meshy-cli@1` and say so
+in one line ([Setup](references/setup.md), section 1).
 Local-only work stops there.
 
 Creative Lab commands take an API key instead of the login: [Creative Lab](references/creative-lab.md)

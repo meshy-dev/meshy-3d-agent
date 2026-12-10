@@ -64,29 +64,37 @@ this way instead:
   the job, run it again or keep the turn busy waiting for it. Where a recipe waits with
   `tasks wait TASK_ID`, follow the task with `tasks stream TASK_ID` and the same `--timeout` and
   `-o`: it shows the task's progress and ends like the wait. A Creative Lab stage keeps its own
-  `wait`. Whatever ends the job, the task keeps running on Meshy: after a timeout, follow it again
-  with `tasks stream TASK_ID`; after a dropped stream (`network`), with `tasks wait TASK_ID` and
-  the same `-o`, as the CLI's `error.recovery` says. Never follow it with a new create.
+  `wait`. A timeout or a dropped stream ends only the job, and the task keeps running on Meshy:
+  after a timeout, follow it again with `tasks stream TASK_ID`; after a dropped stream
+  (`network`), with `tasks wait TASK_ID` and the same `-o`, as the CLI's `error.recovery` says.
+  Never follow it with a new create.
 - **Not here.** The tool refuses `auth` other than `auth status` (sign in as below), `view`, and
   the options that would replace the sign-in or send it to another site, `--api-key-file` and
   `--base-url-v2` among them: the plugin's sign-in fixes the account and the site, so leave such
   options out, also from an `error.recovery.command` (sections 5 and 6). The plugin's Meshy
-  Studio is the 3D viewer: a `.glb`, `.3mf`, `.png`, `.jpg` or `.webp` file a command saves in
-  the workspace opens there on its own, and the `meshy_preview_model` tool opens another such
-  file, or a finished task. For any other format (glTF, OBJ, FBX, STL) give the file's path, and
-  open the task that produced it when there is one. Skip `meshy view` wherever the skills run or
-  offer it.
+  Studio is the 3D viewer for `.glb`, `.3mf`, `.png`, `.jpg`, `.jpeg` and `.webp` files: of the
+  files a command saves in the workspace, the plugin opens one there on its own (a model before an
+  image), and the `meshy_preview_model` tool opens any other such file, or a finished task. For any
+  other format (glTF, OBJ, FBX, STL) give the file's path, and open the task that produced it
+  when there is one. Skip `meshy view` wherever the skills run or offer it.
 
 The shell there cannot store a login either, so never run `auth login`, set `MESHY_CONFIG_DIR` or
-copy a credential file in it. Every missing or refused sign-in goes to the plugin, whatever
-`source` `auth status` reports (the tool's CLI reads the sign-in the plugin stored, so it can say
-`file`): the sign-in branches of sections 2 and 3 and of [troubleshooting.md](troubleshooting.md),
-and an `error.recovery.command` that signs in, do not apply there. When `auth status` reports no
-usable credential, or a command reports a rejected session (`auth`), call the `meshy_sign_in`
-tool (`region: "cn"` for the China site), show the user its link and code, and retry once they say
-they approved; or ask them to sign in from Settings → Meshy. Then run `auth status` and
-`balance get` again: when the job already ran on another account (`result.account`) or site
-(`result.base_url`), stop before any paid step and tell the user (section 5).
+copy a credential file in it. A missing or refused sign-in goes to the plugin, whatever `source`
+`auth status` reports (the tool's CLI reads the sign-in the plugin stored, so it can say `file`):
+the sign-in branches of sections 2 and 3 and of [troubleshooting.md](troubleshooting.md), and an
+`error.recovery.command` that signs in, do not apply there. The exception is a refused API key
+(`kind: "api_key"`): tell the user, as section 2 says, and start no sign-in, which would replace
+the stored key. Otherwise call the `meshy_sign_in` tool (`region: "cn"` for the China site), show
+the user its link and code, and retry once they say they approved; or ask them to sign in from
+Settings → Meshy. Then run `auth status` and `balance get` again:
+
+- No job has run yet: go on once both succeed.
+- A job already ran (it has tasks, or paid steps still to come): sign in on the job's own site.
+  Resume the job only when `auth status` reports its account (`result.account`) and site
+  (`result.base_url`) again, and the job ran without `--profile` or on `default`, the profile the
+  plugin signs in (section 5). When the account is not reported, the job used another profile, or
+  anything differs, stop before any paid step, tell the user which account and site the job ran
+  on, and go on only when they confirm it is the same.
 
 Everywhere else:
 

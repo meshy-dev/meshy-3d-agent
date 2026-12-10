@@ -2,7 +2,7 @@
 
 Use [Setup](setup.md) for the runner, login and path rules, [Delivery](delivery.md) for cost,
 previews and hand-over, and [Troubleshooting](troubleshooting.md) for recovery. These recipes
-target **Meshy CLI 1.x** (1.0.0 or later). Parameter details come from
+target **Meshy CLI 1.x** (1.0.1 or later). Parameter details come from
 `meshy schema RESOURCE create`; the skill carries no API client.
 
 Contents: 0 local-only work · state · print size · 1 white prints · 2 analysis and repair · 3 multicolor ·

@@ -39,7 +39,7 @@ jobs:
       # minimum version the skills name (MIN_CLI in scripts/validate_skills.py). Move the pin with it.
       - name: Install the Meshy CLI
         run: |
-          npm install --prefix "$RUNNER_TEMP/meshy-cli" --no-audit --no-fund meshy-cli@1.0.0
+          npm install --prefix "$RUNNER_TEMP/meshy-cli" --no-audit --no-fund meshy-cli@1.0.1
           echo "MESHY_CLI_BIN=$RUNNER_TEMP/meshy-cli/node_modules/.bin/meshy" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/meshy-cli/node_modules/.bin/meshy" --version
 

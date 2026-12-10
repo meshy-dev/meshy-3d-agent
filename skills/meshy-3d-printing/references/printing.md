@@ -169,13 +169,13 @@ meshy tasks wait REPAIR_ID --timeout 600 --format json
 Repair from ANALYSIS_ID, as above: it takes the analysis's printer and size, so it thickens walls
 for the print that was checked. That works when the analysis read a task, a GLB or an OBJ. An
 analysis of an STL, FBX or glTF URL is repaired with the same `--model-url`: pass the analysis's
-`--printer-type` and print size to that repair too, since without them a repair checks walls for
-the defaults (FDM, 150 mm tall), not the user's print. On a repair from ANALYSIS_ID,
-`--printer-type` and a print size override the analysis's. When more than 5% of the surface is
-too thin it thickens the walls, and the
-repaired model has about 1,000,000 faces; `output.print_repair_report.route` says which repair
-ran. A repair keeps the model's scale and, from a task ID, returns GLB. Pass ANALYSIS_ID to repair
-only, never to another model endpoint.
+`--printer-type` and `--intended-print-longest-side-mm` to that repair too (height is for GLB input
+only), since without them a repair checks walls for the defaults (FDM, 150 mm tall), not the user's
+print. On a repair from ANALYSIS_ID, `--printer-type` and a print size override the analysis's.
+When more than 5% of the surface is too thin it thickens the walls, and the repaired model has
+about 1,000,000 faces; `output.print_repair_report.route` says which repair ran. A repair keeps the
+model's scale and, from a task ID, returns GLB. Pass ANALYSIS_ID to repair only, never to another
+model endpoint.
 
 For an uploaded model, analyze with `--model-url MODEL_SOURCE` in place of
 `--input-task-id SOURCE_ID`. Analysis and repair accept GLB, glTF, OBJ, FBX or STL from an

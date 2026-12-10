@@ -349,7 +349,7 @@ TASK_ID is the task that holds the file to deliver, and the asset is the format 
 under the key `download TASK_ID --list` shows (a rig's or an animation's GLB key), saved with
 its own extension. An asset whose `needs` in that list is not empty (an OBJ with its MTL and textures) goes
 into a directory instead, `-o "JOB_DIR/check-TASK_ID"`: measure the OBJ at the path the download
-result gives, its materials beside it, or its textures come back unmeasured. Only for a format `inspect model` does not read (FBX, USDZ,
+result gives, its materials beside it, or its textures come back unmeasured. For a format `inspect model` does not read (FBX, USDZ,
 3MF, `.blend`: exit 2, `usage`) measure the GLB that file was made from: the same task's when it
 lists one, else the GLB of the convert's `--input-task-id` (the resize task of the recipe above),
 and report the numbers as measured on that GLB, with the delivered file a conversion of it.
@@ -372,7 +372,9 @@ number with the request yourself, and report each requirement with how you know 
 - A value it could not measure is `null`: report that requirement as not checked, never as met,
   and pass on any entry in `warnings`, which says why when there is one. An OBJ or STL has no
   unit and no up axis, so its box is in the file's own numbers and `bounds.height` and
-  `bounds.bottom` are `null`, with no warning.
+  `bounds.bottom` are `null`, with no warning. When the request sets a height or the ground,
+  measure the source GLB as well, as for a format it does not read, and report those two as
+  measured on that GLB; faces and textures stay the delivered file's own.
 
 A number that does not match the request is rework, outside what the request already covers
 ([delivery](delivery.md), *Cost*): say what was measured and what differs, and offer the stage

@@ -45,11 +45,11 @@
   dropped stream; the tool's envelope carries no exit code, so the recipes' exit codes are read as
   their `error.code` (a face count over the limit is `check_failed`); a missing or refused sign-in
   goes to the plugin's `meshy_sign_in` (a refused API key goes back to the user), and after it a
-  job's paid steps go on only once its account and site are confirmed unchanged, while its free
-  reads go on; and `meshy view`, `--api-key-file` and `--base-url-v2` are left out, the plugin's
-  Meshy Studio being the viewer for GLB, 3MF and images there. On a browser sign-in, Creative Lab is
-  not available in DeepSeek Harness yet, since the tool takes no key file: the agent says so instead
-  of asking for a key.
+  job's paid steps go on only once its account, site and `default` profile are confirmed unchanged,
+  while its free reads go on; and `meshy view`, `--api-key-file` and `--base-url-v2` are left out,
+  the plugin's Meshy Studio being the viewer for GLB, 3MF and images there. On a browser sign-in,
+  Creative Lab is not available in DeepSeek Harness yet, since the tool takes no key file: the agent
+  says so instead of asking for a key.
 
 ## [1.0.0] - 2026-12-10
 

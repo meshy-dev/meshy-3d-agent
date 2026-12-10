@@ -58,16 +58,17 @@ this way instead:
   guess; leave both out when neither source covers the step. A declined command spent nothing
   and is the user's no to that step: do not send it again unasked.
 - **Waiting.** `make`, `tasks wait`, `tasks stream` and any command run with `--wait` run as
-  background jobs: the tool returns at once, and a notice with the CLI's envelope arrives when
-  the command ends. That notice stands in for the skills' rule, here and in
-  [delivery.md](delivery.md), *Waiting*, to keep the turn open on a running command: do not poll
-  the job, run it again or keep the turn busy waiting for it. Where a recipe waits with
-  `tasks wait TASK_ID`, follow the task with `tasks stream TASK_ID` and the same `--timeout` and
-  `-o`: it shows the task's progress and ends like the wait. A Creative Lab stage keeps its own
-  `wait`. A timeout or a dropped stream ends only the job, and the task keeps running on Meshy:
-  after a timeout, follow it again with `tasks stream TASK_ID`; after a dropped stream
-  (`network`), with `tasks wait TASK_ID` and the same `-o`, as the CLI's `error.recovery` says.
-  Never follow it with a new create.
+  background jobs: when the tool says it started one, it returns at once, and a notice with the
+  CLI's envelope arrives when the command ends. When it returns the envelope itself (a
+  `make --dry-run` always does, and so does a job that could not start), read that as the result.
+  The notice stands in for the skills' rule, here and in [delivery.md](delivery.md), *Waiting*,
+  to keep the turn open on a running command: do not poll the job, run it again or keep the turn
+  busy waiting for it. Where a recipe waits with `tasks wait TASK_ID`, follow the task with
+  `tasks stream TASK_ID` and the same `--timeout` and `-o`: it shows the task's progress and ends
+  like the wait. A Creative Lab stage keeps its own `wait`. A timeout or a dropped stream ends
+  only the job, and the task keeps running on Meshy: after a timeout, follow it again with
+  `tasks stream TASK_ID`; after a dropped stream (`network`), with `tasks wait TASK_ID` and the
+  same `-o`, as the CLI's `error.recovery` says. Never follow it with a new create.
 - **Not here.** The tool refuses `auth` other than `auth status` (sign in as below), `view`, and
   the options that would replace the sign-in or send it to another site, `--api-key-file` and
   `--base-url-v2` among them: the plugin's sign-in fixes the account and the site, so leave such
@@ -91,12 +92,13 @@ Settings → Meshy. Then run `auth status` and `balance get` again:
 - No job has run yet: go on once both succeed.
 - A job already ran (it has tasks, or paid steps still to come): sign in on the job's own site.
   Its free reads go on (following, reading and downloading its tasks): on another account they
-  find no task and spend nothing. Its paid steps go on only when `auth status` reports its
-  account (`result.account`) and site (`result.base_url`) again, and the job ran without
-  `--profile` or on `default`, the profile the plugin signs in (section 5). When the account is
-  not reported, the job used another profile, or anything differs, its paid steps stay stopped,
-  and the user's word does not lift that: tell them which account and site the job ran on. A job
-  started after the sign-in runs on it.
+  find no task and spend nothing. Its paid steps go on only when `auth status` reports the
+  job's account (`result.account`) and site (`result.base_url`) again, and its profile
+  (`result.profile`) was `default`, the profile the plugin signs in, both in the job's first
+  `auth status` and now (section 5). When the account is not reported, a profile is not
+  `default`, or anything differs, its paid steps stay stopped, and the user's word does not lift
+  that: tell them which account and site the job ran on. A job started after the sign-in runs on
+  it.
 
 Everywhere else:
 

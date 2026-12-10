@@ -8,8 +8,9 @@
   plugin's `meshy` tool with `["auth", "status"]`, and goes on only when the envelope's
   `schema_version` is `meshy.cli/v2` (CLI 1.x). Plugin releases made before CLI 1.x ship a 0.x CLI
   without these skills' commands, and a copy of the skills installed in DeepSeek Harness is used
-  instead of the plugin's own. On anything else the agent stops before any other Meshy command and
-  asks the user to update the plugin or to remove this copy.
+  instead of the plugin's own. On another envelope the agent stops before any other Meshy command
+  and asks the user to update the plugin or to remove this copy; when the check gets no envelope
+  (the tool is missing, fails or times out), it stops and says the CLI could not be checked.
 - The print repair example repairs from the analysis task (`--input-task-id ANALYSIS_ID`), so the
   repair thickens walls for the printer and size that were checked, not for the default FDM print
   150 mm tall. A repair of an STL, FBX or glTF URL passes the analysis's printer and size again.

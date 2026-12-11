@@ -53,10 +53,10 @@ refuses them together.
 
 An OBJ is sized locally, by `mesh prepare-print`. A multicolor 3MF takes its size from its input: a
 resized or uploaded model keeps its own size, while a model Meshy generated is scaled down to at
-most 150 mm on its longest side. So a generated model is resized to the print's size before
-multicolor, a model the user brought only to a size they asked for, and the 3MF is measured; a
-model whose faces could not be counted, and an FBX, go to multicolor as they are and are scaled in
-the slicer (section 3). Split parts and product STLs arrive in millimetres at
+most 150 mm on its longest side. Section 3 decides which models are resized before multicolor
+(a generated one to the print's size, one the user brought as its routes say) and has the 3MF
+measured; a model whose faces could not be counted, and an FBX, go to multicolor as they are and
+are scaled in the slicer. Split parts and product STLs arrive in millimetres at
 a size Meshy chooses, not the user's: scale them uniformly in the slicer to the requested size, and
 in the hand-over say which size to set rather than claiming the file already has it.
 
@@ -242,8 +242,10 @@ the textured GLB (free) and count it locally first. The count decides the route:
 - exit 12, too dense: remesh the counted model first (its task ID or the file's `--model-url`),
   then resize the remesh (`--input-task-id REMESH_ID`) and give multicolor that resize ID. A file
   the user brought with no other size asked for is resized back to its own height, measured with
-  `meshy inspect model` on the counted copy, since a remesh need not keep it. Never resize the
-  original after a remesh.
+  `meshy inspect model` on the counted copy, since a remesh need not keep it; when that height
+  cannot be read (`result.bounds.height` null, or the command fails), resize nothing, give
+  multicolor the remesh as it is, and report that its 3MF is not at the file's size. Never resize
+  the original after a remesh.
 - anything else (13, unknown; an error such as exit 2 for a file it cannot read; or no local copy
   to count): no paid resize. Give multicolor the textured task or file as it is
   (`--input-task-id TEXTURED_ID`, or the file's `--model-url`), and have its 3MF scaled in the
@@ -269,15 +271,16 @@ meshy download MULTICOLOR_ID --asset model_urls.3mf -o "JOB_DIR/multicolor" --wo
 
 Measure the 3MF before starting a slicer on it or delivering it, in the dimension the request
 set; a host that opens a saved 3MF on its own, as the DeepSeek Harness plugin's Studio does, may
-show it first. For a width or depth, measure that axis on the resize's GLB (`inspect model`,
-`result.bounds.size`) and check the 3MF's height against that GLB's: the 3MF keeps its input's
-scale, so the two together show the width or depth delivered; report it as measured that way.
-`meshy inspect model` does not read 3MF. A 3MF is a ZIP: the `.model` parts under `3D/` list every
+show it first. `meshy inspect model` does not read 3MF.
+A 3MF is a ZIP: the `.model` parts under `3D/` list every
 `<vertex>` in the unit the root `<model>` names (millimetres for Meshy's), and Meshy's multicolor
 build only moves the model on the plate, so the height is the largest `z` minus the smallest and
-the longest side is the largest of the `x`, `y` and `z` ranges. Read it with a ZIP and XML reader
-the host already has. With none, measure the GLB the 3MF was made from, here the resize's (or a
-file the user brought, given as it is), and report the number as measured on that GLB, not on the
+the longest side is the largest of the `x`, `y` and `z` ranges. A width or depth is one of the
+horizontal `x` and `y` ranges: the one nearer that axis of the resize GLB's `result.bounds.size`
+(the GLB's `x` or `z`, in metres) is the one the request named, so check that one on the 3MF
+itself. Read it with a ZIP and XML reader the host already has. With none, measure the GLB the
+3MF was made from, here the resize's (or a file the user brought, given as it is), and report the
+number as measured on that GLB, not on the 3MF, saying a width or depth was not checked on the
 3MF: `inspect model` gives `result.bounds.height` and `result.bounds.size` in metres. A 3MF made
 from a Meshy task without a resize (the last route above) is not at that task's size: with no
 reader, report its size as not checked.

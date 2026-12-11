@@ -37,8 +37,10 @@ which needs no sign-in, and check `auth status` only before the first cloud comm
 
 Either way, do not install or run another CLI there: the plugin holds the sign-in.
 
-On `meshy.cli/v2`, run every recipe through that same `meshy` tool, never in the shell, install
-nothing, and go on to section 2. Its `args` are the recipe's arguments after `meshy`, one item per
+On `meshy.cli/v2`, run every recipe through that same `meshy` tool, never in the shell, and
+install nothing. A local-only job then runs its local recipes without sections 2 and 3; any other
+job, or a local one at its first cloud command, goes on to section 2.
+Its `args` are the recipe's arguments after `meshy`, one item per
 argument: `meshy download TASK_ID --list --format json` becomes
 `["download", "TASK_ID", "--list"]`. The tool runs the plugin's CLI signed in as the user, in the
 session's workspace, and returns the CLI's envelope. Where the recipes assume a shell, it works

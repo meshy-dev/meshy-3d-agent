@@ -50,8 +50,10 @@ paid steps go on only on its own account, site and `default` profile. Everywhere
 `meshy --version` before the first command, without asking; when it is missing, a 0.x version or
 1.0.0, install it with `npm install -g meshy-cli@1` and say so in one line
 ([Setup](references/setup.md), section 1).
+Local-only work stops there.
 
-Reuse a working session: `auth status`, then the free `balance get`. A stored login the site
+Cloud work reuses a working session: `auth status`, then the free `balance get`.
+A stored login the site
 stopped accepting is handled as Setup, section 2 says, never with a new first login. With no
 credential at all, run `auth login` (with `--region cn` for a user in mainland China) as Setup,
 section 3 describes:

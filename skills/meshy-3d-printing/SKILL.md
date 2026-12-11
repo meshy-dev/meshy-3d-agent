@@ -30,7 +30,7 @@ needed for the user's output.
 | Scale, orient or ground an existing OBJ | Local `mesh prepare-print`; no auth or balance |
 | Open an existing STL or 3MF | Local `slicer detect` and `slicer open`; no auth or balance |
 | White model from a photo, a sketch or text | Photo: image-to-3d. Otherwise recommend a reference image first (multi-view when depth or sides matter), with text-to-3d as the quicker alternative; geometry without textures; analyze/repair as needed; prepare the file |
-| Multicolor model | Generate/reuse geometry; analyze/repair as needed; texture; count faces on the saved GLB, and only a counted model is resized: a generated one to the print size, one the user brought only to a size they asked for (Printing recipes, section 3); print multi-color; measure the 3MF |
+| Multicolor model | Generate/reuse geometry; analyze/repair as needed; texture; count faces on the saved GLB; Printing recipes, section 3, decides whether it is resized, remeshed first or given as it is; print multi-color; measure the 3MF |
 | Print in separate parts (build plate, colours per part, fewer supports) | Generate/reuse geometry; print split; slice the parts |
 | Check or fix an existing model (holes, thin walls), any format | Free print analyze by task ID or `--model-url`; repair only if needed |
 | Resize an existing STL, 3MF or GLB | Scale it in the slicer; only an OBJ is resized locally |
@@ -85,9 +85,9 @@ touches its config directory.
   thickness is checked too; its report does not establish material suitability.
 - Prepare a Y-up OBJ as a new Z-up file at the requested height, centered and grounded. Do not
   repeat the transform or apply it to STL, 3MF, or relief product output. A multicolor 3MF requires
-  no OBJ conversion and keeps the size of a resized or uploaded input, so a counted model Meshy
-  generated is resized before multicolor, and one the user brought only to a size they asked for;
-  a model whose faces could not be counted, an FBX, split parts and
+  no OBJ conversion and keeps the size of a resized or uploaded input; Printing recipes, section
+  3, decides which models are resized before multicolor, and a model whose faces could not be
+  counted, an FBX, split parts and
   product files are scaled in the slicer instead (Printing recipes, *Print size*), and every 3MF is
   measured or reported as not checked. Product ZIPs and optional lamp bases have distinct handling
   in Printing recipes.

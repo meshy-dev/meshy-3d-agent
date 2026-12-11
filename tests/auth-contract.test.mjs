@@ -162,7 +162,7 @@ test('a stored login whose key cannot be read is listed, sends nothing, and work
     assert.deepEqual(status.result.profiles, ['work'], 'the stored profile is still listed');
     assert.equal(status.result.needs_login, undefined, 'the site did not refuse it');
     assert.match(status.error.message, /^The stored login cannot be read/);
-    assert.match(status.error.hint, /^Unlock the OS keychain and retry/);
+    assert.match(status.error.message, /does not match the file key/, 'the reason the skills act on');
   }
   const named = output(await f.run(STATUS, { extraEnv: production }), 3);
   assert.equal(named.error.recovery.command, 'meshy auth login --profile work --region global', 'the login it names keeps the profile and the region it was stored for');
@@ -172,7 +172,7 @@ test('a stored login whose key cannot be read is listed, sends nothing, and work
   assert.match(balance.error.message, /^The stored login cannot be read/);
   assert.deepEqual(f.requests, [], 'the site is never asked');
 
-  await writeFile(masterKey, key, { mode: 0o600 }); // the keychain is unlocked again
+  await writeFile(masterKey, key, { mode: 0o600 }); // the key that sealed them is back
   assert.equal(output(await f.run(BALANCE)).result.balance, 42);
   assert.deepEqual(f.requests.map(r => [r.path, r.auth]), [['/openapi/v2/balance', 'Bearer msy_synthetic_sealed_key']]);
 });

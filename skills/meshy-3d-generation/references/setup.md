@@ -187,16 +187,20 @@ Exit 0 means the session works: continue with this account. **No new login.** Ex
 - Not a refusal either: an `error.message` starting `The stored login cannot be read`, from
   either command (`auth status` still lists the profile in `result.profiles`, with no `kind` and
   no `needs_login`). The login is stored, but the key that opens it (section 5) cannot be used
-  here, and the site was never asked. Start no login; the rest of the message gives the reason,
-  and the next step follows it. When it says the key is corrupt, gone or unusable, or the value
-  does not match it or has an unknown format, restoring access will not help: tell the user that
-  reason. Any other reason is access to the key, such as a locked OS keychain, a key file this
-  user may not read (`permission denied`), or a sandbox or SSH session that cannot reach the OS
-  store: ask the user to restore it (unlock the keychain, give the key file back its read
-  permission), or run the same command again outside the sandbox, then repeat the free check.
-  Sign in again only when the user agrees to, and then as the next
-  bullet says, with the job's `--profile` or else `result.active_profile` as its PROFILE; never
-  with a plain `meshy auth login`, which writes `default` and makes it active.
+  here, and the site was never asked. Start no login; the rest of the message gives the reason:
+  - `the … key could not be read (…)` for any reason but `is corrupt`, such as a locked OS
+    keychain, `permission denied` on the key file, or a sandbox or SSH session that cannot reach
+    the OS store: access to the key failed. Ask the user to restore it (unlock the keychain, give
+    the key file back its read permission), or run the same command again outside the sandbox,
+    then repeat the free check. A new login is no way out: while a key file cannot be read, the
+    CLI cannot save one either, and says so (exit 11, `local_io`) only after the user approved.
+  - `is corrupt` or `is unusable`: the key itself is broken. Tell the user that reason; a corrupt
+    key file also stops a new login from being saved, so start none until they repair or replace
+    it.
+  - `is gone`, `does not match`, or a sealed value of unknown format: the key no longer opens
+    this login. Tell the user that reason, and sign in again only when the user agrees to, as the
+    next bullet says, with the job's `--profile` or else `result.active_profile` as its PROFILE;
+    never with a plain `meshy auth login`, which writes `default` and makes it active.
 - `kind: "oauth"` from `source: "file"`, or `needs_login`: the stored login expired or was
   revoked. When `balance get` or `auth status` names a login in `error.recovery.command` whose
   `--region` is the job's site, run that command, adding `--format json`: the CLI writes one only

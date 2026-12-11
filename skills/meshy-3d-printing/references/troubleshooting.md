@@ -43,11 +43,9 @@ answer. Keep the same explicit `--api-key-file` if that is the selected source.
   user, not replaced by a login. Do not delete profiles.
 - **Stored login cannot be read** (exit 3, `auth`, an `error.message` starting `The stored login
   cannot be read`; `auth status` still lists the profile): neither a refusal nor a missing login.
-  Follow the reason the rest of the message gives: a key that is corrupt, gone or unusable, or a
-  value that does not match it, is reported to the user; any other reason is access to the key (a
-  locked OS keychain, a key file the user may not read, a sandbox or SSH session), which the user
-  restores, or the command runs outside the sandbox, before checking again. Sign in again only
-  when the user agrees, as [setup.md](setup.md) section 2 says. Do not delete profiles.
+  The reason after the prefix decides the next step (restore access to the key, report a broken
+  key, or sign in again only when the user agrees), as [setup.md](setup.md) section 2 says. Do not
+  delete profiles.
 - **Refresh failure**: a still-valid access token may keep working; an expired one cannot.
   Exit 3 whose message says the refresh needs to write the credentials file means a sandbox, not
   a refused login: run the command outside it. Check connection/server errors before asking the

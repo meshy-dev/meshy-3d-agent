@@ -14,27 +14,21 @@ model · Creative Lab.
 
 A delivered model is usually several tasks: a generation, then a texture, a remesh, a resize, a
 conversion, a rig or a print preparation, each started from the one before by its task ID. When
-one step goes wrong, keep every task before it and recover only that step, as its failure says
-(`meshy-cli/references/troubleshooting.md`):
+one step goes wrong, recover that step as `meshy-cli/references/troubleshooting.md` says for its
+exit code and `error.code`: it decides whether a task was created, and whether to wait, look the
+task up, correct the input or submit once more. A chain adds three rules:
 
-- The step has its task ID, and its wait timed out or its files could not be saved: that task
-  exists. Wait again on the same task, or save its files again (*Local files* there); never
-  create it again.
-- Its create gave no task ID (exit 10, a `reconcile` recovery, or a timeout or network failure
-  before a task ID came back): the outcome is unknown. Look the task up as *Unknown submission,
-  failure and timeout* there says. Not found is still unknown: tell the user it may already have
-  been created and charged, and send the create again only when they choose to.
-- Its create was refused (a `validation`, `rate_limit` or `credit` error before a task existed):
-  handle that error as its row in the table there says (correct the input, wait for a free slot,
-  or report the cause and stop); never send the same create again unchanged.
-- Its task ended `FAILED`: a replacement is another paid create (*A result that failed or
-  disappoints* below).
+- Keep every task before that step. Never generate again, or redo an earlier stage, to get past
+  a failed later stage or to obtain a missing file.
+- A step whose task ID you have is continued, not replaced: wait again on that same task, or
+  save its files again.
+- A step that does need a new paid task (a create meshy-cli says to submit again, or a
+  replacement for a task that ended `FAILED`) starts from the last good task's ID, within what
+  the user agreed to spend ([delivery.md](delivery.md), *Cost*).
 
-Only a step that does need a new task, within what the user agreed to spend, starts again, from
-the last good task's ID. Never generate again to get past a failed later stage or to obtain a
-missing file. Keep each stage's `{type, task_id, parent_task_id}` in your notes so the chain can
-be resumed; a task older than Meshy's retention (*Continuing from something that already exists*
-in [delivery.md](delivery.md)) is continued from the delivered file instead.
+Keep each stage's `{type, task_id, parent_task_id}` in your notes so the chain can be resumed; a
+task older than Meshy's retention (*Continuing from something that already exists* in
+[delivery.md](delivery.md)) is continued from the delivered file instead.
 
 ## A result that failed or disappoints
 

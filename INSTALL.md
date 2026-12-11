@@ -91,10 +91,11 @@ command exits 3 with an `error.message` that starts with `The stored login canno
 login is still stored but this shell cannot open it. Do not sign in; follow the reason the rest of
 the message gives. A key that `could not be read` for any reason but `is corrupt` (a locked OS
 keychain, `permission denied`, a sandbox or SSH session) is an access problem: ask the user to
-restore access, or run both commands again outside the sandbox, then check again. A key that `is
-corrupt` or `is unusable` is broken: tell the user, and start no login until they repair or replace
-it. A key that `is gone` or `does not match`, or a sealed value of unknown format, will not open
-this login again: tell the user, and only if they agree to sign in again, do it as for a login the
+restore access, or run both commands again outside the sandbox, then check again. A `file` key that
+`is corrupt` or `is unusable` is a broken key file: tell the user, and start no login until they
+repair or replace it, since none could be saved. Any other reason (an OS store key that is corrupt,
+a key that `is gone` or `does not match`, a sealed value of unknown format) means this login will
+not open again: tell the user, and only if they agree to sign in again, do it as for a login the
 site stopped accepting, below.
 A stored login the site stopped accepting (`auth status` exits 3
 with `needs_login`, or `balance get` exits 3 while status showed `"kind": "oauth"` with

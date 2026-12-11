@@ -194,13 +194,15 @@ Exit 0 means the session works: continue with this account. **No new login.** Ex
     the key file back its read permission), or run the same command again outside the sandbox,
     then repeat the free check. A new login is no way out: while a key file cannot be read, the
     CLI cannot save one either, and says so (exit 11, `local_io`) only after the user approved.
-  - `is corrupt` or `is unusable`: the key itself is broken. Tell the user that reason; a corrupt
-    key file also stops a new login from being saved, so start none until they repair or replace
-    it.
-  - `is gone`, `does not match`, or a sealed value of unknown format: the key no longer opens
-    this login. Tell the user that reason, and sign in again only when the user agrees to, as the
-    next bullet says, with the job's `--profile` or else `result.active_profile` as its PROFILE;
-    never with a plain `meshy auth login`, which writes `default` and makes it active.
+  - `the file key could not be read (… is corrupt)` or `its file key is unusable`: the key file
+    itself is broken, and once it exists the CLI seals every new login with it, so none can be
+    saved. Tell the user that reason and start no login until they repair or replace it.
+  - Any other reason (an OS store key that is corrupt or unusable, a key that `is gone`, a value
+    that `does not match`, a sealed value of unknown format): the key no longer opens this login,
+    and a new one can still be saved. Tell the user that reason, and sign in again only when the
+    user agrees to, as the next bullet says, with the job's `--profile` or else
+    `result.active_profile` as its PROFILE; never with a plain `meshy auth login`, which writes
+    `default` and makes it active.
 - `kind: "oauth"` from `source: "file"`, or `needs_login`: the stored login expired or was
   revoked. When `balance get` or `auth status` names a login in `error.recovery.command` whose
   `--region` is the job's site, run that command, adding `--format json`: the CLI writes one only

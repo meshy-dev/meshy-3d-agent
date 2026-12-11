@@ -42,10 +42,11 @@ npm install -g meshy-cli@1
   temporary package `npm exec --yes --package=meshy-cli@1.1.1 -- meshy …` as `meshy` in the
   steps below.
 
-If the global install fails because npm cannot write its global folder (`EACCES`, `EPERM` or
-`EROFS`), leave it and use the same `npm exec` form as `meshy` in the steps below. If the user
-declines it, or the machine's policy forbids installing packages, stop and tell the user instead
-of running the CLI another way.
+After installing, run `meshy --version` again. If it still prints a version before 1.1.1 (an
+older `meshy` comes first on `PATH`), use the same `npm exec` form as `meshy` in the steps below.
+So does a global install that fails because npm cannot write its global folder (`EACCES`, `EPERM`
+or `EROFS`). If the user declines the install, or the machine's policy forbids installing
+packages, stop and tell the user instead of running the CLI another way.
 
 ## Step 2: Install the skills
 

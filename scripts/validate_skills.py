@@ -159,10 +159,15 @@ def validate_skill(folder):
     # Each skill can reach the meshy-cli skill on its own: installed, read from the CLI (also through
     # the DeepSeek Harness plugin's tool, or the pinned temporary package), or after installing a CLI
     # that carries it; and it names the placeholders its recipes take from it.
-    setup = (folder / "references" / "setup.md").read_text()
+    # The install decisions are checked too: the version check before and after installing, the
+    # three cases that take the temporary package, and the stop when an install is declined.
+    setup = " ".join((folder / "references" / "setup.md").read_text().split())
     for needle in ("meshy skills read meshy-cli --format json", '`["skills", "read", "meshy-cli"]`', "never the shell",
                    "npm install -g meshy-cli@1", f"npm exec --yes --package=meshy-cli@{MIN_CLI} -- meshy skills read meshy-cli",
-                   "`unknown command \"skills\"`", "./meshy_output", "WORKSPACE", "JOB_DIR"):
+                   "`unknown command \"skills\"`", "./meshy_output", "WORKSPACE", "JOB_DIR",
+                   "Run `meshy --version` first", f"reports a version before {MIN_CLI}", "check the version again",
+                   "(`EACCES`, `EPERM` or `EROFS`)", f"still reports a version before {MIN_CLI} afterwards", "2.0 or newer",
+                   "declines the install", "forbids installing packages", "do not run the CLI another way"):
         require(needle in setup, f"{folder}: setup.md does not document {needle!r}")
     delivery = (folder / "references" / "delivery.md").read_text()
     for needle in ("thumbnail_url", "docs.meshy.ai/en/api/pricing", "--dry-run", "_meta.json"):

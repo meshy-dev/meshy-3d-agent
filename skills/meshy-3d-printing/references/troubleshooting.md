@@ -23,10 +23,6 @@ it failed, is for `meshy-cli/references/troubleshooting.md` to say, by its exit 
 - When the step itself has to be replaced, start it from the last good task's ID, within what
   the user agreed to spend ([delivery.md](delivery.md), *Cost*).
 
-Keep each stage's `{type, task_id, parent_task_id}` in your notes so the chain can be resumed; a
-task older than Meshy's retention (*Continuing from something that already exists* in
-[delivery.md](delivery.md)) is continued from the delivered file instead.
-
 ## A result that failed or disappoints
 
 A task that ended `FAILED`, or a model that does not look or measure as asked, is not a reason

@@ -23,9 +23,11 @@
   skill, with its sign-in rules for a stored login that cannot be read; the temporary package is
   pinned to `meshy-cli@1.1.1`. INSTALL.md installs the meshy-cli skill with the 3D skills.
 - The temporary package stands in for a global install only when npm cannot write its global
-  folder (`EACCES`, `EPERM` or `EROFS`). When the user or the host declines the install, or the
-  machine's policy forbids installing packages, the agent tells the user what the skills need and
-  stops, rather than running the CLI another way (setup, INSTALL.md and the README).
+  folder (`EACCES`, `EPERM` or `EROFS`), or when `meshy --version`, checked again after
+  installing, still reports a version before 1.1.1 (an older `meshy` first on `PATH`). When the
+  user or the host declines the install, or the machine's policy forbids installing packages, the
+  agent tells the user what the skills need and stops, rather than running the CLI another way
+  (setup, INSTALL.md and the README).
 - Validation: each skill's `requires` is checked, and given a CLI (`--cli`, or `MESHY_CLI_BIN`)
   that it carries the meshy-cli skill with every file and section the skills cite. The sign-in
   and recovery contract tests run the commands of the meshy-cli skill's own references, as the

@@ -167,7 +167,8 @@ def validate_skill(folder):
                    "`unknown command \"skills\"`", "./meshy_output", "WORKSPACE", "JOB_DIR",
                    "Run `meshy --version` first", f"reports a version before {MIN_CLI}", "check the version again",
                    "(`EACCES`, `EPERM` or `EROFS`)", f"still reports a version before {MIN_CLI} afterwards", "2.0 or newer",
-                   "declines the install", "forbids installing packages", "do not run the CLI another way"):
+                   "declines the install", "forbids installing packages", "do not run the CLI another way",
+                   "the plugin's own 3D skills", "cut short", "`.dsh/skills`"):
         require(needle in setup, f"{folder}: setup.md does not document {needle!r}")
     delivery = (folder / "references" / "delivery.md").read_text()
     for needle in ("thumbnail_url", "docs.meshy.ai/en/api/pricing", "--dry-run", "_meta.json"):

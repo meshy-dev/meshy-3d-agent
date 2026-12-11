@@ -28,6 +28,10 @@
   user or the host declines the install, or the machine's policy forbids installing packages, the
   agent tells the user what the skills need and stops, rather than running the CLI another way
   (setup, INSTALL.md and the README).
+- DeepSeek Harness: the Meshy plugin's own 3D skills are the ones for that host. A copy of these
+  skills added to a project there reads the meshy-cli skill through the plugin's `meshy` tool;
+  when that tool has no `skills` command, or cuts a file short, the agent asks the user to remove
+  the copy so the plugin's skills apply again, and stops.
 - Validation: each skill's `requires` is checked, and given a CLI (`--cli`, or `MESHY_CLI_BIN`)
   that it carries the meshy-cli skill with every file and section the skills cite. The sign-in
   and recovery contract tests run the commands of the meshy-cli skill's own references, as the

@@ -12,10 +12,13 @@ session.
 
 ## 1. Read the meshy-cli skill
 
-In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set), call the plugin's `meshy` tool
-with `args` `["skills", "read", "meshy-cli"]`, never the shell, and install nothing; when that tool
-has no `skills` command, the plugin is older than these skills: ask the user to update the Meshy
-plugin, and stop before any other Meshy command.
+In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set), the plugin's own 3D skills are
+the ones meant for this host; this copy works there only when the plugin's tool can read the
+whole meshy-cli skill. Call the plugin's `meshy` tool with `args` `["skills", "read", "meshy-cli"]`,
+never the shell, and install nothing. When that tool has no `skills` command, or a file it reads
+back is cut short (it ends `… (cut; N characters)`), ask the user to remove this copy of the 3D
+skills from the project's skill folder (`.dsh/skills` or `.agents/skills`), so the plugin's own
+skills apply again, and stop before any other Meshy command.
 
 Everywhere else, these skills need the CLI at 1.1.1 or a later 1.x, also when the meshy-cli skill
 is installed with your skills. Run `meshy --version` first, without asking. When there is no

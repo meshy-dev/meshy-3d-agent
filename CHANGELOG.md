@@ -18,6 +18,10 @@
   on its `y` range, as Meshy's multicolor export maps the GLB's axes;
   with no 3MF reader it is reported as measured on the resize's GLB, not on the 3MF. The
   printing entry and the print-size summary point to section 3 for which models are resized.
+- Print analysis of a GLB the user brought that keeps its own size checks walls at its own height,
+  read in metres with `meshy inspect model` and passed in millimetres; when it cannot be read, the
+  walls are reported as not checked at that size. A 3MF made without a resize is reported as
+  measured or not checked, without assuming its size.
 - DeepSeek Harness: a job notice too long to carry the CLI's envelope says to read the job's
   output with `job_output`; the agent now reads the envelope there. Local work (inspecting,
   preparing or measuring a file, finding or starting a slicer) checks the plugin's CLI with

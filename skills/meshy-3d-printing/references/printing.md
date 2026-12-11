@@ -158,8 +158,11 @@ input only) or `--intended-print-longest-side-mm N`, to the analysis create. Use
 size rather than inventing one; the size only sets the check, it does not scale the model. When no
 size was given but the job is resized to one later (a multicolor print of a generated model takes
 the size [delivery](delivery.md) assumes, about 100 mm tall), pass that size here, so the walls are
-checked at the size delivered; for a GLB the user brought that keeps its own size, pass its own
-height, from `meshy inspect model` on a local copy.
+checked at the size delivered. For a GLB the user brought that keeps its own size, pass its own
+height: `meshy inspect model` on a local copy gives `result.bounds.height` in metres, so pass it
+times 1000 (0.12 m is `--intended-print-height-mm 120`). When that height cannot be read, or the
+analysis refuses it, analyze without a size and say the walls were not checked at the file's
+own size.
 
 Read `result.task.output.printability`: `status` (`healthy`, `warning`, `error` or `unknown`,
 the worse of the mesh checks and `thin_walls.status`), `error_count`, `warning_count`,
@@ -283,8 +286,8 @@ Read it with a ZIP and XML reader the host already has. With none, measure the G
 3MF was made from, here the resize's (or a file the user brought, given as it is), and report the
 number as measured on that GLB, not on the 3MF, saying a width or depth was not checked on the
 3MF: `inspect model` gives `result.bounds.height` and `result.bounds.size` in metres. A 3MF made
-from a Meshy task without a resize (the last route above) is not at that task's size: with no
-reader, report its size as not checked.
+without a resize need not have its input's size: with no reader, report its size as not
+checked.
 
 ```bash
 meshy download RESIZE_ID --asset model_urls.glb -o "JOB_DIR/check-RESIZE_ID.glb" --workspace "WORKSPACE" --format json
@@ -293,8 +296,8 @@ meshy inspect model "JOB_DIR/check-RESIZE_ID.glb" --format json
 
 For a 3MF made from a resize, a size that does not match the request is rework
 ([delivery](delivery.md), *Cost*): report what was measured and what was asked, and check first
-that multicolor was given the resize. A 3MF made without one has its file's size by design: report
-that size, measured or not checked, and the size to set in the slicer. Then open the 3MF:
+that multicolor was given the resize. For a 3MF made without one, report its size as measured or
+as not checked, and, when the request set a size, the size to set in the slicer. Then open the 3MF:
 
 ```bash
 meshy slicer open --slicer SLICER_ID --file DOWNLOADED_3MF_PATH --format json

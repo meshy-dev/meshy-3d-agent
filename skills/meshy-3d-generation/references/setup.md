@@ -27,17 +27,19 @@ and check the version again:
 npm install -g meshy-cli@1
 ```
 
-Install at most once, and never with `sudo`. When the install is refused (permissions, a managed
-machine, a sandbox), when `meshy --version` still reports a version before 1.1.1 afterwards, or
-when it reports 2.0 or newer (keep that one: something else may rely on it), run the pinned
-temporary package instead. It installs nothing, and the job's other commands run through it the
-same way (`meshy-cli/references/setup.md`, section 1):
+Install at most once, and never with `sudo`. When npm cannot write its global folder (`EACCES`
+or `EPERM`), when `meshy --version` still reports a version before 1.1.1 afterwards, or when it
+reports 2.0 or newer (keep that one: something else may rely on it), run the pinned temporary
+package instead. It installs nothing, and the job's other commands run through it the same way
+(`meshy-cli/references/setup.md`, section 1):
 
 ```bash
 npm exec --yes --package=meshy-cli@1.1.1 -- meshy skills read meshy-cli --format json
 ```
 
-No `npm` at all means the user installs Node.js (any current release ships npm) or the CLI
+When the user or the host declines the install, or the machine's policy forbids installing
+packages, do not run the CLI another way: tell the user what these skills need, and stop. No
+`npm` at all means the user installs Node.js (any current release ships npm) or the CLI
 themselves: report that and stop.
 
 Then read the meshy-cli skill from that CLI (through the temporary package when that is the

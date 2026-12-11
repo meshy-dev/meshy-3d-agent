@@ -38,9 +38,10 @@ name none — with a rendered preview alongside it and the task IDs for whatever
 Two more things worth knowing:
 
 - **The agent installs the CLI.** With no `meshy` (or a 0.x one, or a 1.x before 1.1.1), it runs
-  `npm install -g meshy-cli@1`. Where a global install is not allowed, or a newer major version
-  is already installed, it runs the pinned package temporarily instead
-  (`npm exec --yes --package=meshy-cli@1.1.1 -- meshy …`).
+  `npm install -g meshy-cli@1`. Where npm cannot write its global folder, or a newer major
+  version is already installed, it runs the pinned package temporarily instead
+  (`npm exec --yes --package=meshy-cli@1.1.1 -- meshy …`); where you decline the install, or the
+  machine's policy forbids it, it stops and says so.
 - **Local print work needs no account.** Rescaling an OBJ or opening a 3MF in a slicer runs
   entirely on your machine — no login, no balance check, no credits.
 

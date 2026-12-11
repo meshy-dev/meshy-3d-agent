@@ -187,11 +187,12 @@ Exit 0 means the session works: continue with this account. **No new login.** Ex
 - Not a refusal either: an `error.message` starting `The stored login cannot be read`, from
   either command (`auth status` still lists the profile in `result.profiles`, with no `kind` and
   no `needs_login`). The login is stored, but the key that opens it (section 5) cannot be used
-  here, and the site was never asked. Start no login; the rest of the message says why. A key
-  that `could not be read` is usually an OS keychain that is locked or out of reach (a sandbox,
-  an SSH session): ask the user to unlock it, or run the same command again outside the sandbox,
-  then repeat the free check. A key that is gone, unusable or does not match will not come back
-  that way: tell the user. Sign in again only when the user agrees to, and then as the next
+  here, and the site was never asked. Start no login; the rest of the message says why. A
+  `keychain`, `dpapi` or `secret-service` key that `could not be read` is usually an OS store that
+  is locked or out of reach (a sandbox, an SSH session): ask the user to unlock it, or run the same
+  command again outside the sandbox, then repeat the free check. Any other reason (the `file` key,
+  or a key that is gone, unusable or does not match) will not come back that way: tell the user.
+  Sign in again only when the user agrees to, and then as the next
   bullet says, with the job's `--profile` or else `result.active_profile` as its PROFILE; never
   with a plain `meshy auth login`, which writes `default` and makes it active.
 - `kind: "oauth"` from `source: "file"`, or `needs_login`: the stored login expired or was
@@ -202,7 +203,7 @@ Exit 0 means the session works: continue with this account. **No new login.** Ex
   the CLI did not write can land in another profile or on the other site (a plain `auth login`
   writes `default`, for the active profile's site). Stop before any paid step and ask the user to
   sign that profile in again in their own terminal, on the job's own API base and credentials
-  settings, as `error.hint` says.
+  settings.
   On a production site that is `meshy auth login --profile PROFILE --region global|cn`; on any
   other API base it is `meshy auth login --profile PROFILE --base-url-v2 BASE` with the job's
   base, and the job's `MESHY_CONFIG_DIR` or `MESHY_CREDENTIALS_PATH` unchanged, so the login

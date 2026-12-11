@@ -43,10 +43,10 @@ answer. Keep the same explicit `--api-key-file` if that is the selected source.
   user, not replaced by a login. Do not delete profiles.
 - **Stored login cannot be read** (exit 3, `auth`, an `error.message` starting `The stored login
   cannot be read`; `auth status` still lists the profile): neither a refusal nor a missing login.
-  The rest of the message says why: a key that `could not be read` is usually a locked or
-  out-of-reach OS keychain (a sandbox, an SSH session), so ask the user to unlock it or run the
-  command outside the sandbox, and check again; a key that is gone or does not match will not come
-  back that way. Sign in again only when the user agrees, as [setup.md](setup.md) section 2 says.
+  The rest of the message says why: a `keychain`, `dpapi` or `secret-service` key that `could not
+  be read` is usually a locked or out-of-reach OS store (a sandbox, an SSH session), so ask the user
+  to unlock it or run the command outside the sandbox, and check again; any other reason (the
+  `file` key, or a key that is gone or does not match) will not come back that way. Sign in again only when the user agrees, as [setup.md](setup.md) section 2 says.
   Do not delete profiles.
 - **Refresh failure**: a still-valid access token may keep working; an expired one cannot.
   Exit 3 whose message says the refresh needs to write the credentials file means a sandbox, not

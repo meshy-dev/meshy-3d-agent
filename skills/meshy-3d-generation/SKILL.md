@@ -54,9 +54,9 @@ Local-only work stops there.
 
 Cloud work reuses a working session: `auth status`, then the free `balance get`.
 A stored login the site
-stopped accepting is handled as Setup, section 2 says, never with a new first login. With no
-credential at all, run `auth login` (with `--region cn` for a user in mainland China) as Setup,
-section 3 describes:
+stopped accepting, or one this shell cannot read, is handled as Setup, section 2 says, never with
+a new first login. With no credential at all (`auth status` lists no `profiles`), run `auth login`
+(with `--region cn` for a user in mainland China) as Setup, section 3 describes:
 show its URL and user code in **commentary/progress, not a final answer**, wait on that same
 command in this turn, confirm with `balance get`, then continue the original request. Browser
 approval stays with the user; credentials never belong in chat, and only the CLI touches its

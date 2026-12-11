@@ -19,8 +19,10 @@ test -n "$DSH_MESHY_CLI" && echo meshy-dsh
 
 When that prints `meshy-dsh`, check which CLI the plugin ships before anything else. Call the
 plugin's `meshy` tool with `args` `["auth", "status"]`: it is free and only reads the stored
-sign-in (that tool takes no bare `--version`). Read the `schema_version` of the envelope it
-returns, whether `ok` is true or false:
+sign-in (that tool takes no bare `--version`). When the job is local only (inspecting, preparing
+or measuring a file, finding or starting a slicer), call it with `["slicer", "detect"]` instead,
+which needs no sign-in, and check `auth status` only before the first cloud command. Read the
+`schema_version` of the envelope it returns, whether `ok` is true or false:
 
 - `meshy.cli/v2`: the plugin ships CLI 1.x, which runs these recipes. Go on below.
 - `meshy.cli/v1` or any other value: the plugin's CLI is not 1.x (plugin releases before CLI 1.x
@@ -35,8 +37,10 @@ returns, whether `ok` is true or false:
 
 Either way, do not install or run another CLI there: the plugin holds the sign-in.
 
-On `meshy.cli/v2`, run every recipe through that same `meshy` tool, never in the shell, install
-nothing, and go on to section 2. Its `args` are the recipe's arguments after `meshy`, one item per
+On `meshy.cli/v2`, run every recipe through that same `meshy` tool, never in the shell, and
+install nothing. A local-only job then runs its local recipes without sections 2 and 3; any other
+job, or a local one at its first cloud command, goes on to section 2.
+Its `args` are the recipe's arguments after `meshy`, one item per
 argument: `meshy download TASK_ID --list --format json` becomes
 `["download", "TASK_ID", "--list"]`. The tool runs the plugin's CLI signed in as the user, in the
 session's workspace, and returns the CLI's envelope. Where the recipes assume a shell, it works
@@ -45,9 +49,11 @@ this way instead:
 - **Arguments.** Nothing is quoted or escaped: a path with spaces or non-ASCII characters is one
   item as it is. Leave out `--format json` and `--workspace WORKSPACE`: the plugin sets both
   itself, and its workspace is the session's. So `WORKSPACE` (section 4) is the session
-  workspace: relative paths resolve there, `JOB_DIR` and every `-o` path go inside it, and the
-  CLI refuses a path outside it (`local_io`). When the user named one outside, say so and offer a
-  path inside it.
+  workspace: relative paths resolve there, and `JOB_DIR` and every `-o` path go inside it. The
+  CLI refuses to write outside it, and a command that saves files may refuse an input outside it
+  too (`local_io`, as `mesh prepare-print` does), while a check that only reads, such as
+  `inspect model`, takes one. When a path the user named is refused, say so and offer one inside
+  the workspace.
 - **Results.** The tool returns the envelope, not the exit code: where a recipe names an exit
   code, go by `ok` and `error.code`. Exit 0 is `ok: true`; 8 is `timed_out`, 12 `check_failed`
   (an `inspect faces` count over the limit), 13 `check_unknown` and 130 `interrupted`; the other
@@ -56,11 +62,17 @@ this way instead:
   user before it runs. Pass `estimated_credits` and `estimate_source` with it from the sources in
   [delivery.md](delivery.md), *Cost* (`make --dry-run` or the published price list), never a
   guess; leave both out when neither source covers the step. A declined command spent nothing
-  and is the user's no to that step: do not send it again unasked.
+  and is the user's no to that step: do not send it again unasked. With no one to ask (the tool
+  says approval is unavailable in this session, as in an unattended run), it spent nothing
+  either: paid steps cannot run there, so the defaults of [delivery.md](delivery.md), *When
+  nobody can answer*, apply to the free steps only. Deliver what exists and list each paid step
+  not run, with its estimate, in the hand-over.
 - **Waiting.** `make`, `tasks wait`, `tasks stream` and any command run with `--wait` run as
   background jobs: when the tool says it started one, it returns at once, and a notice with the
   CLI's envelope arrives when the command ends. When it returns the envelope itself (a
   `make --dry-run` always does, and so does a job that could not start), read that as the result.
+  A notice too long to carry the envelope says to read the job's output with `job_output`
+  instead: call that tool with the job's id and read the envelope from what it returns.
   The notice stands in for the skills' rule, here and in [delivery.md](delivery.md), *Waiting*,
   to keep the turn open on a running command: do not poll the job, run it again or keep the turn
   busy waiting for it. Where a recipe waits with `tasks wait TASK_ID`, follow the task with
@@ -80,7 +92,9 @@ this way instead:
   when there is one. Skip `meshy view` wherever the skills run or offer it.
 
 The shell there cannot store a login either, so never run `auth login`, set `MESHY_CONFIG_DIR` or
-copy a credential file in it. A missing or refused sign-in goes to the plugin, whatever `source`
+copy a credential file in it. Local work (inspecting, preparing or measuring a file, finding or
+starting a slicer) needs no sign-in: do it even when `auth status` reports none. For cloud work
+a missing or refused sign-in goes to the plugin, whatever `source`
 `auth status` reports (the tool's CLI reads the sign-in the plugin stored, so it can say `file`):
 the sign-in branches of sections 2 and 3 and of [troubleshooting.md](troubleshooting.md), and an
 `error.recovery.command` that signs in, do not apply there. The exception is a refused API key
@@ -340,7 +354,9 @@ environment key, a key file or the plugin's session supplies the credential.
 
 In DeepSeek Harness an exported `MESHY_API_KEY` never reaches the CLI (dsh removes
 credential-shaped variables), and the plugin's `meshy` tool refuses `--api-key-file`: the
-plugin's sign-in (section 1) is the credential there.
+plugin's sign-in (section 1) is the credential there. That tool's CLI reads the sign-in the
+plugin stored, not the plugin's session, so through the tool `--profile NAME` still picks another
+profile the user stored.
 
 There is no automatic `.env` discovery. If the user chooses a project key file, pass its
 explicit path on authenticated commands. `auth status --api-key-file ./.env` reports it as

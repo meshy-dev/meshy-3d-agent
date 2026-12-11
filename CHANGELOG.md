@@ -1,5 +1,43 @@
 # Changelog
 
+## [1.0.2] - Unreleased
+
+### Fixed
+
+- Multicolor print size: a model the user brought (an external GLB) keeps its own size unless they
+  ask for another. With no size given, or when they ask to keep it, it goes to multicolor without a
+  paid resize; a too dense one is remeshed and the remesh resized back to the file's own height
+  when it can be read, since a remesh need not keep it.
+  A width or depth that is not the longest side is set through
+  the height, measured with `meshy inspect model` on the GLB the resize takes (the counted model,
+  or after a remesh the remesh's); when it cannot be measured, no resize is made and the
+  hand-over gives the size to set in the slicer.
+- The 3MF is measured before a slicer starts on it or it is delivered, not before it is opened: a
+  host that opens a saved 3MF on its own, as the DeepSeek Harness plugin's Studio does, may show
+  it first. A width or depth is checked on the 3MF itself: a width on its `x` range and a depth
+  on its `y` range, as Meshy's multicolor export maps the GLB's axes;
+  with no 3MF reader it is reported as measured on the resize's GLB, not on the 3MF. The
+  printing entry and the print-size summary point to section 3 for which models are resized.
+- Print analysis of a GLB the user brought that keeps its own size checks walls at its own height,
+  read in metres with `meshy inspect model` and passed in millimetres; when it cannot be read, the
+  walls are reported as not checked at that size. A 3MF made without a resize is reported as
+  measured or not checked, without assuming its size.
+- DeepSeek Harness: a job notice too long to carry the CLI's envelope says to read the job's
+  output with `job_output`; the agent now reads the envelope there. Local work (inspecting,
+  preparing or measuring a file, finding or starting a slicer) checks the plugin's CLI with
+  `["slicer", "detect"]`, which needs no sign-in, instead of `["auth", "status"]`, and goes on
+  without a sign-in; `auth status` is checked before the first cloud command. With a browser sign-in, Creative Lab runs under an API-key profile the
+  user already stored and names, when `auth status --profile NAME` reports an API key on the
+  job's own site, as the Meshy plugin allows from its 0.5.2; without one it is still not
+  available there. Setup says that the plugin's `meshy` tool reads the sign-in the plugin stored,
+  so `--profile` picks another stored profile there.
+- DeepSeek Harness: an unattended run takes the defaults of *When nobody can answer* for the free
+  steps only, since nobody can approve a paid command there; the hand-over lists each paid step
+  that did not run, with its estimate, including the multicolor stages of a print when no slicer
+  was found. Setup no longer says that every path outside the session's
+  workspace is refused: the CLI refuses to write outside it, a command that saves files may refuse
+  an input outside it too, and a check that only reads, such as `inspect model`, takes one.
+
 ## [1.0.1] - 2026-12-10
 
 ### Fixed

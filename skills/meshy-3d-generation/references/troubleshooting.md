@@ -14,16 +14,13 @@ model · Creative Lab.
 
 A delivered model is usually several tasks: a generation, then a texture, a remesh, a resize, a
 conversion, a rig or a print preparation, each started from the one before by its task ID. When
-one step goes wrong, recover that step as `meshy-cli/references/troubleshooting.md` says for its
-exit code and `error.code`: it decides whether a task was created, and whether to wait, look the
-task up, correct the input or submit once more. A chain adds three rules:
+one step goes wrong, whether that step can be waited on, saved or submitted again, and whether
+it failed, is for `meshy-cli/references/troubleshooting.md` to say, by its exit code and
+`error.code`. A chain adds two rules:
 
-- Keep every task before that step. Never generate again, or redo an earlier stage, to get past
-  a failed later stage or to obtain a missing file.
-- A step whose task ID you have is continued, not replaced: wait again on that same task, or
-  save its files again.
-- A step that does need a new paid task (a create meshy-cli says to submit again, or a
-  replacement for a task that ended `FAILED`) starts from the last good task's ID, within what
+- Keep every task before that step. Never redo an earlier stage to get past a failed later one,
+  or to obtain a missing file.
+- When the step itself has to be replaced, start it from the last good task's ID, within what
   the user agreed to spend ([delivery.md](delivery.md), *Cost*).
 
 Keep each stage's `{type, task_id, parent_task_id}` in your notes so the chain can be resumed; a

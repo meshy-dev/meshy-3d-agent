@@ -14,14 +14,18 @@
   meshy-cli from that CLI (`meshy skills read meshy-cli`), even beside an installed copy, which
   can be older, what the recipes take
   from it (`WORKSPACE`, `JOB_DIR`, one identity per job), one session for both skills, recovering
-  a chain of tasks (the failed step is recovered as meshy-cli says for its error; the chain keeps
-  every earlier task, continues a step whose task ID it has, and starts a new paid task only
-  from the last good one and within the agreed spend), a failed or disappointing result, a plan that does not cover an image model, and where Creative
+  a chain of tasks (meshy-cli decides whether the failed step can be waited on, saved or
+  submitted again; the chain keeps every earlier task, and a step that has to be replaced starts
+  from the last good one, within the agreed spend), a failed or disappointing result, a plan that does not cover an image model, and where Creative
   Lab recovery is described. Other references point at the meshy-cli file and section they mean,
   by the path `meshy skills read` takes (`meshy-cli/references/auth.md`).
 - The skills need Meshy CLI 1.1.1 or later, the first release on npm that carries the meshy-cli
   skill, with its sign-in rules for a stored login that cannot be read; the temporary package is
   pinned to `meshy-cli@1.1.1`. INSTALL.md installs the meshy-cli skill with the 3D skills.
+- The temporary package stands in for a global install only when npm cannot write its global
+  folder (`EACCES`, `EPERM` or `EROFS`). When the user or the host declines the install, or the
+  machine's policy forbids installing packages, the agent tells the user what the skills need and
+  stops, rather than running the CLI another way (setup, INSTALL.md and the README).
 - Validation: each skill's `requires` is checked, and given a CLI (`--cli`, or `MESHY_CLI_BIN`)
   that it carries the meshy-cli skill with every file and section the skills cite. The sign-in
   and recovery contract tests run the commands of the meshy-cli skill's own references, as the

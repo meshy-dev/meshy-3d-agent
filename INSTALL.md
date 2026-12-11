@@ -88,12 +88,12 @@ meshy balance get --format json
 If `balance get` exits 0, the session works: skip to Step 4. Sign in only when `auth status`
 exits 3 with an empty `result.profiles` (no credential is stored). Before the checks below: when
 either command exits 3 with an `error.message` that starts with `The stored login cannot be
-read`, the login is still stored but this shell cannot open it. Do not sign in. The rest of the
-message says why: a `keychain`, `dpapi` or `secret-service` key that `could not be read` is
-usually an OS store that is locked or out of reach (a sandbox, an SSH session), so ask the user to
-unlock it, or run both commands again outside the sandbox, then check again; any other reason (the
-`file` key, or a key that is gone or does not match) will not come back that way, so tell the
-user. Only if the user agrees to sign in again, do it as for a login the
+read`, the login is still stored but this shell cannot open it. Do not sign in; follow the reason
+the rest of the message gives. A key that is corrupt, gone or unusable, or a value that does not
+match it, will not come back by restoring access: tell the user that reason. Any other reason is
+access to the key (a locked OS keychain, a key file this user may not read, a sandbox or SSH
+session that cannot reach the OS store): ask the user to restore it, or run both commands again
+outside the sandbox, then check again. Only if the user agrees to sign in again, do it as for a login the
 site stopped accepting, below. A stored login the site stopped accepting (`auth status` exits 3
 with `needs_login`, or `balance get` exits 3 while status showed `"kind": "oauth"` with
 `"source": "file"`) is signed in again as section 2 of

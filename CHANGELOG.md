@@ -6,9 +6,10 @@
 
 - Sign-in: a stored login this shell cannot read is no longer taken for a missing one. When
   `auth status` or `balance get` exits 3 with an `error.message` starting `The stored login cannot
-  be read` (for example, the OS keychain that holds its key is locked), the agent asks the user to
-  unlock the keychain or runs the check outside the sandbox, as the message's reason suggests, and
-  signs that profile in again only when the user agrees. A first login starts only when
+  be read` (for example, the OS keychain that holds its key is locked), the agent follows the reason
+  the message gives: the user restores access to the key (or the check runs outside the sandbox),
+  or a key that is corrupt, gone or does not match is reported. It signs that profile in again only
+  when the user agrees. A first login starts only when
   `result.profiles` is empty; before, a plain `meshy auth login` here wrote the `default` profile
   and made it active.
 - Sign-in again: the login the CLI names in `error.recovery.command` is run only when its

@@ -187,11 +187,13 @@ Exit 0 means the session works: continue with this account. **No new login.** Ex
 - Not a refusal either: an `error.message` starting `The stored login cannot be read`, from
   either command (`auth status` still lists the profile in `result.profiles`, with no `kind` and
   no `needs_login`). The login is stored, but the key that opens it (section 5) cannot be used
-  here, and the site was never asked. Start no login; the rest of the message says why. A
-  `keychain`, `dpapi` or `secret-service` key that `could not be read` is usually an OS store that
-  is locked or out of reach (a sandbox, an SSH session): ask the user to unlock it, or run the same
-  command again outside the sandbox, then repeat the free check. Any other reason (the `file` key,
-  or a key that is gone, unusable or does not match) will not come back that way: tell the user.
+  here, and the site was never asked. Start no login; the rest of the message gives the reason,
+  and the next step follows it. When it says the key is corrupt, gone or unusable, or the value
+  does not match it or has an unknown format, restoring access will not help: tell the user that
+  reason. Any other reason is access to the key, such as a locked OS keychain, a key file this
+  user may not read (`permission denied`), or a sandbox or SSH session that cannot reach the OS
+  store: ask the user to restore it (unlock the keychain, give the key file back its read
+  permission), or run the same command again outside the sandbox, then repeat the free check.
   Sign in again only when the user agrees to, and then as the next
   bullet says, with the job's `--profile` or else `result.active_profile` as its PROFILE; never
   with a plain `meshy auth login`, which writes `default` and makes it active.

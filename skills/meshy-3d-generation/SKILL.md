@@ -35,7 +35,8 @@ parameters are uncertain.
 ## First use and authorization
 
 In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set) first call the plugin's `meshy`
-tool with `args` `["auth", "status"]`: go on only when its envelope's `schema_version` is
+tool with `args` `["auth", "status"]` (`["slicer", "detect"]` for local-only work, which needs no
+sign-in): go on only when its envelope's `schema_version` is
 `meshy.cli/v2`, and otherwise stop before any other Meshy command, as Setup, section 1 says. Then
 run every command through that tool, never in the shell: its `args` are the command's arguments
 after `meshy`, one item per argument. The plugin sets the JSON output and the session's workspace

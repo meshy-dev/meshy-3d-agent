@@ -19,8 +19,10 @@ test -n "$DSH_MESHY_CLI" && echo meshy-dsh
 
 When that prints `meshy-dsh`, check which CLI the plugin ships before anything else. Call the
 plugin's `meshy` tool with `args` `["auth", "status"]`: it is free and only reads the stored
-sign-in (that tool takes no bare `--version`). Read the `schema_version` of the envelope it
-returns, whether `ok` is true or false:
+sign-in (that tool takes no bare `--version`). When the job is local only (inspecting, preparing
+or measuring a file, finding or starting a slicer), call it with `["slicer", "detect"]` instead,
+which needs no sign-in, and check `auth status` only before the first cloud command. Read the
+`schema_version` of the envelope it returns, whether `ok` is true or false:
 
 - `meshy.cli/v2`: the plugin ships CLI 1.x, which runs these recipes. Go on below.
 - `meshy.cli/v1` or any other value: the plugin's CLI is not 1.x (plugin releases before CLI 1.x

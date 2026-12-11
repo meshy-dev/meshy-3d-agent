@@ -69,6 +69,22 @@ REMOVED_COMMANDS = {
 REQUIRES = {"bins": ["meshy"], "skills": ["meshy-cli"]}
 CLI_SKILLS = ("meshy-cli",)
 CLI_SKILL_PATH = re.compile(r"`((?:%s)(?:/[A-Za-z0-9_.-]+)+\.md)`(?:,\s+sections?\s+(\d+)(?:\s+and\s+(\d+))?)?" % "|".join(CLI_SKILLS))
+# The install decisions setup.md makes, each as the action of one sentence and the conditions that
+# sentence must name (see validate_skill).
+SETUP_DECISIONS = (
+    ("Run `meshy --version` first", ("without asking",)),
+    ("install the newest 1.x", ("there is no `meshy`", f"a version before {MIN_CLI}", "`unknown command \"skills\"`",
+                                "check the version again")),
+    ("run the pinned temporary package instead", ("(`EACCES`, `EPERM` or `EROFS`)",
+                                                  f"still reports a version before {MIN_CLI} afterwards", "2.0 or newer")),
+    ("the job's other commands run through it", ()),
+    ("Then read the meshy-cli skill from that CLI", ("through the temporary package when that is the runner",)),
+    ("do not run the CLI another way", ("the user or the host declines the install",
+                                        "the machine's policy forbids installing packages", "tell the user", "and stop")),
+    ("the plugin's own 3D skills are", ()),
+    ("ask the user to remove this copy", ("that tool has no `skills` command", "is cut short", "`.dsh/skills`",
+                                          "the plugin's own skills apply again", "stop before any other Meshy command")),
+)
 # Commands generated from the v2 API: reads go through `tasks get/wait`, so only `create` follows.
 API_RESOURCES = ("text-to-3d", "image-to-3d", "multi-image-to-3d", "retexture", "remesh", "convert", "resize",
                  "uv-unwrap", "rigging", "text-to-image", "image-to-image", "text-to-motion", "relief")
@@ -159,17 +175,19 @@ def validate_skill(folder):
     # Each skill can reach the meshy-cli skill on its own: installed, read from the CLI (also through
     # the DeepSeek Harness plugin's tool, or the pinned temporary package), or after installing a CLI
     # that carries it; and it names the placeholders its recipes take from it.
-    # The install decisions are checked too: the version check before and after installing, the
-    # three cases that take the temporary package, and the stop when an install is declined.
     setup = " ".join((folder / "references" / "setup.md").read_text().split())
     for needle in ("meshy skills read meshy-cli --format json", '`["skills", "read", "meshy-cli"]`', "never the shell",
                    "npm install -g meshy-cli@1", f"npm exec --yes --package=meshy-cli@{MIN_CLI} -- meshy skills read meshy-cli",
-                   "`unknown command \"skills\"`", "./meshy_output", "WORKSPACE", "JOB_DIR",
-                   "Run `meshy --version` first", f"reports a version before {MIN_CLI}", "check the version again",
-                   "(`EACCES`, `EPERM` or `EROFS`)", f"still reports a version before {MIN_CLI} afterwards", "2.0 or newer",
-                   "declines the install", "forbids installing packages", "do not run the CLI another way",
-                   "the plugin's own 3D skills", "cut short", "`.dsh/skills`"):
+                   "./meshy_output", "WORKSPACE", "JOB_DIR"):
         require(needle in setup, f"{folder}: setup.md does not document {needle!r}")
+    # Each install decision is one sentence: its action, with every condition that leads to it. A
+    # condition dropped from that sentence fails here, even where its words appear elsewhere.
+    sentences = [s for chunk in setup.split("```") for s in re.split(r"(?<=\.)\s+", chunk)]
+    for action, conditions in SETUP_DECISIONS:
+        found = [s for s in sentences if action in s]
+        require(found, f"{folder}: setup.md has no sentence that says {action!r}")
+        for condition in conditions:
+            require(any(condition in s for s in found), f"{folder}: setup.md says {action!r} without {condition!r} in that sentence")
     delivery = (folder / "references" / "delivery.md").read_text()
     for needle in ("thumbnail_url", "docs.meshy.ai/en/api/pricing", "--dry-run", "_meta.json"):
         require(needle in delivery, f"{folder}: delivery.md does not document {needle!r}")

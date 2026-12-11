@@ -34,9 +34,9 @@
   the copy so the plugin's skills apply again, and stops.
 - Validation: each skill's `requires` is checked, and given a CLI (`--cli`, or `MESHY_CLI_BIN`)
   that it carries the meshy-cli skill with every file and section the skills cite. Section 1 of
-  the setup, which holds the install decisions, is pinned word for word. The sign-in
-  and recovery contract tests run the commands of the meshy-cli skill's own references, as the
-  CLI under test carries them.
+  the setup, which holds the install decisions, is pinned word for word, heading included. The
+  sign-in and recovery contract tests run the commands of the meshy-cli skill's own references,
+  as the CLI under test carries them.
 
 ### Fixed
 

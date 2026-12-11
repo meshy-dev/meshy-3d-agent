@@ -70,9 +70,12 @@ REQUIRES = {"bins": ["meshy"], "skills": ["meshy-cli"]}
 CLI_SKILLS = ("meshy-cli",)
 CLI_SKILL_PATH = re.compile(r"`((?:%s)(?:/[A-Za-z0-9_.-]+)+\.md)`(?:,\s+sections?\s+(\d+)(?:\s+and\s+(\d+))?)?" % "|".join(CLI_SKILLS))
 # setup.md, section 1, makes the install decisions: when to install, when to run the pinned temporary
-# package, when to stop, and where to read the meshy-cli skill from. Its text is pinned here word for
-# word (line breaks may move), so a change to any of them fails validation until this copy changes too.
+# package, when to stop, and where to read the meshy-cli skill from. Its text, heading included, is
+# pinned here word for word (line breaks may move), so a change to any of them fails validation until
+# this copy changes too.
 SETUP_SECTION_1 = f'''
+## 1. Read the meshy-cli skill
+
 In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set), the plugin's own 3D skills are
 the ones meant for this host; this copy works there only when the plugin's tool can read the
 whole meshy-cli skill. Call the plugin's `meshy` tool with `args` `["skills", "read", "meshy-cli"]`,
@@ -210,7 +213,7 @@ def validate_skill(folder):
     # the DeepSeek Harness plugin's tool, or the pinned temporary package), or after installing a CLI
     # that carries it; and it names the placeholders its recipes take from it.
     setup = (folder / "references" / "setup.md").read_text()
-    section = re.search(r"^## 1\. .*?\n(.*?)^## 2\. ", setup, re.S | re.M)
+    section = re.search(r"^(## 1\. .*?)^## 2\. ", setup, re.S | re.M)
     require(section, f"{folder}: setup.md has no section 1 followed by section 2")
     got, want = section.group(1).split(), SETUP_SECTION_1.split()
     if got != want:

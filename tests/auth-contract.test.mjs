@@ -165,7 +165,7 @@ test('a stored login whose key cannot be read is listed, sends nothing, and work
     assert.match(status.error.hint, /^Unlock the OS keychain and retry/);
   }
   const named = output(await f.run(STATUS, { extraEnv: production }), 3);
-  assert.equal(named.error.recovery.command, 'meshy auth login --profile work --region global', 'the login it names keeps the profile and its site');
+  assert.equal(named.error.recovery.command, 'meshy auth login --profile work --region global', 'the login it names keeps the profile and the region it was stored for');
 
   const balance = output(await f.run(BALANCE), 3);
   assert.equal(balance.error.code, 'auth');

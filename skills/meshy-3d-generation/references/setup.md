@@ -166,7 +166,11 @@ accepts it:
   absent). Confirm it with the free balance call below.
 - exit 3, `ok: false`, `error.code: "auth"`, `result.authenticated: false`: no usable credential.
   With `result.needs_login` the site stopped accepting that stored login: sign the same profile
-  in again, as the first bullet below says. Without it, log in (next section).
+  in again, as the bullet below that names `needs_login` says. Without it, `result.profiles`
+  tells the rest apart: empty means nothing is stored, so log in (next section). A listed
+  profile with an `error.message` starting `The stored login cannot be read` is a stored login
+  this shell cannot open: handle it as the bullet below with that message says, not with a new
+  login.
 
 ```bash
 meshy balance get --format json
@@ -180,6 +184,15 @@ Exit 0 means the session works: continue with this account. **No new login.** Ex
   credentials file and no `error.recovery`; `auth status` still shows the login. It is fine as
   it is: run the same command again outside the sandbox (section 5), asking the user to allow
   that if the host requires approval, and start no login.
+- Not a refusal either: an `error.message` starting `The stored login cannot be read`, from
+  either command (`auth status` still lists the profile in `result.profiles`, with no `kind` and
+  no `needs_login`). The login is stored, but the key the OS keeps for it (section 5) cannot be
+  read here: the keychain is locked or out of reach (a sandbox, an SSH session), and the site was
+  never asked. Start no login: ask the user to unlock the keychain, or run the same command again
+  outside the sandbox, then repeat the free check. Sign in again only when the user agrees to
+  (unlocking does not help, or the message says the key is gone), and then as the next bullet
+  says, with the job's `--profile` or else `result.active_profile` as its PROFILE; never with a
+  plain `meshy auth login`, which writes `default` and makes it active.
 - `kind: "oauth"` from `source: "file"`, or `needs_login`: the stored login expired or was
   revoked. When `balance get` or `auth status` names a login in `error.recovery.command`, run
   that command, adding `--format json`: the CLI writes one only when it keeps the profile and its
@@ -217,8 +230,9 @@ The CLI signs in with a device code. It writes the instruction to **stderr**, th
 the user approves or the code expires (about 10 minutes):
 
 ```text
-To sign in, open https://www.meshy.ai/device and enter the code WXYZ-1234
-  (or open https://www.meshy.ai/device?user_code=WXYZ-1234)
+To sign in, open https://www.meshy.ai/oauth/device and enter the code WXYZ-1234
+  (or open https://www.meshy.ai/oauth/device?user_code=WXYZ-1234)
+Waiting for the approval (the code expires in 10m0s)...
 ```
 
 Read that instruction as soon as it appears (ignore preceding npm notices) and show the URL

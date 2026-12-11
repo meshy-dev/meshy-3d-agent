@@ -86,8 +86,13 @@ meshy balance get --format json
 ```
 
 If `balance get` exits 0, the session works: skip to Step 4. Sign in only when `auth status`
-exits 3 without `needs_login` (no credential). A stored login the site stopped accepting
-(`auth status` exits 3 with `needs_login`, or `balance get` exits 3 while status showed
+exits 3 with an empty `result.profiles` (no credential is stored). When it exits 3 listing a
+profile, with an `error.message` that starts with `The stored login cannot be read`, the login is
+still stored but this shell cannot open it: the OS keychain that holds its key is locked or out
+of reach (a sandbox, an SSH session). Do not sign in: ask the user to unlock the keychain, or run
+both commands again outside the sandbox, then check again. Only if the user agrees to sign in
+again, do it as for a login the site stopped accepting, below. A stored login the site stopped
+accepting (`auth status` exits 3 with `needs_login`, or `balance get` exits 3 while status showed
 `"kind": "oauth"` with `"source": "file"`) is signed in again as section 2 of
 [setup](https://github.com/meshy-dev/meshy-3d-agent/blob/main/skills/meshy-3d-generation/references/setup.md)
 describes (the login the CLI names, or the user signs in themselves), not with the first login
@@ -105,8 +110,9 @@ meshy auth login --format json
 Within a few seconds the CLI prints lines like these on stderr:
 
 ```text
-To sign in, open https://www.meshy.ai/device and enter the code WXYZ-1234
-  (or open https://www.meshy.ai/device?user_code=WXYZ-1234)
+To sign in, open https://www.meshy.ai/oauth/device and enter the code WXYZ-1234
+  (or open https://www.meshy.ai/oauth/device?user_code=WXYZ-1234)
+Waiting for the approval (the code expires in 10m0s)...
 ```
 
 Send the user that link and code **exactly as printed**, and tell them to open the link, sign

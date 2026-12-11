@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Sign-in: a stored login this shell cannot read is no longer taken for a missing one. When
+  `auth status` exits 3 still listing the profile, with an `error.message` starting `The stored
+  login cannot be read` (the OS keychain holding its key is locked or out of reach), the agent
+  asks the user to unlock the keychain or runs the check outside the sandbox, and signs that
+  profile in again only when the user agrees. A first login starts only when `result.profiles` is
+  empty; before, a plain `meshy auth login` here wrote the `default` profile and made it active.
+- The sign-in example shows the link the CLI prints: `https://www.meshy.ai/oauth/device`.
+
 ## [1.0.2] - 2026-12-11
 
 ### Fixed

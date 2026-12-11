@@ -40,9 +40,10 @@ npm exec --yes --package=meshy-cli@1.1.1 -- meshy skills read meshy-cli --format
 No `npm` at all means the user installs Node.js (any current release ships npm) or the CLI
 themselves: report that and stop.
 
-Then read the meshy-cli skill. Installed with your skills: read its `SKILL.md`, then each
-reference it points to when the job needs it. Not installed: the CLI carries it, so read it from
-the CLI (through the temporary package when that is the runner):
+Then read the meshy-cli skill from that CLI (through the temporary package when that is the
+runner), also when a copy is installed with your skills: an installed copy stays at the release
+it came from and names no version, so it can be older than these skills need. Where the two
+differ, follow the CLI's:
 
 ```bash
 meshy skills read meshy-cli --format json

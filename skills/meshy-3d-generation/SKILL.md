@@ -14,7 +14,7 @@ metadata:
 Read the meshy-cli skill before you start: it runs the CLI (installing or finding it, signing in,
 reading every result, waiting for tasks, saving their files, recovering from a failure), and
 this skill builds on it to make the asset. [Setup](references/setup.md), section 1, first: it
-checks the CLI is 1.1.1 or later, and reads the skill from the CLI when it is not installed.
+checks the CLI is 1.1.1 or later, and reads the skill from it, even beside an installed copy.
 
 Use Meshy CLI **1.x** (1.1.1 or later) to turn the user's request into a delivered asset. The user wants
 something to drop into their next step (an engine, a page, a shot, a scene), so completion means
@@ -27,7 +27,7 @@ existing assets for follow-ups.
 
 | Need | Reference |
 |---|---|
-| The meshy-cli skill is not installed, or what the recipes take from it (`WORKSPACE`, `JOB_DIR`) | [Setup](references/setup.md) |
+| Reading the meshy-cli skill from the CLI, or what the recipes take from it (`WORKSPACE`, `JOB_DIR`) | [Setup](references/setup.md) |
 | Generation and the models to pair for a project, texturing, remeshing, conversion, scale, or 2D images | [Pipelines](references/pipelines.md) |
 | A size, origin, face budget, format or texture limit, stated or implied by where the asset goes | [Pipelines](references/pipelines.md), *Ready for where it goes* |
 | Nobody to answer a question: an unattended, batch or non-interactive run | [Delivery](references/delivery.md), *When nobody can answer* |

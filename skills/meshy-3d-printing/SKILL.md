@@ -14,7 +14,7 @@ metadata:
 Read the meshy-cli skill before you start: it runs the CLI (installing or finding it, signing in,
 reading every result, waiting for tasks, saving their files, recovering from a failure), and
 this skill builds on it to make the print. [Setup](references/setup.md), section 1, first: it
-checks the CLI is 1.1.1 or later, and reads the skill from the CLI when it is not installed.
+checks the CLI is 1.1.1 or later, and reads the skill from it, even beside an installed copy.
 
 Use Meshy CLI **1.x** (1.1.1 or later) to deliver the requested print files at the intended size, with
 analysis/repair results where applicable and a slicer handoff when requested. This skill installs
@@ -22,7 +22,7 @@ on its own beside meshy-cli. Ordinary digital assets belong to meshy-3d-generati
 
 | Need | Reference |
 |---|---|
-| The meshy-cli skill is not installed, or what the recipes take from it (`WORKSPACE`, `JOB_DIR`) | [Setup](references/setup.md) |
+| Reading the meshy-cli skill from the CLI, or what the recipes take from it (`WORKSPACE`, `JOB_DIR`) | [Setup](references/setup.md) |
 | Local preparation, white or multicolor prints, analysis/repair, or splitting into parts | [Printing recipes](references/printing.md) |
 | Creative Lab products (figures, lamps, keychains, magnets, keycaps, fidgets) | [Creative Lab](references/creative-lab.md) |
 | Cost, waiting, preview, delivery, or finding a previous model | [Delivery](references/delivery.md) |

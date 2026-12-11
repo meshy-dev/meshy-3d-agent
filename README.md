@@ -75,8 +75,8 @@ version, sign-in, path and error handling in full; `meshy skills read meshy-cli`
 Both build on the **meshy-cli** skill, which lives with the CLI in
 [meshy-dev/meshy-cli](https://github.com/meshy-dev/meshy-cli/tree/main/skills/meshy-cli) and is
 released with it: install it beside them (`npx skills add meshy-dev/meshy-cli -g -y`, or
-`meshy skills install`, which installs all three). Where it is not installed, the 3D skills read
-it from the CLI with `meshy skills read meshy-cli`. Each 3D skill installs on its own beside it;
+`meshy skills install`, which installs all three). The 3D skills read it from the CLI they run
+with `meshy skills read meshy-cli`, also where a copy is installed, since that copy can be older. Each 3D skill installs on its own beside it;
 printing controls its generation parameters from the start.
 Requested formats and already-approved budgets are preserved. Cost estimates come from
 `meshy make --dry-run` or the published price list, never from your balance; the real charge is

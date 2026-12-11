@@ -10,12 +10,14 @@
   skills declare it in their frontmatter (`metadata.requires`: `bins: ["meshy"]`,
   `skills: ["meshy-cli"]`), open by reading it, and leave the CLI itself to it in their
   descriptions. Their setup and troubleshooting references keep only what a 3D job adds: how to
-  check the CLI version and read meshy-cli from the CLI when it is not installed (`meshy skills
-  read meshy-cli`; a CLI before 1.1.1 is updated to the newest 1.x first), what the recipes take
+  check the CLI version (a CLI before 1.1.1 is updated to the newest 1.x first) and read
+  meshy-cli from that CLI (`meshy skills read meshy-cli`), even beside an installed copy, which
+  can be older, what the recipes take
   from it (`WORKSPACE`, `JOB_DIR`, one identity per job), one session for both skills, recovering
-  a chain of tasks (a step that timed out or could not be saved is waited on or saved again, one
-  whose create's outcome is unknown is looked up first, and only a failed or refused step is
-  created again), a failed or disappointing result, a plan that does not cover an image model, and where Creative
+  a chain of tasks (a step with its task ID that timed out or could not be saved is waited on or
+  saved again; a create with no task ID is looked up first and stays unknown until the user
+  decides; a refused create is handled as its error says; only a step that needs a new task,
+  within the agreed spend, starts again), a failed or disappointing result, a plan that does not cover an image model, and where Creative
   Lab recovery is described. Other references point at the meshy-cli file and section they mean,
   by the path `meshy skills read` takes (`meshy-cli/references/auth.md`).
 - The skills need Meshy CLI 1.1.1 or later, the first release on npm that carries the meshy-cli

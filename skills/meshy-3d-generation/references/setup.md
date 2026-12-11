@@ -166,7 +166,11 @@ accepts it:
   absent). Confirm it with the free balance call below.
 - exit 3, `ok: false`, `error.code: "auth"`, `result.authenticated: false`: no usable credential.
   With `result.needs_login` the site stopped accepting that stored login: sign the same profile
-  in again, as the first bullet below says. Without it, log in (next section).
+  in again, as the bullet below that names `needs_login` says. Without it, `result.profiles`
+  tells the rest apart: empty means nothing is stored, so log in (next section). A listed
+  profile with an `error.message` starting `The stored login cannot be read` is a stored login
+  this shell cannot open: handle it as the bullet below with that message says, not with a new
+  login.
 
 ```bash
 meshy balance get --format json
@@ -180,13 +184,34 @@ Exit 0 means the session works: continue with this account. **No new login.** Ex
   credentials file and no `error.recovery`; `auth status` still shows the login. It is fine as
   it is: run the same command again outside the sandbox (section 5), asking the user to allow
   that if the host requires approval, and start no login.
+- Not a refusal either: an `error.message` starting `The stored login cannot be read`, from
+  either command (`auth status` still lists the profile in `result.profiles`, with no `kind` and
+  no `needs_login`). The login is stored, but the key that opens it (section 5) cannot be used
+  here, and the site was never asked. Start no login; the rest of the message gives the reason:
+  - `the … key could not be read (…)` for any reason but `is corrupt`, such as a locked OS
+    keychain, `permission denied` on the key file, or a sandbox or SSH session that cannot reach
+    the OS store: access to the key failed. Ask the user to restore it (unlock the keychain, give
+    the key file back its read permission), or run the same command again outside the sandbox,
+    then repeat the free check. A new login is no way out: while a key file cannot be read, the
+    CLI cannot save one either, and says so (exit 11, `local_io`) only after the user approved.
+  - `the file key could not be read (… is corrupt)` or `its file key is unusable`: the key file
+    itself is broken, and once it exists the CLI seals every new login with it, so none can be
+    saved. Tell the user that reason and start no login until they repair or replace it.
+  - Any other reason (an OS store key that is corrupt or unusable, a key that `is gone`, a value
+    that `does not match`, a sealed value of unknown format): the key no longer opens this login,
+    and a new one can still be saved. Tell the user that reason, and sign in again only when the
+    user agrees to, as the next bullet says, with the job's `--profile` or else
+    `result.active_profile` as its PROFILE; never with a plain `meshy auth login`, which writes
+    `default` and makes it active.
 - `kind: "oauth"` from `source: "file"`, or `needs_login`: the stored login expired or was
-  revoked. When `balance get` or `auth status` names a login in `error.recovery.command`, run
-  that command, adding `--format json`: the CLI writes one only when it keeps the profile and its
-  site. Otherwise do not sign in from here, since a login the CLI did not write can land in
-  another profile or on the other site (a plain `auth login` writes `default`, for the active
-  profile's site). Stop before any paid step and ask the user to sign that profile in again in
-  their own terminal, on the job's own API base and credentials settings, as `error.hint` says.
+  revoked. When `balance get` or `auth status` names a login in `error.recovery.command` whose
+  `--region` is the job's site, run that command, adding `--format json`: the CLI writes one only
+  when it keeps the profile and the region the login was stored for, and a `MESHY_REGION` or
+  `--region` the job sets can point elsewhere. Otherwise do not sign in from here, since a login
+  the CLI did not write can land in another profile or on the other site (a plain `auth login`
+  writes `default`, for the active profile's site). Stop before any paid step and ask the user to
+  sign that profile in again in their own terminal, on the job's own API base and credentials
+  settings.
   On a production site that is `meshy auth login --profile PROFILE --region global|cn`; on any
   other API base it is `meshy auth login --profile PROFILE --base-url-v2 BASE` with the job's
   base, and the job's `MESHY_CONFIG_DIR` or `MESHY_CREDENTIALS_PATH` unchanged, so the login
@@ -217,8 +242,9 @@ The CLI signs in with a device code. It writes the instruction to **stderr**, th
 the user approves or the code expires (about 10 minutes):
 
 ```text
-To sign in, open https://www.meshy.ai/device and enter the code WXYZ-1234
-  (or open https://www.meshy.ai/device?user_code=WXYZ-1234)
+To sign in, open https://www.meshy.ai/oauth/device and enter the code WXYZ-1234
+  (or open https://www.meshy.ai/oauth/device?user_code=WXYZ-1234)
+Waiting for the approval (the code expires in 10m0s)...
 ```
 
 Read that instruction as soon as it appears (ignore preceding npm notices) and show the URL

@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Sign-in: a stored login this shell cannot read is no longer taken for a missing one. When
+  `auth status` or `balance get` exits 3 with an `error.message` starting `The stored login cannot
+  be read`, the agent follows the reason the message gives: a key it could not read (a locked OS
+  keychain, `permission denied`, a sandbox) is restored by the user or the check runs outside the
+  sandbox; a corrupt key file is reported, with no login, since none could be saved; any other
+  reason is reported, and that profile is signed in again only when the user agrees.
+  A first login starts only when `result.profiles` is empty; before, a plain `meshy auth login`
+  here wrote the `default` profile and made it active.
+- Sign-in again: the login the CLI names in `error.recovery.command` is run only when its
+  `--region` is the job's site; a `MESHY_REGION` the job sets can differ from the region the login
+  was stored for. Otherwise the user signs the profile in again on the job's site.
+- The sign-in example shows the link the CLI prints: `https://www.meshy.ai/oauth/device`.
+
 ## [1.0.2] - 2026-12-11
 
 ### Fixed

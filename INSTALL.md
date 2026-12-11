@@ -85,14 +85,26 @@ meshy auth status --format json
 meshy balance get --format json
 ```
 
-If `balance get` exits 0, the session works: skip to Step 4. Sign in only when `auth status`
-exits 3 without `needs_login` (no credential). A stored login the site stopped accepting
-(`auth status` exits 3 with `needs_login`, or `balance get` exits 3 while status showed
-`"kind": "oauth"` with `"source": "file"`) is signed in again as section 2 of
+If `balance get` exits 0, the session works: skip to Step 4. Sign in only when `auth status` exits 3
+with an empty `result.profiles` (no credential is stored). Before the checks below: when either
+command exits 3 with an `error.message` that starts with `The stored login cannot be read`, the
+login is still stored but this shell cannot open it. Do not sign in; follow the reason the rest of
+the message gives. A key that `could not be read` for any reason but `is corrupt` (a locked OS
+keychain, `permission denied`, a sandbox or SSH session) is an access problem: ask the user to
+restore access, or run both commands again outside the sandbox, then check again. A `file` key that
+`is corrupt` or `is unusable` is a broken key file: tell the user, and start no login until they
+repair or replace it, since none could be saved. Any other reason (an OS store key that is corrupt,
+a key that `is gone` or `does not match`, a sealed value of unknown format) means this login will
+not open again: tell the user, and only if they agree to sign in again, do it as for a login the
+site stopped accepting, below.
+A stored login the site stopped accepting (`auth status` exits 3
+with `needs_login`, or `balance get` exits 3 while status showed `"kind": "oauth"` with
+`"source": "file"`) is signed in again as section 2 of
 [setup](https://github.com/meshy-dev/meshy-3d-agent/blob/main/skills/meshy-3d-generation/references/setup.md)
-describes (the login the CLI names, or the user signs in themselves), not with the first login
-below. A `balance get` exit 3 whose message says the refresh needs to write the credentials file
-is a sandbox, not a refused login: run it again outside the sandbox. Exit 3 on an API key (`"kind": "api_key"`, from
+describes (the login the CLI names when its `--region` is the site you are setting up, or the
+user signs in themselves), not with the first login below. A `balance get` exit 3 whose message
+says the refresh needs to write the credentials file is a sandbox, not a refused login: run it
+again outside the sandbox. Exit 3 on an API key (`"kind": "api_key"`, from
 `env`, `env-file` or a stored profile) means that key was refused, and a login would not fix it:
 tell the user. Any other failure, such as exit 7 (`network`), is not a sign-in problem: follow the
 [troubleshooting reference](https://github.com/meshy-dev/meshy-3d-agent/blob/main/skills/meshy-3d-generation/references/troubleshooting.md) instead of
@@ -105,8 +117,9 @@ meshy auth login --format json
 Within a few seconds the CLI prints lines like these on stderr:
 
 ```text
-To sign in, open https://www.meshy.ai/device and enter the code WXYZ-1234
-  (or open https://www.meshy.ai/device?user_code=WXYZ-1234)
+To sign in, open https://www.meshy.ai/oauth/device and enter the code WXYZ-1234
+  (or open https://www.meshy.ai/oauth/device?user_code=WXYZ-1234)
+Waiting for the approval (the code expires in 10m0s)...
 ```
 
 Send the user that link and code **exactly as printed**, and tell them to open the link, sign

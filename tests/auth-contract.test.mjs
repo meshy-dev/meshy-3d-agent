@@ -42,8 +42,8 @@ function authServer(state) {
     if (req.path === '/oauth/device_authorization') {
       return json(res, 200, {
         device_code: 'synthetic-device-code-never-shown', user_code: state.userCode ?? 'WXYZ-1234',
-        verification_uri: state.verificationUri ?? 'https://www.meshy.ai/device',
-        verification_uri_complete: `${state.verificationUri ?? 'https://www.meshy.ai/device'}?user_code=${state.userCode ?? 'WXYZ-1234'}`,
+        verification_uri: state.verificationUri ?? 'https://www.meshy.ai/oauth/device',
+        verification_uri_complete: `${state.verificationUri ?? 'https://www.meshy.ai/oauth/device'}?user_code=${state.userCode ?? 'WXYZ-1234'}`,
         expires_in: 300, interval: 1,
       });
     }
@@ -94,7 +94,7 @@ test('the documented login shows the link and code while it waits, and one store
   assert.equal(envelope.result.status, 'logged_in');
   assert.equal(envelope.result.kind, 'oauth');
   const [, url, code] = INSTRUCTION.exec(login.stderr);
-  assert.equal(url, 'https://www.meshy.ai/device', 'the verification URL is shown verbatim');
+  assert.equal(url, 'https://www.meshy.ai/oauth/device', 'the verification URL is shown verbatim');
   assert.equal(code, 'WXYZ-1234', 'the user code is shown verbatim');
   assert.equal(f.state.answers.length, 0, 'the same process survives multiple pending polls');
   assert.equal(f.requests.filter(r => r.path === '/oauth/device_authorization').length, 1);
@@ -118,6 +118,7 @@ test('status reports a missing credential as exit 3 and says where a present one
   assert.equal(missing.ok, false);
   assert.equal(missing.error.code, 'auth');
   assert.equal(missing.result.authenticated, false);
+  assert.deepEqual(missing.result.profiles, [], 'nothing is stored: the one case that starts a first login');
   const env = output(await f.run(STATUS, { extraEnv: { MESHY_API_KEY: 'msy_synthetic_env_key' } }));
   assert.equal(env.result.source, 'env');
   assert.equal(env.result.kind, 'api_key');
@@ -137,6 +138,43 @@ test('status reports a missing credential as exit 3 and says where a present one
   output(await f.run(['auth', 'login', '--with-key', 'msy_synthetic_stored_key', '--profile', 'existing-key', '--format', 'json']));
   const stored = output(await f.run(STATUS));
   assert.deepEqual([stored.result.source, stored.result.kind, stored.result.profile], ['file', 'api_key', 'existing-key']);
+});
+
+// setup.md section 2: a stored login whose key this shell cannot read is not a missing login. Status
+// still lists the profile, without needs_login; nothing is sent; the login the CLI names keeps the
+// profile; and once the key can be read again, the same login works with no new sign-in.
+test('a stored login whose key cannot be read is listed, sends nothing, and works again once the key is back', { skip }, async t => {
+  const f = await fixture(t);
+  // A production API base and this loopback one keep separate credentials files; both are sealed
+  // under the one key in the config folder. The production side is only read, never called.
+  const production = { MESHY_BASE_URL_V2: '' };
+  const store = ['auth', 'login', '--with-key', 'msy_synthetic_sealed_key', '--profile', 'work', '--format', 'json'];
+  output(await f.run(store, { extraEnv: production }));
+  output(await f.run(store));
+  const masterKey = join(f.config, 'master.key');
+  const key = await readFile(masterKey);
+  await writeFile(masterKey, Buffer.alloc(32, 7).toString('base64'), { mode: 0o600 }); // not the key that sealed them
+
+  for (const extraEnv of [production, {}]) {
+    const status = output(await f.run(STATUS, { extraEnv }), 3);
+    assert.equal(status.error.code, 'auth');
+    assert.equal(status.result.authenticated, false);
+    assert.deepEqual(status.result.profiles, ['work'], 'the stored profile is still listed');
+    assert.equal(status.result.needs_login, undefined, 'the site did not refuse it');
+    assert.match(status.error.message, /^The stored login cannot be read/);
+    assert.match(status.error.message, /does not match the file key/, 'the reason the skills act on');
+  }
+  const named = output(await f.run(STATUS, { extraEnv: production }), 3);
+  assert.equal(named.error.recovery.command, 'meshy auth login --profile work --region global', 'the login it names keeps the profile and the region it was stored for');
+
+  const balance = output(await f.run(BALANCE), 3);
+  assert.equal(balance.error.code, 'auth');
+  assert.match(balance.error.message, /^The stored login cannot be read/);
+  assert.deepEqual(f.requests, [], 'the site is never asked');
+
+  await writeFile(masterKey, key, { mode: 0o600 }); // the key that sealed them is back
+  assert.equal(output(await f.run(BALANCE)).result.balance, 42);
+  assert.deepEqual(f.requests.map(r => [r.path, r.auth]), [['/openapi/v2/balance', 'Bearer msy_synthetic_sealed_key']]);
 });
 
 test('an expired login is refreshed once and reused from the other directory; a refused refresh asks for a new login', { skip }, async t => {

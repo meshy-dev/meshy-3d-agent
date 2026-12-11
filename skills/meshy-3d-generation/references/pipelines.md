@@ -3,8 +3,8 @@
 Contents: route choice; models by project; flags; shared lifecycle; text/image models;
 texture/topology/size; finishing for where the asset goes; 2D images; downloads and recovery. Rigging, animation and generated
 motion are in [animation](animation.md); cost, previews, hand-over and follow-up requests in
-[delivery](delivery.md); the runner, login and the meaning of `WORKSPACE`/`JOB_DIR` in
-[setup](setup.md).
+[delivery](delivery.md); the runner, login and the meaning of `WORKSPACE`/`JOB_DIR` in the
+meshy-cli skill ([setup](setup.md)).
 
 Commands are templates: replace uppercase placeholders with values from the user's inputs or
 the preceding JSON, quoting paths and text as individual shell arguments. Each command is a

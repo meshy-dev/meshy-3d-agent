@@ -35,13 +35,19 @@ jobs:
           python scripts/build.py --check
           python scripts/validate_skills.py
 
-      # The contract tests run against the published Meshy CLI, the package users install: the
-      # minimum version the skills name (MIN_CLI in scripts/validate_skills.py). Move the pin with it.
+      # The contract tests and the check below run against the published Meshy CLI, the package
+      # users install: the minimum version the skills name (MIN_CLI in scripts/validate_skills.py).
+      # Move the pin with it.
       - name: Install the Meshy CLI
         run: |
-          npm install --prefix "$RUNNER_TEMP/meshy-cli" --no-audit --no-fund meshy-cli@1.0.1
+          npm install --prefix "$RUNNER_TEMP/meshy-cli" --no-audit --no-fund meshy-cli@1.1.0
           echo "MESHY_CLI_BIN=$RUNNER_TEMP/meshy-cli/node_modules/.bin/meshy" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/meshy-cli/node_modules/.bin/meshy" --version
+
+      # The skills require the meshy-cli skill: this CLI must carry it, with every meshy-cli file and
+      # section the skills cite.
+      - name: Check the required meshy-cli skill against the CLI
+        run: python scripts/validate_skills.py --cli "$MESHY_CLI_BIN"
 
       # Covers auth, runner, generation and printing contracts. Every API call stays on loopback
       # with synthetic credentials. Tests for commands the pinned CLI does not have yet report

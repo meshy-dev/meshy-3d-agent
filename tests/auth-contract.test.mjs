@@ -3,12 +3,14 @@ import { chmod, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { test } from 'node:test';
-import { argv, harness, json, output, pendingUntil, pick, readDoc, shellLines, skip } from './harness.mjs';
+import { argv, cliDoc, cliSkillPending, harness, json, output, pendingUntil, pick, readDoc, shellLines, skip } from './harness.mjs';
 
-// setup.md, run as documented against a loopback authorization server and v2 API.
-// No real account, browser, paid endpoint or personal config is used.
-const setup = shellLines(readDoc('meshy-3d-generation/references/setup.md'));
-const documented = predicate => argv(pick(setup, predicate, 'setup command'));
+// The sign-in the 3D skills build on: the meshy-cli skill's auth.md, as the CLI under test carries
+// it, run as documented against a loopback authorization server and v2 API. No real account,
+// browser, paid endpoint or personal config is used.
+const auth = cliSkillPending ? [] : shellLines(cliDoc('meshy-cli/references/auth.md'));
+const documented = predicate => (cliSkillPending ? [] : argv(pick(auth, predicate, 'meshy-cli auth.md command')));
+const skipAuth = cliSkillPending;
 const LOGIN = documented(line => line === 'meshy auth login --format json');
 const STATUS = documented(line => line.startsWith('meshy auth status '));
 const BALANCE = documented(line => line === 'meshy balance get --format json');
@@ -84,7 +86,7 @@ const secretsIn = (state, ...outputs) => {
 
 // CLI-level contract only: delayed synthetic approval completes the original process.
 // This does NOT prove an agent keeps its turn alive; that needs a host behavioral check.
-test('the documented login shows the link and code while it waits, and one stored session then serves both skills', { skip }, async t => {
+test('the documented login shows the link and code while it waits, and one stored session then serves both skills', { skip: skipAuth }, async t => {
   let seen = false;
   const pending = () => { assert.equal(seen, true, 'the user can read the instruction while the login waits'); return 'authorization_pending'; };
   const f = await fixture(t, { answers: [pending, pending] });
@@ -112,7 +114,7 @@ test('the documented login shows the link and code while it waits, and one store
   assert.deepEqual(secretsIn(f.state, login, status, balance), [], 'no device code or token is printed');
 });
 
-test('status reports a missing credential as exit 3 and says where a present one came from, without a request', { skip }, async t => {
+test('status reports a missing credential as exit 3 and says where a present one came from, without a request', { skip: skipAuth }, async t => {
   const f = await fixture(t);
   const missing = output(await f.run(STATUS), 3);
   assert.equal(missing.ok, false);
@@ -127,23 +129,23 @@ test('status reports a missing credential as exit 3 and says where a present one
   assert.equal(keyFile.result.source, 'env-file');
   assert.deepEqual(f.requests, [], 'auth status never calls the API');
 
-  // setup.md section 6: the key file is verified with the free balance call, and never printed.
+  // auth.md section 4: the key file is verified with the free balance call, and never printed.
   const balance = await f.run(BALANCE_KEY_FILE);
   assert.equal(output(balance).result.balance, 42);
   assert.deepEqual(f.requests.map(r => [r.path, r.auth]), [['/openapi/v2/balance', 'Bearer msy_synthetic_key_file']]);
   assert.ok(![balance.stdout, balance.stderr, keyFile.stdout].join('').includes('msy_synthetic_key_file'));
 
-  // setup.md section 2: a key stored in a profile is source file, like a stored login; kind tells
+  // auth.md section 1: a key stored in a profile is source file, like a stored login; kind tells
   // them apart, so a refused key is reported instead of starting a login.
   output(await f.run(['auth', 'login', '--with-key', 'msy_synthetic_stored_key', '--profile', 'existing-key', '--format', 'json']));
   const stored = output(await f.run(STATUS));
   assert.deepEqual([stored.result.source, stored.result.kind, stored.result.profile], ['file', 'api_key', 'existing-key']);
 });
 
-// setup.md section 2: a stored login whose key this shell cannot read is not a missing login. Status
-// still lists the profile, without needs_login; nothing is sent; the login the CLI names keeps the
-// profile; and once the key can be read again, the same login works with no new sign-in.
-test('a stored login whose key cannot be read is listed, sends nothing, and works again once the key is back', { skip }, async t => {
+// Both SKILL.md files and INSTALL.md, Step 3: a stored login whose key this shell cannot read is not a
+// missing login. Status still lists the profile, without needs_login; nothing is sent; the login the
+// CLI names keeps the profile; and once the key can be read again, the same login works with no new sign-in.
+test('a stored login whose key cannot be read is listed, sends nothing, and works again once the key is back', { skip: skipAuth }, async t => {
   const f = await fixture(t);
   // A production API base and this loopback one keep separate credentials files; both are sealed
   // under the one key in the config folder. The production side is only read, never called.
@@ -177,7 +179,7 @@ test('a stored login whose key cannot be read is listed, sends nothing, and work
   assert.deepEqual(f.requests.map(r => [r.path, r.auth]), [['/openapi/v2/balance', 'Bearer msy_synthetic_sealed_key']]);
 });
 
-test('an expired login is refreshed once and reused from the other directory; a refused refresh asks for a new login', { skip }, async t => {
+test('an expired login is refreshed once and reused from the other directory; a refused refresh asks for a new login', { skip: skipAuth }, async t => {
   const f = await fixture(t, { lifetime: 1, refresh: 'ok' });
   output(await f.run(LOGIN));
   await sleep(1100); // the first access token has expired
@@ -195,7 +197,7 @@ test('an expired login is refreshed once and reused from the other directory; a 
     assert.ok(!store.includes(secret), 'the rotated tokens are stored sealed, never in the clear');
   }
 
-  // setup.md section 2: once the site refuses the login, the command is exit 3 and status says needs_login.
+  // auth.md section 1: once the site refuses the login, the command is exit 3 and status says needs_login.
   f.state.refresh = 'invalid_grant';
   f.state.issued.length = 0;
   f.state.lifetime = 1;
@@ -208,8 +210,8 @@ test('an expired login is refreshed once and reused from the other directory; a 
   assert.ok(status.result.needs_login, 'status says the site stopped accepting the stored login');
 });
 
-// setup.md section 3, "Failure branches": each failure is told apart by its exit code and error.
-test('a denied code, a blocked network and a site without device sign-in fail differently, and never touch a paid endpoint', { skip }, async t => {
+// auth.md section 2, "Failure branches": each failure is told apart by its exit code and error.
+test('a denied code, a blocked network and a site without device sign-in fail differently, and never touch a paid endpoint', { skip: skipAuth }, async t => {
   const denied = await fixture(t, { answers: ['access_denied'] });
   const login = await denied.run(LOGIN);
   const envelope = output(login, 3);
@@ -232,8 +234,8 @@ test('a denied code, a blocked network and a site without device sign-in fail di
   assert.ok(keyOnly.requests.every(r => !r.path.startsWith('/openapi/v2/')));
 });
 
-// setup.md sections 3 and 5: a sandbox that cannot write the store stops before the user approves anything.
-test('a store the CLI cannot write: a login fails with exit 11 before a code is shown, and a login due for a refresh exits 3 without sending one', { skip: skip || noChmod }, async t => {
+// auth.md sections 2 and 3: a sandbox that cannot write the store stops before the user approves anything.
+test('a store the CLI cannot write: a login fails with exit 11 before a code is shown, and a login due for a refresh exits 3 without sending one', { skip: skipAuth || noChmod }, async t => {
   const f = await fixture(t, { lifetime: 1, refresh: 'ok' });
   output(await f.run(LOGIN));
   await chmod(f.config, 0o500);
@@ -248,7 +250,7 @@ test('a store the CLI cannot write: a login fails with exit 11 before a code is 
     await sleep(1100); // the stored token is due for a refresh
     const due = output(await f.run(BALANCE), 3);
     assert.equal(due.error.code, 'auth');
-    // setup.md section 2: told apart from a refused login by its message, with no login to run;
+    // auth.md section 1: told apart from a refused login by its message, with no login to run;
     // status still shows the stored login, so the kind alone would not say it.
     assert.match(due.error.message, /refresh, which needs to write the credentials file/);
     assert.equal(due.error.recovery, null);
@@ -280,8 +282,8 @@ test('flags and commands the 1.x CLI removed are usage errors, not silent no-ops
   assert.deepEqual(f.requests, [], 'nothing is sent for a rejected command line');
 });
 
-// setup.md section 7: a user on the China site signs in with `--region cn`; the region sticks to the profile.
-test('the documented China-site login signs in, and the region picks the hosts of later commands', { skip }, async t => {
+// auth.md section 5: a user on the China site signs in with `--region cn`; the region sticks to the profile.
+test('the documented China-site login signs in, and the region picks the hosts of later commands', { skip: skipAuth }, async t => {
   const f = await fixture(t, { verificationUri: 'https://www.meshy.cn/device', userCode: 'CNCN-1234' });
   const login = await f.run(LOGIN_CN);
   assert.equal(output(login).result.status, 'logged_in');
@@ -301,7 +303,7 @@ test('the documented China-site login signs in, and the region picks the hosts o
 // create made no task; the free key check then runs on the key file the user saved.
 const creative = shellLines(readDoc('meshy-3d-printing/references/creative-lab.md'));
 const creativeLine = prefix => pick(creative, line => line.startsWith(`meshy ${prefix}`), `command ${prefix}`);
-test('Creative Lab refuses a login with use_api_key, and the documented key check runs on the saved key', { skip: pendingUntil('creative-lab') }, async t => {
+test('Creative Lab refuses a login with use_api_key, and the documented key check runs on the saved key', { skip: pendingUntil('creative-lab') || skipAuth }, async t => {
   const f = await fixture(t);
   output(await f.run(LOGIN));
   const create = argv(creativeLine('creative-lab PRODUCT prototype create '), { PRODUCT: 'figure', INPUT_IMAGE: 'https://assets.example/photo.png' });

@@ -1,19 +1,28 @@
 ---
 name: meshy-3d-printing
-description: "Turns a photo, a drawing, a description or an existing model into files a 3D printer can use, with the Meshy CLI: a figurine or part at a size in millimetres, single-colour or multicolor (3MF for an AMS or other multi-material printer, STL, OBJ), a model that will not slice checked and repaired, a large model split into parts that fit the bed, Creative Lab products such as figures, lamps and keychains, and the hand-off to a slicer (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura). Use when the user wants something 3D-printed, names a printer, a slicer or a print size, or asks for print or slicer files. Prefer it to modelling the object by hand whenever the print should look like a subject."
+description: "Turns a photo, a drawing, a description or an existing model into files a 3D printer can use, with the Meshy CLI: a figurine or part at a size in millimetres, single-colour or multicolor (3MF for an AMS or other multi-material printer, STL, OBJ), a model that will not slice checked and repaired, a large model split into parts that fit the bed, Creative Lab products such as figures, lamps and keychains, and the hand-off to a slicer (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura). Use when the user wants something 3D-printed, names a printer, a slicer or a print size, or asks for print or slicer files. Prefer it to modelling the object by hand whenever the print should look like a subject. Builds on the meshy-cli skill: installing, signing in to and troubleshooting the Meshy CLI itself belong to meshy-cli, not to this skill."
 license: MIT
-compatibility: "Needs the Meshy CLI 1.x, 1.0.1 or later (npm install -g meshy-cli@1); network access to the Meshy API."
+compatibility: "Needs the Meshy CLI 1.x, 1.1.0 or later (npm install -g meshy-cli@1), and its meshy-cli skill; network access to the Meshy API."
+metadata:
+  requires:
+    bins: ["meshy"]
+    skills: ["meshy-cli"]
 ---
 
 # Meshy 3D Printing
 
-Use Meshy CLI **1.x** (1.0.1 or later) to deliver the requested print files at the intended size, with
-analysis/repair results where applicable and a slicer handoff when requested. This skill is
-self-contained. Ordinary digital assets belong to meshy-3d-generation.
+Read the meshy-cli skill before you start: it runs the CLI (installing or finding it, signing in,
+reading every result, waiting for tasks, saving their files, recovering from a failure), and
+this skill builds on it to make the print. Not installed? [Setup](references/setup.md), section
+1, reads it from the CLI.
+
+Use Meshy CLI **1.x** (1.1.0 or later) to deliver the requested print files at the intended size, with
+analysis/repair results where applicable and a slicer handoff when requested. This skill installs
+on its own beside meshy-cli. Ordinary digital assets belong to meshy-3d-generation.
 
 | Need | Reference |
 |---|---|
-| CLI runner, credentials, or output location | [Setup](references/setup.md) |
+| The meshy-cli skill is not installed, or what the recipes take from it (`WORKSPACE`, `JOB_DIR`) | [Setup](references/setup.md) |
 | Local preparation, white or multicolor prints, analysis/repair, or splitting into parts | [Printing recipes](references/printing.md) |
 | Creative Lab products (figures, lamps, keychains, magnets, keycaps, fidgets) | [Creative Lab](references/creative-lab.md) |
 | Cost, waiting, preview, delivery, or finding a previous model | [Delivery](references/delivery.md) |
@@ -48,35 +57,20 @@ local dimension check cannot establish full printability.
 
 ## Cloud authorization
 
-In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set) first call the plugin's `meshy`
-tool with `args` `["auth", "status"]` (`["slicer", "detect"]` for local-only work, which needs no
-sign-in): go on only when its envelope's `schema_version` is
-`meshy.cli/v2`, and otherwise stop before any other Meshy command, as Setup, section 1 says. Then
-run every command through that tool, never in the shell: its `args` are the command's arguments
-after `meshy`, one item per argument. The plugin sets the JSON output and the session's workspace
-itself, asks the user before a command that spends credits (pass it `estimated_credits` and
-`estimate_source` from Delivery, *Cost*), and runs waits as background jobs whose notice, when it
-says it started one, is the result (one too long to carry it points to `job_output`), so the
-turn need not stay open for them; Setup, section 1 maps the recipes onto it. Install nothing,
-take a missing or refused sign-in for cloud work to the `meshy_sign_in` tool (local work needs
-none), never to `auth login` (a refused API key goes back to the user), and after one let a job's
-paid steps go on only on its own account, site and `default` profile. Everywhere else run
-`meshy --version` before the first command, without asking; when it is missing, a 0.x version or
-1.0.0, install it with `npm install -g meshy-cli@1` and say so in one line
-([Setup](references/setup.md), section 1).
-Local-only work stops there.
+Every Meshy command runs as the meshy-cli skill says, in DeepSeek Harness through the Meshy
+plugin's `meshy` tool and never the shell. Local-only work (scaling an OBJ, opening a file in a
+slicer) needs no sign-in and stops there.
 
 Creative Lab commands take an API key instead of the login: [Creative Lab](references/creative-lab.md)
 starts with how the key is settled. A Creative Lab job's v2 steps (an image to start from, a
 multicolor pass) and all other cloud work use the session below.
 
-Cloud work reuses a working session: `auth status`, then the free `balance get`. A stored login
-the site stopped accepting, or one this shell cannot read, is handled as Setup, section 2 says,
-never with a new first login. With no credential at all (`auth status` lists no `profiles`), run
-`auth login` (with `--region cn` for a user in mainland China) as
-Setup, section 3 describes: show its URL and user code in **commentary/progress, never a final answer**, wait on
-that same command in this turn, confirm with `balance get`, then resume the print job. Never ask for credentials in chat; only the CLI
-touches its config directory.
+Cloud work reuses a working login. A stored login the site stopped accepting, or one this shell
+cannot read, is not a missing one: handle it as `meshy-cli/references/auth.md`, section 1 says,
+never with a new first login. With no credential stored at all (`auth status` lists no
+`profiles`), the first login's URL and user code go in **commentary/progress, never a final
+answer**, while the same command waits in this turn. Then resume the print job: logging in is not
+the deliverable. Never ask for credentials in chat; only the CLI touches its config directory.
 
 ## Printing-specific constraints
 

@@ -1,8 +1,9 @@
 # Meshy 3D Agent
 
 Meshy skills for creating digital assets and preparing 3D prints. The skills drive
-**Meshy CLI 1.x** (1.0.1 or later, `meshy`), a native binary installed with npm, and the Meshy v2
-API. They are instructions and references only — no bundled runtime scripts.
+**Meshy CLI 1.x** (1.1.0 or later, `meshy`), a native binary installed with npm, and the Meshy v2
+API, and build on the CLI's own **meshy-cli** skill, which covers installing the CLI, signing in
+and reading what it prints. They are instructions and references only — no bundled runtime scripts.
 Current release: **1.0.2**.
 
 **Requires a paid Meshy plan (Pro or above),** and generation spends Meshy credits. Sign in with
@@ -39,7 +40,7 @@ Two more things worth knowing:
 - **The agent installs the CLI.** With no `meshy` (or a 0.x one, or 1.0.0), it runs
   `npm install -g meshy-cli@1`. Where a global install is not allowed, or a newer major version
   is already installed, it runs the pinned package temporarily instead
-  (`npm exec --yes --package=meshy-cli@1.0.1 -- meshy …`).
+  (`npm exec --yes --package=meshy-cli@1.1.0 -- meshy …`).
 - **Local print work needs no account.** Rescaling an OBJ or opening a 3MF in a slicer runs
   entirely on your machine — no login, no balance check, no credits.
 
@@ -60,9 +61,9 @@ site add `--region cn` to the login; the CLI remembers the region for later comm
 
 An existing `MESHY_API_KEY` overrides the stored browser session — keep it if that is
 intentional; `auth status` reports the effective source. Explicit key files need
-`--api-key-file`; the CLI never searches `.env`. Never paste a key into a chat. The
-self-contained [setup reference](skills/meshy-3d-generation/references/setup.md) has the
-version, path and error handling in full.
+`--api-key-file`; the CLI never searches `.env`. Never paste a key into a chat. The CLI's own
+[meshy-cli skill](https://github.com/meshy-dev/meshy-cli/tree/main/skills/meshy-cli) has the
+version, sign-in, path and error handling in full; `meshy skills read meshy-cli` prints it.
 
 ## Skills
 
@@ -71,7 +72,12 @@ version, path and error handling in full.
 | [meshy-3d-generation](skills/meshy-3d-generation/SKILL.md) | Text/image/2D/motion, textures, remesh, conversion, sizing, UV, rigging and animation |
 | [meshy-3d-printing](skills/meshy-3d-printing/SKILL.md) | White models, multi-color 3MF, analysis/repair, Creative Lab products and slicers |
 
-Printing installs independently and controls its generation parameters from the start.
+Both build on the **meshy-cli** skill, which lives with the CLI in
+[meshy-dev/meshy-cli](https://github.com/meshy-dev/meshy-cli/tree/main/skills/meshy-cli) and is
+released with it: install it beside them (`npx skills add meshy-dev/meshy-cli -g -y`, or
+`meshy skills install`, which installs all three). Where it is not installed, the 3D skills read
+it from the CLI with `meshy skills read meshy-cli`. Each 3D skill installs on its own beside it;
+printing controls its generation parameters from the start.
 Requested formats and already-approved budgets are preserved. Cost estimates come from
 `meshy make --dry-run` or the published price list, never from your balance; the real charge is
 the task's own `consumed_credits`. No live spending happens during install.
@@ -181,18 +187,21 @@ python3 scripts/validate_skills.py
 MESHY_CLI_BIN=/absolute/path/to/meshy node --test tests/*.test.mjs
 ```
 
-`build.py` copies the shared setup, delivery and troubleshooting references from generation to
-printing so each skill directory installs on its own; `--check` fails when a copy is stale.
-`validate_skills.py` checks frontmatter, link closure, the absence of bundled runtime files, the
+`build.py` copies the shared setup, delivery, troubleshooting and visual-hosts references from
+generation to printing so each skill directory installs on its own; `--check` fails when a copy is
+stale. `validate_skills.py` checks frontmatter (with the `requires` each skill declares), link
+closure, the absence of bundled runtime files, the
 JSON envelope and resolved workspace placeholder on every documented CLI command, and the plugin
 manifests, for all three skills. It also checks the Cursor manifests against Cursor's plugin and
 marketplace schemas, downloaded from a pinned commit of cursor/plugins and checked by hash (set
 `CURSOR_SCHEMA_CACHE` to keep them in a folder of your choice), and requires the plugin manifest
-to list exactly the generation and printing skills.
+to list exactly the generation and printing skills. Given a CLI (`--cli PATH`, or
+`MESHY_CLI_BIN`), it also checks that the CLI carries the meshy-cli skill the skills require, with
+every meshy-cli file and section they cite; without one it says that this was not checked.
 
 Tests use a loopback API, synthetic credentials and temporary config/workspace directories.
 `MESHY_CLI_BIN` is a Meshy CLI 1.x binary: the `meshy` that
-`npm install --prefix DIR meshy-cli@1.0.1` puts in `DIR/node_modules/.bin`, as CI does, or one
+`npm install --prefix DIR meshy-cli@1.1.0` puts in `DIR/node_modules/.bin`, as CI does, or one
 built from the CLI repository with `go build -o bin/meshy ./cmd/meshy`.
 `tests/runner-contract.test.mjs` instead runs the documented `npm exec` entry point, so it
 populates an isolated npm cache from the registry on its first run and needs no `MESHY_CLI_BIN`;

@@ -1,8 +1,8 @@
 # Printing recipes
 
-Use [Setup](setup.md) for the runner, login and path rules, [Delivery](delivery.md) for cost,
+Use the meshy-cli skill ([Setup](setup.md)) for the runner, login and path rules, [Delivery](delivery.md) for cost,
 previews and hand-over, and [Troubleshooting](troubleshooting.md) for recovery. These recipes
-target **Meshy CLI 1.x** (1.0.1 or later). Parameter details come from
+target **Meshy CLI 1.x** (1.1.0 or later). Parameter details come from
 `meshy schema RESOURCE create`; the skill carries no API client.
 
 Contents: 0 local-only work · state · print size · 1 white prints · 2 analysis and repair · 3 multicolor ·
@@ -207,8 +207,8 @@ Only relevant when the user wants colour in the print. Detect a slicer with mult
 before incurring multicolor-specific costs; when none is found, say so and ask whether to go on,
 since the 3MF can still be delivered. When nobody can answer and the request already asked for
 the multicolor file, go on within its budget: deliver the 3MF and report that no slicer was
-found or started. Where nobody can approve a paid command either ([setup](setup.md), section 1,
-*Credits*), the multicolor stages do not run: deliver what exists and list them as not run.
+found or started. Where nobody can approve a paid command either
+(`meshy-cli/references/setup.md`, section 2, *Credits*), the multicolor stages do not run: deliver what exists and list them as not run.
 The CLI recognizes OrcaSlicer, Bambu Studio, Creality Print, Elegoo Slicer and Anycubic Slicer
 Next as multicolor-capable; report the actual detection, not an assumed install. Default to 4 colors/depth 4 unless the request specifies otherwise;
 supported colors 1–16 and depth 3–6.

@@ -30,16 +30,16 @@ verification, and skip Steps 1, 3 and 4 here. Do not change a `meshy` already in
 meshy --version
 ```
 
-- It prints 1.0.1 or a later 1.x: keep it. The skills are written for 1.x, and another major
+- It prints 1.1.0 or a later 1.x: keep it. The skills are written for 1.x, and another major
   version can change flags and output.
-- It prints a 0.x version or 1.0.0, or there is no `meshy`: install the newest 1.x.
+- It prints a 0.x or 1.0.x version, or there is no `meshy`: install the newest 1.x.
 
 ```bash
 npm install -g meshy-cli@1
 ```
 
 - It prints 2.0 or newer: do not downgrade it, since something else may rely on it. Use the
-  temporary package `npm exec --yes --package=meshy-cli@1.0.1 -- meshy …` as `meshy` in the
+  temporary package `npm exec --yes --package=meshy-cli@1.1.0 -- meshy …` as `meshy` in the
   steps below.
 
 If the global install is refused (permissions, a managed machine), leave it and use the same
@@ -54,10 +54,12 @@ openclaw skills install @arlieeee/meshy-3d-agent
 ```
 
 On any other agent (Claude Code, Codex, Cursor, Hermes Agent, Gemini CLI, and others), install
-the generation and printing skills. The installer detects the agent it runs in; add
-`-a <agent>` (for example `-a claude-code` or `-a hermes-agent`) to choose one explicitly:
+the CLI's own meshy-cli skill, which the other two build on, then the generation and printing
+skills. The installer detects the agent it runs in; add `-a <agent>` (for example
+`-a claude-code` or `-a hermes-agent`) to both commands to choose one explicitly:
 
 ```bash
+npx -y skills add meshy-dev/meshy-cli --skill meshy-cli -g -y
 npx -y skills add meshy-dev/meshy-3d-agent --skill meshy-3d-generation --skill meshy-3d-printing -g -y
 ```
 
@@ -66,12 +68,14 @@ Cursor plugin section). Skills installed with this command don't include it; the
 `meshy view` instead.
 
 Hermes Agent can also install the skills from its own hub:
+`hermes skills install meshy-dev/meshy-cli/skills/meshy-cli`, then
 `hermes skills install meshy-dev/meshy-3d-agent/skills/meshy-3d-generation` (and
 `…/meshy-3d-printing`).
 
 On **Meta Muse**, which runs in its own cloud machine, do Step 1 on that machine. Then save these
-two skills as Muse skills, each together with the files in its `references/` folder:
+three skills as Muse skills, each together with the files in its `references/` folder:
 
+- <https://github.com/meshy-dev/meshy-cli/tree/main/skills/meshy-cli>
 - <https://github.com/meshy-dev/meshy-3d-agent/tree/main/skills/meshy-3d-generation>
 - <https://github.com/meshy-dev/meshy-3d-agent/tree/main/skills/meshy-3d-printing>
 
@@ -99,15 +103,15 @@ not open again: tell the user, and only if they agree to sign in again, do it as
 site stopped accepting, below.
 A stored login the site stopped accepting (`auth status` exits 3
 with `needs_login`, or `balance get` exits 3 while status showed `"kind": "oauth"` with
-`"source": "file"`) is signed in again as section 2 of
-[setup](https://github.com/meshy-dev/meshy-3d-agent/blob/main/skills/meshy-3d-generation/references/setup.md)
+`"source": "file"`) is signed in again as section 1 of the meshy-cli skill's
+[auth reference](https://github.com/meshy-dev/meshy-cli/blob/main/skills/meshy-cli/references/auth.md)
 describes (the login the CLI names when its `--region` is the site you are setting up, or the
 user signs in themselves), not with the first login below. A `balance get` exit 3 whose message
 says the refresh needs to write the credentials file is a sandbox, not a refused login: run it
 again outside the sandbox. Exit 3 on an API key (`"kind": "api_key"`, from
 `env`, `env-file` or a stored profile) means that key was refused, and a login would not fix it:
 tell the user. Any other failure, such as exit 7 (`network`), is not a sign-in problem: follow the
-[troubleshooting reference](https://github.com/meshy-dev/meshy-3d-agent/blob/main/skills/meshy-3d-generation/references/troubleshooting.md) instead of
+[troubleshooting reference](https://github.com/meshy-dev/meshy-cli/blob/main/skills/meshy-cli/references/troubleshooting.md) instead of
 signing in. To sign in:
 
 ```bash

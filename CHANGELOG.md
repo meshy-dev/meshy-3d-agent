@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The skills build on the Meshy CLI's own **meshy-cli** skill, which is written and released with
+  the CLI and covers installing or finding it, signing in, its JSON envelope, exit codes and
+  errors, credits, waiting for tasks, saving their files and recovering from a failure. Both
+  skills declare it in their frontmatter (`metadata.requires`: `bins: ["meshy"]`,
+  `skills: ["meshy-cli"]`), open by reading it, and leave the CLI itself to it in their
+  descriptions. Their setup and troubleshooting references keep only what a 3D job adds: how to
+  read meshy-cli from the CLI when it is not installed (`meshy skills read meshy-cli`; with no
+  such command, install the newest 1.x first), what the recipes take from it (`WORKSPACE`,
+  `JOB_DIR`, one identity per job), one session for both skills, recovering a chain of tasks, a
+  failed or disappointing result, a plan that does not cover an image model, and where Creative
+  Lab recovery is described. Other references point at the meshy-cli file and section they mean,
+  by the path `meshy skills read` takes (`meshy-cli/references/auth.md`).
+- The skills need Meshy CLI 1.1.0 or later, the first release that carries the meshy-cli skill;
+  the temporary package is pinned to `meshy-cli@1.1.0`. INSTALL.md installs the meshy-cli skill
+  with the 3D skills.
+- Validation: each skill's `requires` is checked, and given a CLI (`--cli`, or `MESHY_CLI_BIN`)
+  that it carries the meshy-cli skill with every file and section the skills cite. The sign-in
+  and recovery contract tests run the commands of the meshy-cli skill's own references, as the
+  CLI under test carries them.
+
 ### Fixed
 
 - Sign-in: a stored login this shell cannot read is no longer taken for a missing one. When

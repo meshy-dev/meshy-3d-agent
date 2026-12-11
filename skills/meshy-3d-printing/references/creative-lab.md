@@ -1,7 +1,7 @@
 # Creative Lab products
 
 Product-specific print pipelines. Placeholders, state, local preparation and slicer handoff are as
-in [printing](printing.md); the runner and paths in [setup](setup.md); cost and hand-over in
+in [printing](printing.md); the runner and paths in the meshy-cli skill ([setup](setup.md)); cost and hand-over in
 [delivery](delivery.md).
 
 Choose this route only when the user asks for the styled product itself: a figure, a big-head
@@ -33,7 +33,8 @@ credential the job's other commands use (`auth status` run with the job's own fl
   refuses next to it, and the job's own site: `--base-url-v2 BASE`, BASE the `result.base_url`
   of the `auth status` above, run with the job's own flags. The file carries no site, and a
   command without `--profile` or that base would go to the active profile's site. In DeepSeek
-  Harness the plugin's `meshy` tool refuses a key file and a base ([setup](setup.md), section 1),
+  Harness the plugin's `meshy` tool refuses a key file and a base
+  (`meshy-cli/references/setup.md`, section 2),
   so on a login Creative Lab runs there only under an API-key profile the user already stored and
   names: when `auth status --profile NAME` reports `kind: "api_key"` and the job's own site
   (`result.base_url`), the Creative Lab flags are `--profile NAME`. Without such a profile, tell

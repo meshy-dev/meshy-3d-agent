@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { argv, bytes, glb, harness, json, output, pendingUntil, pick, png, readDoc, shellLines, skip } from './harness.mjs';
+import { argv, bytes, cliDoc, cliSkillPending, glb, harness, json, output, pendingUntil, pick, png, readDoc, shellLines, skip } from './harness.mjs';
 
 // The command text comes from the shipped recipes; the CLI under test sends it to a loopback API.
 const markdown = ['pipelines.md', 'animation.md'].map(name => readDoc(`meshy-3d-generation/references/${name}`)).join('\n');
@@ -264,7 +264,7 @@ test('an uncertain response to a documented create preserves unknown state and i
   const line = recipe(command => command.startsWith('meshy text-to-3d create --prompt '));
   const result = output(await f.run(argv(line, f.replacements)), 10);
   assert.equal(result.error.code, 'submission_unknown');
-  assert.equal(result.error.recovery.command, `meshy tasks list --base-url-v2 ${f.env.MESHY_BASE_URL_V2}`, 'troubleshooting.md: look for the task first');
+  assert.equal(result.error.recovery.command, `meshy tasks list --base-url-v2 ${f.env.MESHY_BASE_URL_V2}`, "meshy-cli's troubleshooting.md: look for the task first");
   assert.equal(result.result.submission.state, 'unknown');
   assert.equal(result.result.submission.task_id, null);
   assert.equal(f.requests.length, 1);
@@ -505,15 +505,16 @@ test('-o saves the primary files and lists what it leaves on the server, and dow
   assert.ok(f.requests.every(request => request.method !== 'POST'));
 });
 
-// troubleshooting.md closes an unknown submission with the documented `operations` commands.
-test('the documented operations commands close out an unknown submission without a hidden second create', { skip }, async t => {
+// The meshy-cli skill's troubleshooting.md, which the 3D skills send recovery to, closes an unknown
+// submission with its documented `operations` commands.
+test('the documented operations commands close out an unknown submission without a hidden second create', { skip: cliSkillPending }, async t => {
   let fail = true;
   const f = await fixture(t, (req, res) => {
     if (req.method === 'GET') return json(res, 200, task(req.path.split('/').at(-1), null, 'IN_PROGRESS'));
     if (fail) return json(res, 500, { message: 'synthetic uncertain upstream failure' });
     json(res, 202, { ...task('task-new', null, 'PENDING'), progress: 0 });
   });
-  const documentedOps = shellLines(readDoc('meshy-3d-generation/references/troubleshooting.md')).filter(line => line.startsWith('meshy operations '));
+  const documentedOps = shellLines(cliDoc('meshy-cli/references/troubleshooting.md')).filter(line => line.startsWith('meshy operations '));
   assert.equal(documentedOps.length, 3, 'list, resolve --task-id and resolve --not-created');
   const op = predicate => pick(documentedOps, predicate, 'operations command');
   const create = argv(recipe(line => line.startsWith('meshy text-to-3d create --prompt ')), f.replacements);
@@ -541,7 +542,7 @@ test('the documented operations commands close out an unknown submission without
   assert.equal(posts(), 3, 'a released ID submits again, once: that is a new paid create');
 });
 
-// pipelines.md and troubleshooting.md: a part-way `-o` failure still writes its sidecar, and the printed recovery is the same `-o`.
+// pipelines.md and meshy-cli's troubleshooting.md: a part-way `-o` failure still writes its sidecar, and the printed recovery is the same `-o`.
 test('a part-way -o failure keeps its sidecar, and running error.recovery.command finishes the delivery', { skip }, async t => {
   let thumbnailDown = true;
   const f = await fixture(t, (req, res) => {

@@ -275,10 +275,11 @@ show it first. `meshy inspect model` does not read 3MF.
 A 3MF is a ZIP: the `.model` parts under `3D/` list every
 `<vertex>` in the unit the root `<model>` names (millimetres for Meshy's), and Meshy's multicolor
 build only moves the model on the plate, so the height is the largest `z` minus the smallest and
-the longest side is the largest of the `x`, `y` and `z` ranges. A width or depth is one of the
-horizontal `x` and `y` ranges: the one nearer that axis of the resize GLB's `result.bounds.size`
-(the GLB's `x` or `z`, in metres) is the one the request named, so check that one on the 3MF
-itself. Read it with a ZIP and XML reader the host already has. With none, measure the GLB the
+the longest side is the largest of the `x`, `y` and `z` ranges. Meshy's multicolor export turns
+the GLB's `x`, `y` and `z` into the 3MF's `x`, `z` and `y`, so a width (the GLB's `x`) is the
+3MF's `x` range and a depth (the GLB's `z`) its `y` range: check that range on the 3MF itself,
+never the one whose value happens to be nearer.
+Read it with a ZIP and XML reader the host already has. With none, measure the GLB the
 3MF was made from, here the resize's (or a file the user brought, given as it is), and report the
 number as measured on that GLB, not on the 3MF, saying a width or depth was not checked on the
 3MF: `inspect model` gives `result.bounds.height` and `result.bounds.size` in metres. A 3MF made

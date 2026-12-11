@@ -14,8 +14,9 @@
   hand-over gives the size to set in the slicer.
 - The 3MF is measured before a slicer starts on it or it is delivered, not before it is opened: a
   host that opens a saved 3MF on its own, as the DeepSeek Harness plugin's Studio does, may show
-  it first. A width or depth is checked on the 3MF itself, on the horizontal axis that matches
-  it; with no 3MF reader it is reported as measured on the resize's GLB, not on the 3MF. The
+  it first. A width or depth is checked on the 3MF itself: a width on its `x` range and a depth
+  on its `y` range, as Meshy's multicolor export maps the GLB's axes;
+  with no 3MF reader it is reported as measured on the resize's GLB, not on the 3MF. The
   printing entry and the print-size summary point to section 3 for which models are resized.
 - DeepSeek Harness: a job notice too long to carry the CLI's envelope says to read the job's
   output with `job_output`; the agent now reads the envelope there. Local work (inspecting,

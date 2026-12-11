@@ -200,6 +200,10 @@ marketplace schemas, downloaded from a pinned commit of cursor/plugins and check
 to list exactly the generation and printing skills. Given a CLI (`--cli PATH`, or
 `MESHY_CLI_BIN`), it also checks that the CLI carries the meshy-cli skill the skills require, with
 every meshy-cli file and section they cite; without one it says that this was not checked.
+Section 1 of the shared `setup.md` holds the install decisions (when to install, when to run the
+pinned temporary package, when to stop, and where to read the meshy-cli skill from), and
+`validate_skills.py` pins its text word for word in `SETUP_SECTION_1`: changing that section
+means changing the validator too.
 
 Tests use a loopback API, synthetic credentials and temporary config/workspace directories.
 `MESHY_CLI_BIN` is a Meshy CLI 1.x binary: the `meshy` that

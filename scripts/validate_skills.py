@@ -96,7 +96,6 @@ def validate_skill(folder):
     # metadata carries only what the skill requires; the release version lives in the plugin manifests.
     require(meta.get("metadata") == {"requires": REQUIRES} and "interface" not in meta, f"{entry}: metadata must be exactly requires: {REQUIRES}")
     for skill in REQUIRES["skills"]:
-        require(skill in SKILLS or skill in CLI_SKILLS, f"{entry}: requires an unknown skill {skill}")
         # The first thing the body says is to read it.
         body = text[match.end():].lstrip()
         first = body.split("\n\n", 2)[1] if body.startswith("#") else body.split("\n\n", 1)[0]

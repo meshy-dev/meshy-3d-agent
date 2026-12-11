@@ -7,10 +7,10 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 // The documented path for a host where a global install is refused: a pinned temporary package,
-// run exactly as setup.md prints it, to read the meshy-cli skill the 3D skills build on. HOME, the CLI config and the npm cache are all isolated; the
-// API is loopback with a synthetic key. The npm registry is reached to populate the cache — that is
-// inherent to testing this entry point, and a failure there is a real failure of the documented
-// first-run path, never something to skip past.
+// run exactly as setup.md prints it, to read the meshy-cli skill the 3D skills build on. HOME, the
+// CLI config and the npm cache are all isolated; the API is loopback with a synthetic key. The npm
+// registry is reached to populate the cache — that is inherent to testing this entry point, and a
+// failure there is a real failure of the documented first-run path, never something to skip past.
 const setupDoc = await readFile(new URL('../skills/meshy-3d-generation/references/setup.md', import.meta.url), 'utf8');
 const documented = [...setupDoc.matchAll(/```bash\n([\s\S]*?)```/g)]
   .flatMap(match => match[1].split('\n'))

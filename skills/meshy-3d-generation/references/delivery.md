@@ -79,6 +79,9 @@ not choose. Treat a job as unattended when the host or the task says so (a batch
 CI run, "don't ask, just deliver"), or when a question you already asked in this job came back
 without an answer. Then do not stop: take the default below, continue to the delivered files, and
 list every default you took in the hand-over, so the user can redo one choice instead of the job.
+Where the host asks the user before every paid command, as DeepSeek Harness does ([setup](setup.md),
+section 1, *Credits*), nobody there can approve one: the defaults then cover the free steps only,
+and the hand-over lists each paid step that did not run.
 
 | What you would have asked | Without an answer |
 |---|---|

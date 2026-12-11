@@ -23,7 +23,7 @@ CURSOR_SCHEMAS = {
     "marketplace": "50c85058bf329588401fd2fc93180a574fa64abbb6c2606400febfb6f4d094e8",
 }
 PATH_KEYS = ("composerIcon", "logo", "skills", "rules", "icon_small", "icon_large")
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 # The Meshy CLI the skills are written for: any 1.x from MIN_CLI.
 MIN_CLI = "1.0.1"
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")

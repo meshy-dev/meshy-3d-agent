@@ -34,8 +34,11 @@ credential the job's other commands use (`auth status` run with the job's own fl
   of the `auth status` above, run with the job's own flags. The file carries no site, and a
   command without `--profile` or that base would go to the active profile's site. In DeepSeek
   Harness the plugin's `meshy` tool refuses a key file and a base ([setup](setup.md), section 1),
-  so on a login Creative Lab is not available there yet: tell the user so instead of asking for a
-  key, and create nothing.
+  so on a login Creative Lab runs there only under an API-key profile the user already stored and
+  names: when `auth status --profile NAME` reports `kind: "api_key"` and the job's own site
+  (`result.base_url`), the Creative Lab flags are `--profile NAME`. Without such a profile, tell
+  the user Creative Lab is not available there, without asking for a key or suggesting they store
+  one, and create nothing.
 - Do not open, print or copy the file, and do not store the key with `meshy auth login
   --with-key`: that makes it the active profile for every later command, v2 included, which is
   the user's choice to make.

@@ -53,9 +53,10 @@ refuses them together.
 
 An OBJ is sized locally, by `mesh prepare-print`. A multicolor 3MF takes its size from its input: a
 resized or uploaded model keeps its own size, while a model Meshy generated is scaled down to at
-most 150 mm on its longest side. So a multicolor print is resized to its size before multicolor and
-its 3MF measured; a model whose faces could not be counted, and an FBX, go to multicolor as they
-are and are scaled in the slicer (section 3). Split parts and product STLs arrive in millimetres at
+most 150 mm on its longest side. So a generated model is resized to the print's size before
+multicolor, a model the user brought only to a size they asked for, and the 3MF is measured; a
+model whose faces could not be counted, and an FBX, go to multicolor as they are and are scaled in
+the slicer (section 3). Split parts and product STLs arrive in millimetres at
 a size Meshy chooses, not the user's: scale them uniformly in the slicer to the requested size, and
 in the hand-over say which size to set rather than claiming the file already has it.
 
@@ -155,9 +156,10 @@ its longest side). When the printer or the print size is known, add
 `--printer-type fdm|sla|full_color` and the planned size, `--intended-print-height-mm N` (GLB
 input only) or `--intended-print-longest-side-mm N`, to the analysis create. Use the user's real
 size rather than inventing one; the size only sets the check, it does not scale the model. When no
-size was given but the job is resized to one later (a multicolor print takes the size
-[delivery](delivery.md) assumes, about 100 mm tall), pass that size here, so the walls are checked
-at the size delivered.
+size was given but the job is resized to one later (a multicolor print of a generated model takes
+the size [delivery](delivery.md) assumes, about 100 mm tall), pass that size here, so the walls are
+checked at the size delivered; for a GLB the user brought that keeps its own size, pass its own
+height, from `meshy inspect model` on a local copy.
 
 Read `result.task.output.printability`: `status` (`healthy`, `warning`, `error` or `unknown`,
 the worse of the mesh checks and `thin_walls.status`), `error_count`, `warning_count`,
@@ -225,9 +227,13 @@ instead of mistakenly returning to the original mesh. After `SUCCEEDED`, resize 
 to the print's height, then pass the resize to multicolor. The 3MF keeps the resized model's size;
 without the resize it comes out at the size Meshy generated, at most 150 mm on its longest side.
 Use the requested height in metres (100 mm is 0.1), or the size [delivery](delivery.md) assumes
-when none was given; `--resize-longest-side` instead sets a size given as the longest side. The
-resize is inside the request ([delivery](delivery.md), *Cost*): name it in the plan with the other
-stages.
+when none was given; `--resize-longest-side` instead sets a size given as the longest side. A
+width or depth that is not the longest side is set through the height: measure the counted GLB
+below with `meshy inspect model` (free) and resize to the height that brings that axis of
+`result.bounds.size` to the requested value (`result.bounds.height` × requested ÷ measured, in
+metres). When it cannot be measured, make no resize and give the slicer setting instead, as the
+last route below does. The resize is inside the request ([delivery](delivery.md), *Cost*): name it
+in the plan with the other stages.
 
 Multicolor reads at most 8,000,000 faces, so only a model whose faces were counted is resized: save
 the textured GLB (free) and count it locally first. The count decides the route:
@@ -253,15 +259,18 @@ meshy tasks wait MULTICOLOR_ID --timeout 600 --format json
 meshy download MULTICOLOR_ID --asset model_urls.3mf -o "JOB_DIR/multicolor" --workspace "WORKSPACE" --format json
 ```
 
-Measure the 3MF before opening or delivering it, in the dimension the request set; `meshy
-inspect model` does not read 3MF. A 3MF is a ZIP: the `.model` parts under `3D/` list every
+Measure the 3MF before starting a slicer on it or delivering it, in the dimension the request set
+(for a width or depth set through the height, that height); a host that opens a saved 3MF on its
+own, as the DeepSeek Harness plugin's Studio does, may show it first. `meshy inspect model` does
+not read 3MF. A 3MF is a ZIP: the `.model` parts under `3D/` list every
 `<vertex>` in the unit the root `<model>` names (millimetres for Meshy's), and Meshy's multicolor
 build only moves the model on the plate, so the height is the largest `z` minus the smallest and
 the longest side is the largest of the `x`, `y` and `z` ranges. Read it with a ZIP and XML reader
-the host already has. With none, measure the GLB the 3MF was made from, here the resize's, and
-report the number as measured on that GLB, not on the 3MF: `inspect model` gives
-`result.bounds.height` and `result.bounds.size` in metres. A 3MF made without a resize (the last
-route above) has no such GLB: with no reader, report its size as not checked.
+the host already has. With none, measure the GLB the 3MF was made from, here the resize's (or a
+file the user brought, given as it is), and report the number as measured on that GLB, not on the
+3MF: `inspect model` gives `result.bounds.height` and `result.bounds.size` in metres. A 3MF made
+from a Meshy task without a resize (the last route above) is not at that task's size: with no
+reader, report its size as not checked.
 
 ```bash
 meshy download RESIZE_ID --asset model_urls.glb -o "JOB_DIR/check-RESIZE_ID.glb" --workspace "WORKSPACE" --format json
@@ -289,8 +298,12 @@ a 3MF for a Prusa MMU.
 For a textured Creative Lab build or external model, replace the create source with `--model-url
 TEXTURED_GLB_URL`: an http(s) GLB or FBX URL, or a local GLB. The 3MF keeps that file's size. The
 copy to count is the local GLB itself or, for a URL, a copy the host saves with its own tools (the
-CLI does not download a URL). The count then decides the route and its inputs exactly as above,
-with the file's `--model-url` wherever the rule names it. Do not pass a Creative Lab build ID as
+CLI does not download a URL). A model the user brought is resized only to a size they asked for:
+with none given, or when they ask to keep its size, make no resize. Within the limit give
+multicolor the file as it is; too dense, remesh it and resize the remesh to the file's own height,
+measured with `meshy inspect model` on the counted copy, since a remesh need not keep it.
+Otherwise the count decides the route and its inputs exactly as above, with the file's
+`--model-url` wherever the rule names it. Do not pass a Creative Lab build ID as
 `--input-task-id`. 3MF is already a print format; do not run OBJ coordinate preparation on it.
 Merely converting GLB to 3MF does not substitute for multicolor segmentation.
 

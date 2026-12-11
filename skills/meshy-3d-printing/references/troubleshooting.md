@@ -14,10 +14,20 @@ model · Creative Lab.
 
 A delivered model is usually several tasks: a generation, then a texture, a remesh, a resize, a
 conversion, a rig or a print preparation, each started from the one before by its task ID. When
-one step fails, times out or cannot be saved, keep every task before it and run only that step
-again, from the last good task's ID: never generate again to get past a failed later stage or to
-obtain a missing file. Keep each stage's `{type, task_id, parent_task_id}` in your notes so the
-chain can be resumed; a task older than Meshy's retention (*Continuing from something that
+one step goes wrong, keep every task before it and recover only that step, as its failure says
+(`meshy-cli/references/troubleshooting.md`):
+
+- It timed out, or its files could not be saved: the step's task exists. Wait again on that same
+  task, or save its files again (*Local files* there); never create it again.
+- Its create's outcome is unknown (no task ID came back, or the recovery is `reconcile`): find out
+  whether the task exists first (*Unknown submission, failure and timeout* there), and create it
+  only when it was not created.
+- Its task ended `FAILED`, or its create was refused before a task existed: start that step again
+  from the last good task's ID, within what the user agreed to spend (*A result that failed or
+  disappoints* below).
+
+Never generate again to get past a failed later stage or to obtain a missing file. Keep each
+stage's `{type, task_id, parent_task_id}` in your notes so the chain can be resumed; a task older than Meshy's retention (*Continuing from something that
 already exists* in [delivery.md](delivery.md)) is continued from the delivered file instead.
 
 ## A result that failed or disappoints

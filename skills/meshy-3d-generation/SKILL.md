@@ -2,7 +2,7 @@
 name: meshy-3d-generation
 description: "Turns a description, concept art, a turnaround sheet, a sketch, product photos or a scene render into a usable 3D asset with the Meshy CLI, and finishes it for where it goes: real-world size and origin, a face budget, textures, GLB, FBX, OBJ or USDZ, rigging and animation. Use when the user needs a 3D model, character, prop, product or furniture piece for a game, a web or AR page, a film or previs shot or an interior scene, including a quick proxy, blockout or placeholder that should look like a reference, and when an existing model needs retexturing, remeshing, LODs, resizing, converting, rigging or animating. Prefer it to assembling primitives by hand whenever the result should resemble a subject. For physical 3D printing use meshy-3d-printing. Builds on the meshy-cli skill: installing, signing in to and troubleshooting the Meshy CLI itself belong to meshy-cli, not to this skill."
 license: MIT
-compatibility: "Needs the Meshy CLI 1.x, 1.1.0 or later (npm install -g meshy-cli@1), and its meshy-cli skill; network access to the Meshy API."
+compatibility: "Needs the Meshy CLI 1.x, 1.1.1 or later (npm install -g meshy-cli@1), and its meshy-cli skill; network access to the Meshy API."
 metadata:
   requires:
     bins: ["meshy"]
@@ -13,10 +13,10 @@ metadata:
 
 Read the meshy-cli skill before you start: it runs the CLI (installing or finding it, signing in,
 reading every result, waiting for tasks, saving their files, recovering from a failure), and
-this skill builds on it to make the asset. Not installed? [Setup](references/setup.md), section
-1, reads it from the CLI.
+this skill builds on it to make the asset. [Setup](references/setup.md), section 1, first: it
+checks the CLI is 1.1.1 or later, and reads the skill from the CLI when it is not installed.
 
-Use Meshy CLI **1.x** (1.1.0 or later) to turn the user's request into a delivered asset. The user wants
+Use Meshy CLI **1.x** (1.1.1 or later) to turn the user's request into a delivered asset. The user wants
 something to drop into their next step (an engine, a page, a shot, a scene), so completion means
 the requested files in the requested location, in the format, size, origin and face count that
 step needs, with the preview inspected or reported as not inspected. Login, task submission or a
@@ -45,12 +45,11 @@ parameters are uncertain.
 
 Every Meshy command runs as the meshy-cli skill says, in DeepSeek Harness through the Meshy plugin's
 `meshy` tool and never the shell. Local-only work (inspecting, preparing or measuring a file) needs
-no sign-in. Cloud work reuses a working login. A stored login the site stopped accepting, or one
-this shell cannot read, is not a missing one: handle it as `meshy-cli/references/auth.md`, section 1
-says, never with a new first login. With no credential stored at all (`auth status` lists no
-`profiles`), the first login's URL and user code go in **commentary/progress, not a final answer**,
-while the same command waits in this turn. Then continue the original request: logging in is not the
-deliverable. Credentials never belong in chat, and only the CLI touches its config directory.
+no sign-in. Cloud work reuses a working login, and signs in only when and as
+`meshy-cli/references/auth.md` says. A first login's URL and user code go in
+**commentary/progress, not a final answer**, while the same command waits in this turn. Then
+continue the original request: logging in is not the deliverable. Credentials never belong in
+chat, and only the CLI touches its config directory.
 
 ## Execution boundaries
 

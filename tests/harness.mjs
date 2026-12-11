@@ -38,8 +38,8 @@ export function pendingUntil(...words) {
 }
 
 // The meshy-cli skill the 3D skills build on, as the CLI under test carries it (`meshy skills read`,
-// from CLI 1.1.0): its sign-in and recovery commands are the ones a job runs. Tests that run them
-// are skipped, with the command named, under a CLI that does not carry it.
+// from CLI 1.1.0; these skills need 1.1.1): its sign-in and recovery commands are the ones a job
+// runs. Tests that run them are skipped, with the command named, under a CLI that does not carry it.
 export const cliSkillPending = pendingUntil('skills', 'read');
 export function cliDoc(path) {
   assert.ok(!cliSkillPending, cliSkillPending || 'unreachable');

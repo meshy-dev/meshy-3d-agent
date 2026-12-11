@@ -17,7 +17,7 @@ const documented = [...setupDoc.matchAll(/```bash\n([\s\S]*?)```/g)]
   .filter(line => line.startsWith('npm exec '));
 assert.equal(documented.length, 1, 'setup.md documents exactly one temporary-package invocation');
 const RUNNER = documented[0].split(' ').slice(0, 5);
-assert.deepEqual(RUNNER, ['npm', 'exec', '--yes', '--package=meshy-cli@1.1.0', '--'], RUNNER.join(' '));
+assert.deepEqual(RUNNER, ['npm', 'exec', '--yes', '--package=meshy-cli@1.1.1', '--'], RUNNER.join(' '));
 const DOCUMENTED_ARGS = documented[0].split(' ').slice(5);
 assert.deepEqual(DOCUMENTED_ARGS, ['meshy', 'skills', 'read', 'meshy-cli', '--format', 'json']);
 const STATUS = ['meshy', 'auth', 'status', '--format', 'json'];

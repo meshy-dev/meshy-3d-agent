@@ -12,14 +12,37 @@ session.
 
 ## 1. Read the meshy-cli skill
 
-Installed with your skills: read its `SKILL.md`, then each reference it points to when the job
-needs it.
+In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set), call the plugin's `meshy` tool
+with `args` `["skills", "read", "meshy-cli"]`, never the shell, and install nothing; when that tool
+has no `skills` command, the plugin is older than these skills: ask the user to update the Meshy
+plugin, and stop before any other Meshy command.
 
-Not installed: the CLI carries it, from 1.1.0, so read it from the CLI. In DeepSeek Harness with
-the Meshy plugin (`DSH_MESHY_CLI` is set), call the plugin's `meshy` tool with `args`
-`["skills", "read", "meshy-cli"]`, never the shell, and install nothing; when that tool has no
-`skills` command, the plugin is older than these skills: ask the user to update the Meshy plugin,
-and stop before any other Meshy command. Everywhere else:
+Everywhere else, these skills need the CLI at 1.1.1 or a later 1.x, also when the meshy-cli skill
+is installed with your skills. Run `meshy --version` first, without asking. When there is no
+`meshy`, or it reports a version before 1.1.1 (a CLI before 1.1.0 also answers `meshy skills` with
+exit 2, `unknown command "skills"`), install the newest 1.x without asking, say so in one line,
+and check the version again:
+
+```bash
+npm install -g meshy-cli@1
+```
+
+Install at most once, and never with `sudo`. When the install is refused (permissions, a managed
+machine, a sandbox), when `meshy --version` still reports a version before 1.1.1 afterwards, or
+when it reports 2.0 or newer (keep that one: something else may rely on it), run the pinned
+temporary package instead. It installs nothing, and the job's other commands run through it the
+same way (`meshy-cli/references/setup.md`, section 1):
+
+```bash
+npm exec --yes --package=meshy-cli@1.1.1 -- meshy skills read meshy-cli --format json
+```
+
+No `npm` at all means the user installs Node.js (any current release ships npm) or the CLI
+themselves: report that and stop.
+
+Then read the meshy-cli skill. Installed with your skills: read its `SKILL.md`, then each
+reference it points to when the job needs it. Not installed: the CLI carries it, so read it from
+the CLI (through the temporary package when that is the runner):
 
 ```bash
 meshy skills read meshy-cli --format json
@@ -28,26 +51,6 @@ meshy skills read meshy-cli --format json
 The file is the envelope's `result.content`. A reference it links to is read the same way, by
 its path: `meshy skills read meshy-cli/references/auth.md --format json`. These skills name the
 meshy-cli files by that path.
-
-When there is no `meshy`, or it exits 2 with `unknown command "skills"` (a CLI before 1.1.0),
-install the newest 1.x without asking, say so in one line, and read it again:
-
-```bash
-npm install -g meshy-cli@1
-```
-
-Install at most once, and never with `sudo`. When the install is refused (permissions, a managed
-machine, a sandbox), when `meshy` still has no `skills` command afterwards, or when
-`meshy --version` reports 2.0 or newer (keep that one: something else may rely on it), run the
-pinned temporary package instead. It installs nothing, and the job's other commands run through
-it the same way (`meshy-cli/references/setup.md`, section 1):
-
-```bash
-npm exec --yes --package=meshy-cli@1.1.0 -- meshy skills read meshy-cli --format json
-```
-
-No `npm` at all means the user installs Node.js (any current release ships npm) or the CLI
-themselves: report that and stop.
 
 ## 2. What the recipes take from it
 

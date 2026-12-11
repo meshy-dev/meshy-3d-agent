@@ -142,9 +142,10 @@ test('status reports a missing credential as exit 3 and says where a present one
   assert.deepEqual([stored.result.source, stored.result.kind, stored.result.profile], ['file', 'api_key', 'existing-key']);
 });
 
-// Both SKILL.md files and INSTALL.md, Step 3: a stored login whose key this shell cannot read is not a
-// missing login. Status still lists the profile, without needs_login; nothing is sent; the login the
-// CLI names keeps the profile; and once the key can be read again, the same login works with no new sign-in.
+// INSTALL.md, Step 3, and meshy-cli's auth.md, section 1: a stored login whose key this shell cannot
+// read is not a missing login. Status still lists the profile, without needs_login; nothing is
+// sent; the login the CLI names keeps the profile; and once the key can be read again, the same
+// login works with no new sign-in.
 test('a stored login whose key cannot be read is listed, sends nothing, and works again once the key is back', { skip: skipAuth }, async t => {
   const f = await fixture(t);
   // A production API base and this loopback one keep separate credentials files; both are sealed

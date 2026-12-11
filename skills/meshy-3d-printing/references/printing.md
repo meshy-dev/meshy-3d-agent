@@ -247,8 +247,9 @@ the textured GLB (free) and count it locally first. The count decides the route:
   the user brought with no other size asked for is resized back to its own height, measured with
   `meshy inspect model` on the counted copy, since a remesh need not keep it; when that height
   cannot be read (`result.bounds.height` null, or the command fails), resize nothing, give
-  multicolor the remesh as it is, and report that its 3MF is not at the file's size. Never resize
-  the original after a remesh.
+  multicolor the remesh as it is, and report that the resize back to the file's size was skipped
+  and that size could not be confirmed, with the 3MF's size as measured or not checked. Never
+  resize the original after a remesh.
 - anything else (13, unknown; an error such as exit 2 for a file it cannot read; or no local copy
   to count): no paid resize. Give multicolor the textured task or file as it is
   (`--input-task-id TEXTURED_ID`, or the file's `--model-url`), and have its 3MF scaled in the
@@ -297,7 +298,9 @@ meshy inspect model "JOB_DIR/check-RESIZE_ID.glb" --format json
 For a 3MF made from a resize, a size that does not match the request is rework
 ([delivery](delivery.md), *Cost*): report what was measured and what was asked, and check first
 that multicolor was given the resize. For a 3MF made without one, report its size as measured or
-as not checked, and, when the request set a size, the size to set in the slicer. Then open the 3MF:
+as not checked, and the size still to set in the slicer: the requested size, or for a generated
+model the size [delivery](delivery.md) assumes; a file the user brought to keep at its own size
+gets no other target. Then open the 3MF:
 
 ```bash
 meshy slicer open --slicer SLICER_ID --file DOWNLOADED_3MF_PATH --format json

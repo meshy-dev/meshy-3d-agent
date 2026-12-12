@@ -20,18 +20,32 @@ export const SUPPORTED_VERSION = /^(1\.\d+\.\d+(-[0-9A-Za-z.]+)?|0\.0\.0-dev)$/;
 // one is skipped, with the command named, until the CLI ships it; then it runs unchanged.
 let probeHome;
 process.on('exit', () => { if (probeHome) rmSync(probeHome, { recursive: true, force: true }); });
-export function pendingUntil(...words) {
-  if (!cli) return skip;
-  // Help also loads the catalog and resolves a site, so the probe gets its own empty configuration
-  // and the built-in catalog, like every other run: nothing personal is read, nothing is fetched.
+// Help and `skills read` also load the catalog and resolve a site, so a probe gets its own empty
+// configuration and the built-in catalog, like every other run: nothing personal is read, nothing is fetched.
+function probeEnv() {
   probeHome ??= mkdtempSync(join(tmpdir(), 'meshy-skill-probe-'));
   const env = { PATH: process.env.PATH, HOME: probeHome, USERPROFILE: probeHome, MESHY_CONFIG_DIR: join(probeHome, 'config'),
     MESHY_KEYRING: 'file', MESHY_CATALOG: 'embedded', MESHY_BASE_URL_V2: 'http://127.0.0.1:9/openapi/v2', MESHY_CLI_NO_BROWSER: '1' };
   for (const name of ['SystemRoot', 'SYSTEMROOT', 'WINDIR', 'PATHEXT', 'TMPDIR', 'TEMP', 'TMP']) if (process.env[name]) env[name] = process.env[name];
-  const help = spawnSync(cli, [...words, '--help'], { encoding: 'utf8', env });
+  return env;
+}
+export function pendingUntil(...words) {
+  if (!cli) return skip;
+  const help = spawnSync(cli, [...words, '--help'], { encoding: 'utf8', env: probeEnv() });
   // An unknown command prints the root help, so look for this command's own usage line.
   return help.status === 0 && help.stdout.includes(`\n  meshy ${words.join(' ')}`)
     ? false : `pending: the CLI under test has no \`meshy ${words.join(' ')}\` yet`;
+}
+
+// The meshy-cli skill the 3D skills build on, as the CLI under test carries it (`meshy skills read`,
+// from CLI 1.1.0; these skills need 1.1.1): its sign-in and recovery commands are the ones a job
+// runs. Tests that run them are skipped, with the command named, under a CLI that does not carry it.
+export const cliSkillPending = pendingUntil('skills', 'read');
+export function cliDoc(path) {
+  assert.ok(!cliSkillPending, cliSkillPending || 'unreachable');
+  const read = spawnSync(cli, ['skills', 'read', path, '--format', 'json'], { encoding: 'utf8', env: probeEnv() });
+  assert.equal(read.status, 0, `meshy skills read ${path}: ${read.stdout}${read.stderr}`);
+  return JSON.parse(read.stdout).result.content;
 }
 
 export const readDoc = path => readFileSync(new URL(`../skills/${path}`, import.meta.url), 'utf8');

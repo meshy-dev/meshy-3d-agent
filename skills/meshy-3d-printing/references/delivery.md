@@ -1,7 +1,7 @@
 # Cost, waiting, previews, delivery and follow-ups
 
-Shared by the generation and print workflows. [setup.md](setup.md) decides the runner, the
-session and `WORKSPACE`/`JOB_DIR`; this file covers what happens around a job: what it costs,
+Shared by the generation and print workflows. The meshy-cli skill decides the runner, the
+session and `WORKSPACE`/`JOB_DIR` ([setup.md](setup.md)); this file covers what happens around a job: what it costs,
 what the user sees while it runs, what is handed over at the end, and how the next sentence
 ("make it 1500 faces", "now as FBX") reuses what already exists.
 
@@ -67,7 +67,7 @@ Spend rules. Every other page defers to these:
 - **Exit 9 (`error.code: "credit"`) stops new paid submissions:** keep everything already
   produced, report what is missing and the cause `error.details.code` gives
   (`insufficient_credits`, `credit_limit_reached` or `plan_upgrade_required`; see
-  Troubleshooting), and point at the account page rather than retrying. A budget that would
+  [troubleshooting](troubleshooting.md)), and point at the account page rather than retrying. A budget that would
   cover something is not consent to it: when the plan does not include an image model, another
   model is offered with its price like any other change, and run only on the user's yes.
 
@@ -79,9 +79,8 @@ not choose. Treat a job as unattended when the host or the task says so (a batch
 CI run, "don't ask, just deliver"), or when a question you already asked in this job came back
 without an answer. Then do not stop: take the default below, continue to the delivered files, and
 list every default you took in the hand-over, so the user can redo one choice instead of the job.
-Where the host asks the user before every paid command, as DeepSeek Harness does ([setup](setup.md),
-section 1, *Credits*), nobody there can approve one: the defaults then cover the free steps only,
-and the hand-over lists each paid step that did not run.
+Where the host asks the user before every paid command, nobody there can approve one: the
+defaults then cover the free steps only, and the hand-over lists each paid step that did not run.
 
 | What you would have asked | Without an answer |
 |---|---|
@@ -194,7 +193,7 @@ describes. For an API task, look in this order and stop at the first confident m
    directory, holds `task.id` and `task.type`. Find it with the host's file tools; there is no
    CLI command for it.
 3. The account's recent API tasks (not Creative Lab ones), read with the job's own identity
-   ([setup](setup.md), section 5), newest first, narrowed to one type
+   (`meshy-cli/references/auth.md`, section 3), newest first, narrowed to one type
    when you know it (`text-to-3d`, `image-to-3d`, `rig`, `animate`, `remesh`, …):
 
 ```bash

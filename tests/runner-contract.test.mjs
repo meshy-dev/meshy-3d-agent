@@ -6,20 +6,22 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-// The documented path for a host where a global install is refused: a pinned temporary package,
-// run exactly as setup.md prints it. HOME, the CLI config and the npm cache are all isolated; the
-// API is loopback with a synthetic key. The npm registry is reached to populate the cache — that is
-// inherent to testing this entry point, and a failure there is a real failure of the documented
-// first-run path, never something to skip past.
+// The documented path for a host whose npm cannot write its global folder: a pinned temporary
+// package, run exactly as setup.md prints it, to read the meshy-cli skill the 3D skills build on.
+// HOME, the CLI config and the npm cache are all isolated; the API is loopback with a synthetic
+// key. The npm registry is reached to populate the cache — that is inherent to testing this entry
+// point, and a failure there is a real failure of the documented first-run path, never something to
+// skip past.
 const setupDoc = await readFile(new URL('../skills/meshy-3d-generation/references/setup.md', import.meta.url), 'utf8');
 const documented = [...setupDoc.matchAll(/```bash\n([\s\S]*?)```/g)]
   .flatMap(match => match[1].split('\n'))
   .filter(line => line.startsWith('npm exec '));
 assert.equal(documented.length, 1, 'setup.md documents exactly one temporary-package invocation');
 const RUNNER = documented[0].split(' ').slice(0, 5);
-assert.deepEqual(RUNNER, ['npm', 'exec', '--yes', '--package=meshy-cli@1.0.1', '--'], RUNNER.join(' '));
+assert.deepEqual(RUNNER, ['npm', 'exec', '--yes', '--package=meshy-cli@1.1.1', '--'], RUNNER.join(' '));
 const DOCUMENTED_ARGS = documented[0].split(' ').slice(5);
-assert.deepEqual(DOCUMENTED_ARGS, ['meshy', 'auth', 'status', '--format', 'json']);
+assert.deepEqual(DOCUMENTED_ARGS, ['meshy', 'skills', 'read', 'meshy-cli', '--format', 'json']);
+const STATUS = ['meshy', 'auth', 'status', '--format', 'json'];
 // Shared between runs so only the first execution on a machine downloads the package.
 const NPM_CACHE = join(tmpdir(), 'meshy-skill-runner-npm-cache');
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -66,7 +68,7 @@ async function harness(t, handler) {
   return { generation, printing, run };
 }
 
-test('the pinned temporary package is the CLI, forwards flags and exit codes, and shares one session across directories', { skip: published() }, async t => {
+test('the pinned temporary package is the CLI, reads the meshy-cli skill, forwards flags and exit codes, and shares one session across directories', { skip: published() }, async t => {
   const requests = [];
   const f = await harness(t, (req, res) => {
     requests.push({ path: req.url, auth: req.headers.authorization });
@@ -79,15 +81,23 @@ test('the pinned temporary package is the CLI, forwards flags and exit codes, an
   assert.equal(version.code, 0, version.stderr);
   assert.match(version.stdout.trim(), /^1\.\d+\.\d+/, 'the temporary package is a supported 1.x');
 
-  // Documented command, verbatim, with no credential anywhere: the CLI's own exit code survives npm.
-  const missing = await f.run(exec(DOCUMENTED_ARGS), f.generation);
+  // The documented command, verbatim: the meshy-cli skill as this version carries it, offline.
+  const skill = await f.run(exec(DOCUMENTED_ARGS), f.generation);
+  assert.equal(skill.code, 0, skill.stderr);
+  const read = JSON.parse(skill.stdout).result;
+  assert.equal(read.path, 'SKILL.md');
+  assert.match(read.content, /^---\nname: meshy-cli\n/, 'stdout stays a pure JSON envelope that carries the skill');
+  assert.deepEqual(requests, [], 'reading the skill sends nothing');
+
+  // With no credential anywhere, the CLI's own exit code survives npm.
+  const missing = await f.run(exec(STATUS), f.generation);
   assert.equal(missing.code, 3, missing.stderr);
   assert.equal(JSON.parse(missing.stdout).result.authenticated, false, 'stdout stays a pure JSON envelope through npm exec');
 
   const stored = await f.run(exec(['meshy', 'auth', 'login', '--with-key', 'msy_synthetic_runner_key', '--format', 'json']), f.generation);
   assert.equal(stored.code, 0, stored.stderr);
   for (const cwd of [f.generation, f.printing]) {
-    const status = await f.run(exec(DOCUMENTED_ARGS), cwd);
+    const status = await f.run(exec(STATUS), cwd);
     assert.equal(status.code, 0, status.stderr);
     assert.equal(JSON.parse(status.stdout).result.authenticated, true);
     const balance = await f.run(exec(['meshy', 'balance', 'get', '--format', 'json']), cwd);

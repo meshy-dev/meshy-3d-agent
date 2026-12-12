@@ -8,6 +8,7 @@ import jsonschema
 from pathlib import Path
 import re
 import shlex
+import subprocess
 import sys
 import tempfile
 import urllib.request
@@ -25,7 +26,7 @@ CURSOR_SCHEMAS = {
 PATH_KEYS = ("composerIcon", "logo", "skills", "rules", "icon_small", "icon_large")
 VERSION = "1.0.2"
 # The Meshy CLI the skills are written for: any 1.x from MIN_CLI.
-MIN_CLI = "1.0.1"
+MIN_CLI = "1.1.1"
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 # The pinned temporary-package runner documented in setup.md; recipes stay written as `meshy ...`.
 RUNNER = ["npm", "exec", "--yes", f"--package=meshy-cli@{MIN_CLI}", "--"]
@@ -61,43 +62,93 @@ REMOVED_COMMANDS = {
     "multi-color-print": "print multi-color", "auto-split": "print split", "animate": "animations",
     "animation-catalog": "animations library", "delete": "tasks delete", "project": "nothing",
 }
-# DeepSeek Harness: after the CLI check, every recipe runs through the Meshy plugin's own `meshy`
-# tool. Each DSH passage is the text from its start marker to its end marker, compared with its
-# whitespace collapsed so a reflow does not matter; it names the tool and every part of the
-# mapping, and never a shell runner. The rules a reword could turn around are matched as whole
-# sentences, condition and action together; the text around them is for review.
-DSH_ARGS = ("Its `args` are the recipe's arguments after `meshy`, one item per argument: "
-            '`meshy download TASK_ID --list --format json` becomes `["download", "TASK_ID", "--list"]`.')
-DSH_FOLLOW = ("Where a recipe waits with `tasks wait TASK_ID`, follow the task with `tasks stream TASK_ID` "
-              "and the same `--timeout` and `-o`: it shows the task's progress and ends like the wait.")
-DSH_RESUME = ("A timeout or a dropped stream ends only the job, and the task keeps running on Meshy: after a "
-              "timeout, follow it again with `tasks stream TASK_ID`; after a dropped stream (`network`), with "
-              "`tasks wait TASK_ID` and the same `-o`, as the CLI's `error.recovery` says.")
-DSH_FREE_READS = ("Its free reads go on (following, reading and downloading its tasks): on another account they "
-                  "find no task and spend nothing.")
-DSH_SKIP_VIEW = "Skip `meshy view` wherever the skills run or offer it."
-DSH_SETUP = ("When that prints `meshy-dsh`", "Everywhere else:", (
-    '`args` `["auth", "status"]`', "`meshy.cli/v2`", "run every recipe through that same `meshy` tool, never in the shell",
-    DSH_ARGS,
-    "**Arguments.**", "Nothing is quoted or escaped", "is one item as it is",
-    "Leave out `--format json` and `--workspace WORKSPACE`", "`-o` path",
-    "**Results.**", "`timed_out`", "`check_failed`", "`check_unknown`", "`interrupted`",
-    "**Credits.**", "`estimated_credits`", "`estimate_source`",
-    "**Waiting.**", DSH_FOLLOW, DSH_RESUME,
-    "**Not here.**", "`--api-key-file`", "`--base-url-v2`", "`meshy_preview_model`", DSH_SKIP_VIEW,
-    "`meshy_sign_in`", "whatever `source`", '`kind: "api_key"`', DSH_FREE_READS,
-    "`result.account`", "`result.base_url`", "`result.profile`", "its paid steps stay stopped",
-))
-DSH_SKILL = ("In DeepSeek Harness with the Meshy plugin", "Everywhere else run", (
-    '`args` `["auth", "status"]`', "`meshy.cli/v2`", "run every command through that tool, never in the shell",
-    "`estimated_credits`", "`estimate_source`", "background jobs", "`meshy_sign_in`",
-))
-# A shell runner in a DSH passage: the plugin's, a `meshy` on PATH, or a PowerShell form. A DSH
-# passage also holds no code block, says "in the shell" only as "never in the shell", and writes a
-# `meshy …` command only inside its own sentence: the args conversion example, or the `meshy view`
-# it skips.
-DSH_SHELL = ("DSH_MESHY_NODE", "PATH", "PowerShell", "$env:")
-DSH_COMMANDS = {"meshy download TASK_ID --list --format json": DSH_ARGS, "meshy view": DSH_SKIP_VIEW}
+# What each skill declares it needs (frontmatter metadata.requires): the `meshy` command and the
+# meshy-cli skill, which the CLI carries from MIN_CLI (`meshy skills read meshy-cli`) and which
+# owns how the CLI is run: install, sign-in, output, errors, waiting and saving. The 3D skills
+# point at its files by the path `meshy skills read` takes: `meshy-cli/references/auth.md`.
+REQUIRES = {"bins": ["meshy"], "skills": ["meshy-cli"]}
+CLI_SKILLS = ("meshy-cli",)
+CLI_SKILL_PATH = re.compile(r"`((?:%s)(?:/[A-Za-z0-9_.-]+)+\.md)`(?:,\s+sections?\s+(\d+)(?:\s+and\s+(\d+))?)?" % "|".join(CLI_SKILLS))
+# setup.md, section 1, makes the install decisions: when to install, when to run the pinned temporary
+# package, when to stop, and where to read the meshy-cli skill from. Its text, heading included, is
+# pinned here word for word (line breaks may move), so a change to any of them fails validation until
+# this copy changes too.
+SETUP_SECTION_1 = f'''
+## 1. Read the meshy-cli skill
+
+When the environment variable `DSH_MESHY_CLI` is set, follow
+[DeepSeek Harness](hosts/deepseek-harness.md) instead of this section.
+
+These skills need the CLI at {MIN_CLI} or a later 1.x, also when the meshy-cli skill is installed
+with your skills. Run `meshy --version` first, without asking. When there is no `meshy`, or it
+reports a version before {MIN_CLI} (a CLI before 1.1.0 also answers `meshy skills` with exit 2,
+`unknown command "skills"`), install the newest 1.x without asking, say so in one line, and check
+the version again:
+
+```bash
+npm install -g meshy-cli@1
+```
+
+Install at most once, and never with `sudo`. When npm cannot write its global folder (`EACCES`,
+`EPERM` or `EROFS`), when `meshy --version` still reports a version before {MIN_CLI} afterwards, or
+when it reports 2.0 or newer (keep that one: something else may rely on it), run the pinned
+temporary package instead. It installs nothing, and the job's other commands run through it the
+same way (`meshy-cli/references/setup.md`, section 1):
+
+```bash
+npm exec --yes --package=meshy-cli@{MIN_CLI} -- meshy skills read meshy-cli --format json
+```
+
+When the user or the host declines the install, or the machine's policy forbids installing
+packages, do not run the CLI another way: tell the user what these skills need, and stop. No
+`npm` at all means the user installs Node.js (any current release ships npm) or the CLI
+themselves: report that and stop. These install decisions come before the meshy-cli skill's:
+where it says to run the temporary package after a refused install, stop as above instead.
+
+Then read the meshy-cli skill from that CLI (through the temporary package when that is the
+runner), also when a copy is installed with your skills: an installed copy stays at the release
+it came from and names no version, so it can be older than these skills need. Where the two
+differ, follow the CLI's:
+
+```bash
+meshy skills read meshy-cli --format json
+```
+
+The file is the envelope's `result.content`. A reference it links to is read the same way, by
+its path: `meshy skills read meshy-cli/references/auth.md --format json`. These skills name the
+meshy-cli files by that path.
+'''
+# Both SKILL.md files start first use with this paragraph, word for word (line breaks may move):
+# without it, an agent that read only SKILL.md looked for a Meshy tool, found none, and built the
+# model by hand instead of installing the CLI.
+FIRST_RUN = f'''
+Before the first Meshy command, run `meshy --version` in the shell, without asking. When there is
+no `meshy`, or it reports a version before {MIN_CLI}, install the CLI (`npm install -g meshy-cli@1`)
+as [Setup](references/setup.md), section 1, says: no `meshy` means the CLI is not installed yet,
+not that Meshy is unavailable here. Then run every Meshy command in the shell as the meshy-cli
+skill says. When the environment variable `DSH_MESHY_CLI` is set, follow
+[DeepSeek Harness](references/hosts/deepseek-harness.md) instead of this paragraph.
+'''
+# What one host needs that no other does lives in that host's own file, references/hosts/<file>, and
+# only there are hosts and their plugins named. Anywhere else a host is named only in the one line
+# that sends an agent to its file, keyed on what the host sets in the environment, so an agent on
+# another host has nothing to mistake for its own.
+HOSTS = {"deepseek-harness.md": ("DSH_MESHY_CLI", "DeepSeek Harness")}
+HOST_GATE = re.compile(r"When the environment variable `([A-Z_]+)` is set, follow \[([^\]]+)\]"
+                       r"\((?:references/)?hosts/([a-z0-9-]+\.md)\) instead of this (?:section|paragraph)\.")
+HOST_WORDS = re.compile(r"(?i:\bplugins?\b)|\b(?:DeepSeek|DSH|Claude|Cursor|Codex|OpenClaw|Windsurf|Copilot|Gemini|ChatGPT|OpenCode|Cline|Kiro|Trae|Hermes|Muse)\b|\bDSH_|\.dsh\b")
+# The DeepSeek Harness file, section 1, decides when this copy runs there at all: pinned like setup.md's.
+DSH_SECTION_1 = '''
+## 1. Which 3D skills apply
+
+The plugin's own 3D skills are the ones meant for this host; this copy works here only when the
+plugin's tool can read the whole meshy-cli skill. Call the plugin's `meshy` tool with `args`
+`["skills", "read", "meshy-cli"]`, never the shell, and install nothing. When that tool has no
+`skills` command, or a file it reads back is cut short (it ends `… (cut; N characters)`), ask the
+user to remove this copy of the 3D skills from the project's skill folder (`.dsh/skills` or
+`.agents/skills`), so the plugin's own skills apply again, and stop before any other Meshy
+command.
+'''
 # Commands generated from the v2 API: reads go through `tasks get/wait`, so only `create` follows.
 API_RESOURCES = ("text-to-3d", "image-to-3d", "multi-image-to-3d", "retexture", "remesh", "convert", "resize",
                  "uv-unwrap", "rigging", "text-to-image", "image-to-image", "text-to-motion", "relief")
@@ -106,22 +157,13 @@ def require(condition, message):
     if not condition:
         raise ValueError(message)
 
-def dsh_passage(file, text, spec):
-    """Check one DeepSeek Harness passage of `text` against `spec` (start, end, needles)."""
-    start, end, needles = spec
-    at = text.find(start)
-    stop = text.find(end, at + len(start)) if at >= 0 else -1
-    require(at >= 0 and stop >= 0, f"{file}: no DeepSeek Harness passage from {start!r} to {end!r}")
-    require("```" not in text[at:stop], f"{file}: the DeepSeek Harness passage holds a code block; its recipes run through the plugin's meshy tool")
-    passage = " ".join(text[at:stop].split())
-    for needle in needles:
-        require(needle in passage, f"{file}: the DeepSeek Harness passage does not document {needle!r}")
-    for runner in DSH_SHELL:
-        require(runner not in passage, f"{file}: the DeepSeek Harness passage names a shell runner ({runner!r}); recipes run through the plugin's meshy tool")
-    require(passage.count("in the shell") == passage.count("never in the shell"), f"{file}: the DeepSeek Harness passage runs something in the shell; recipes run through the plugin's meshy tool")
-    for command in set(re.findall(r"`(meshy [^`]*)`", passage)):
-        sentence = DSH_COMMANDS.get(command)
-        require(sentence and passage.count(f"`{command}`") == passage.count(sentence), f"{file}: the DeepSeek Harness passage writes `{command}` outside its own sentence; recipes run through the plugin's meshy tool as args")
+def same_words(got, want, where, constant):
+    """Pinned text: the same words in the same order; line breaks and spacing may differ."""
+    got, want = got.split(), want.split()
+    if got != want:
+        at = next((i for i, (g, w) in enumerate(zip(got, want)) if g != w), min(len(got), len(want)))
+        require(False, f"{where} differs from the text pinned in {constant} "
+                       f"at {' '.join(got[at:at + 8])!r} (pinned: {' '.join(want[at:at + 8])!r}); change both together")
 
 def commands(text):
     for fence in re.finditer(r"```(?:bash|sh|shell)\n(.*?)```", text, re.S):
@@ -139,8 +181,16 @@ def validate_skill(folder):
     meta = yaml.safe_load(match.group(1))
     require(meta.get("name") == folder.name, f"{entry}: name mismatch")
     require(bool(meta.get("description")), f"{entry}: missing description")
-    require(not meta.get("metadata") and "interface" not in meta, f"{entry}: unexpected metadata/interface block; the release version lives in the plugin manifests")
+    # metadata carries only what the skill requires; the release version lives in the plugin manifests.
+    require(meta.get("metadata") == {"requires": REQUIRES} and "interface" not in meta, f"{entry}: metadata must be exactly requires: {REQUIRES}")
+    for skill in REQUIRES["skills"]:
+        # The first thing the body says is to read it.
+        body = text[match.end():].lstrip()
+        first = body.split("\n\n", 2)[1] if body.startswith("#") else body.split("\n\n", 1)[0]
+        require(first.startswith(f"Read the {skill} skill before you start"), f"{entry}: the body must open with reading the {skill} skill")
+        require(skill in meta["description"] and "not to this skill" in meta["description"], f"{entry}: the description must hand the CLI itself to {skill}")
     require(MIN_CLI in text, f"{entry}: missing minimum CLI version")
+    require(" ".join(FIRST_RUN.split()) in " ".join(text.split()), f"{entry}: first use must start with the paragraph pinned in FIRST_RUN")
     require(len(text.splitlines()) <= 300, f"{entry}: move detail into references")
     markdown = set()
     for file in folder.rglob("*"):
@@ -154,6 +204,13 @@ def validate_skill(folder):
         require(not re.search(r"\b(?:meshy_task\.py|fix_obj\.py|slicers\.py|pip install requests)\b", content), f"{file}: old runtime instruction")
         # DeepSeek Harness runs the CLI through the plugin's own `meshy` tool, not its shell runner.
         require("DSH_MESHY_NODE" not in content, f"{file}: DeepSeek Harness runs recipes through the plugin's meshy tool, not \"$DSH_MESHY_NODE\" \"$DSH_MESHY_CLI\"")
+        if "hosts" not in file.relative_to(folder.resolve()).parts:
+            flat = " ".join(content.split())
+            for var, name, host_file in HOST_GATE.findall(flat):
+                require(HOSTS.get(host_file) == (var, name), f"{file}: the line sending an agent to hosts/{host_file} must name {HOSTS.get(host_file)}")
+            named = HOST_WORDS.search(HOST_GATE.sub("", flat))
+            require(not named, f"{file}: names a host or a plugin ({named and named.group(0)!r}) outside references/hosts/; "
+                               "move it into that host's file and leave only the line that sends an agent there")
         links = set()
         for target in LINK.findall(content):
             if re.match(r"[a-z]+://|#", target):
@@ -195,15 +252,63 @@ def validate_skill(folder):
             reachable.add(file)
             queue.extend(graph.get(file, ()))
     require(markdown <= reachable, f"{folder}: unreachable documents {markdown - reachable}")
-    # The first-run contract each skill must be able to answer on its own.
+    # Each skill can reach the meshy-cli skill on its own: installed, read from the CLI (also through
+    # a host's own runner, or the pinned temporary package), or after installing a CLI that carries
+    # it; and it names the placeholders its recipes take from it.
     setup = (folder / "references" / "setup.md").read_text()
-    for needle in (f"npm exec --yes --package=meshy-cli@{MIN_CLI} -- meshy", "meshy auth login --format json", "meshy balance get --format json", "--region cn", "./meshy_output", "WORKSPACE", "JOB_DIR"):
+    section = re.search(r"^(## 1\. .*?)^## 2\. ", setup, re.S | re.M)
+    require(section, f"{folder}: setup.md has no section 1 followed by section 2")
+    same_words(section.group(1), SETUP_SECTION_1, f"{folder}: setup.md, section 1", "SETUP_SECTION_1")
+    host = (folder / "references" / "hosts" / "deepseek-harness.md")
+    require(host.is_file(), f"{host}: missing")
+    section = re.search(r"^(## 1\. .*?)^## 2\. ", host.read_text(), re.S | re.M)
+    require(section, f"{host}: no section 1 followed by section 2")
+    same_words(section.group(1), DSH_SECTION_1, f"{host}, section 1", "DSH_SECTION_1")
+    for needle in ("./meshy_output", "WORKSPACE", "JOB_DIR"):
         require(needle in setup, f"{folder}: setup.md does not document {needle!r}")
-    dsh_passage(folder / "references" / "setup.md", setup, DSH_SETUP)
-    dsh_passage(entry, text, DSH_SKILL)
     delivery = (folder / "references" / "delivery.md").read_text()
     for needle in ("thumbnail_url", "docs.meshy.ai/en/api/pricing", "--dry-run", "_meta.json"):
         require(needle in delivery, f"{folder}: delivery.md does not document {needle!r}")
+
+def cli_skill_citations(root):
+    """Every meshy-cli file the skills cite, with the section numbers cited after it."""
+    cited = {}
+    for name in SKILLS:
+        for file in (root / "skills" / name).rglob("*.md"):
+            for found in CLI_SKILL_PATH.finditer(" ".join(file.read_text().split())):
+                cited.setdefault(found.group(1), set()).update(int(n) for n in found.groups()[1:] if n)
+    return cited
+
+def validate_requirements(root, cli):
+    """The skills a skill requires exist: in this repository, or carried by the CLI under test, with every
+    meshy-cli file and section the skills cite. Without a CLI, say what was not checked."""
+    cited = cli_skill_citations(root)
+    require(cited, "the skills cite no meshy-cli file")
+    if not cli:
+        print("Not checked against a CLI: whether it carries the required skills and the cited files "
+              "(pass --cli or set MESHY_CLI_BIN)", file=sys.stderr)
+        return
+    with tempfile.TemporaryDirectory(prefix="meshy-skill-requires-") as home:
+        # Nothing personal is read and nothing is fetched: an empty configuration, the built-in catalog.
+        env = {key: os.environ[key] for key in ("PATH", "SystemRoot", "SYSTEMROOT", "WINDIR", "PATHEXT", "TMPDIR", "TEMP", "TMP") if key in os.environ}
+        env.update(HOME=home, USERPROFILE=home, MESHY_CONFIG_DIR=os.path.join(home, "config"), MESHY_KEYRING="file",
+                   MESHY_CATALOG="embedded", MESHY_BASE_URL_V2="http://127.0.0.1:9/openapi/v2", MESHY_CLI_NO_BROWSER="1")
+        def run(*args):
+            done = subprocess.run([cli, *args, "--format", "json"], capture_output=True, text=True, env=env, timeout=60)
+            try:
+                envelope = json.loads(done.stdout)
+            except json.JSONDecodeError:
+                raise ValueError(f"{cli} {' '.join(args)}: no JSON envelope (exit {done.returncode}): {done.stderr.strip()}")
+            require(done.returncode == 0 and envelope.get("ok"), f"{cli} {' '.join(args)}: exit {done.returncode}, {envelope.get('error')}")
+            return envelope["result"]
+        carried = {skill["name"] for skill in run("skills", "list")["skills"]}
+        for skill in REQUIRES["skills"]:
+            require(skill in SKILLS or skill in carried, f"the CLI under test does not carry the required skill {skill} (it carries {sorted(carried)})")
+        for path, sections in sorted(cited.items()):
+            content = run("skills", "read", path)["content"]
+            for number in sorted(sections):
+                require(re.search(rf"^## {number}\. ", content, re.M), f"{path}: no section {number}, which the skills cite")
+    print(f"Checked against {cli}: it carries {', '.join(REQUIRES['skills'])} and the {len(cited)} files the skills cite")
 
 def safe_path(child, root):
     path = (root / child).resolve()
@@ -265,7 +370,7 @@ def validate_cursor_marketplace(market, manifest, root):
     require((root / entries[0]["source"]).resolve() == root.resolve(), ".cursor-plugin/marketplace.json: the entry's source must be the repository root")
     require(entries[0].get("description") == manifest["description"], ".cursor-plugin/marketplace.json: the entry's description must match .cursor-plugin/plugin.json")
 
-def validate(root):
+def validate(root, cli=None):
     for name in SKILLS:
         validate_skill(root / "skills" / name)
     require(f"Current release: **{VERSION}**" in (root / "README.md").read_text(), "README.md: current release is not " + VERSION)
@@ -284,12 +389,15 @@ def validate(root):
     market = json.loads((root / ".claude-plugin" / "marketplace.json").read_text())
     listed = {s for plugin in market["plugins"] for s in plugin.get("skills", [])}
     require(all(f"./skills/{name}" in listed for name in SKILLS), "Marketplace does not expose every CLI skill")
+    validate_requirements(root, cli)
     print(f"Validated CLI skills: {root}")
 
 if __name__ == "__main__":
-    argparse.ArgumentParser(description=__doc__).parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cli", default=os.environ.get("MESHY_CLI_BIN"), help="a Meshy CLI to check the required skills against (default: MESHY_CLI_BIN)")
+    args = parser.parse_args()
     try:
-        validate(ROOT)
-    except (ValueError, OSError, KeyError, yaml.YAMLError) as exc:
+        validate(ROOT, args.cli)
+    except (ValueError, OSError, KeyError, yaml.YAMLError, subprocess.TimeoutExpired) as exc:
         print(str(exc), file=sys.stderr)
         raise SystemExit(1)

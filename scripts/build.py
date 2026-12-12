@@ -11,6 +11,8 @@ SHARED = (
     ("meshy-3d-generation", "delivery.md", ("meshy-3d-printing",)),
     ("meshy-3d-generation", "troubleshooting.md", ("meshy-3d-printing",)),
     ("meshy-3d-generation", "visual-hosts.md", ("meshy-3d-printing",)),
+    # What a named host needs that no other host does, one file per host: nothing else names one.
+    ("meshy-3d-generation", "hosts/deepseek-harness.md", ("meshy-3d-printing",)),
 )
 
 def sync_shared(check: bool) -> None:

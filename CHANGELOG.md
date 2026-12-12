@@ -2,6 +2,56 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The skills build on the Meshy CLI's own **meshy-cli** skill, which is written and released with
+  the CLI and covers installing or finding it, signing in, its JSON envelope, exit codes and
+  errors, credits, waiting for tasks, saving their files and recovering from a failure. Both
+  skills declare it in their frontmatter (`metadata.requires`: `bins: ["meshy"]`,
+  `skills: ["meshy-cli"]`), open by reading it, and leave the CLI itself to it in their
+  descriptions. Their setup and troubleshooting references keep only what a 3D job adds: how to
+  check the CLI version (a CLI before 1.1.1 is updated to the newest 1.x first) and read
+  meshy-cli from that CLI (`meshy skills read meshy-cli`), even beside an installed copy, which
+  can be older, what the recipes take
+  from it (`WORKSPACE`, `JOB_DIR`, one identity per job), one session for both skills, recovering
+  a chain of tasks (meshy-cli decides whether the failed step can be waited on, saved or
+  submitted again; the chain keeps every earlier task, and a step that has to be replaced starts
+  from the last good one, within the agreed spend), a failed or disappointing result, a plan that does not cover an image model, and where Creative
+  Lab recovery is described. Other references point at the meshy-cli file and section they mean,
+  by the path `meshy skills read` takes (`meshy-cli/references/auth.md`).
+- The skills need Meshy CLI 1.1.1 or later, the first release on npm that carries the meshy-cli
+  skill, with its sign-in rules for a stored login that cannot be read; the temporary package is
+  pinned to `meshy-cli@1.1.1`. INSTALL.md installs the meshy-cli skill with the 3D skills.
+- The temporary package stands in for a global install only when npm cannot write its global
+  folder (`EACCES`, `EPERM` or `EROFS`), or when `meshy --version`, checked again after
+  installing, still reports a version before 1.1.1 (an older `meshy` first on `PATH`). When the
+  user or the host declines the install, or the machine's policy forbids installing packages, the
+  agent tells the user what the skills need and stops, rather than running the CLI another way
+  (setup, INSTALL.md and the README), also where the meshy-cli skill says to run the temporary
+  package: setup's install decisions come first.
+- Creative Lab: the API key the user saves for the products is the account they chose to charge,
+  so the Creative Lab steps run on it while the rest of the job stays on the login. The
+  meshy-cli skill's rule for a credential that changes during a job does not stop those steps.
+- What one host needs that no other does lives in a file of its own under `references/hosts/`,
+  and only there are hosts and their plugins named; anywhere else a host appears only in the one
+  line that sends an agent to its file, keyed on the environment variable the host sets. Both
+  SKILL.md files start first use with the same paragraph: run `meshy --version`, and when there
+  is no `meshy` or it is older than 1.1.1, install the CLI, since no `meshy` means the CLI is not
+  installed yet, not that Meshy is unavailable.
+- DeepSeek Harness (`references/hosts/deepseek-harness.md`, used when `DSH_MESHY_CLI` is set):
+  the Meshy plugin's own 3D skills are the ones for that host. A copy of these skills added to a
+  project there reads the meshy-cli skill through the plugin's `meshy` tool; when that tool has
+  no `skills` command, or cuts a file short, the agent asks the user to remove the copy so the
+  plugin's skills apply again, and stops. The notes on its paid commands and on Creative Lab
+  there moved into the same file.
+- Validation: each skill's `requires` is checked, and given a CLI (`--cli`, or `MESHY_CLI_BIN`)
+  that it carries the meshy-cli skill with every file and section the skills cite. Section 1 of
+  the setup, which holds the install decisions, section 1 of the DeepSeek Harness file and the
+  first-use paragraph of both SKILL.md files are pinned word for word, headings included, and a
+  host or plugin named outside `references/hosts/` fails validation. The
+  sign-in and recovery contract tests run the commands of the meshy-cli skill's own references,
+  as the CLI under test carries them.
+
 ### Fixed
 
 - Sign-in: a stored login this shell cannot read is no longer taken for a missing one. When

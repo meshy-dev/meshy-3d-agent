@@ -15,8 +15,9 @@
   can be older, what the recipes take
   from it (`WORKSPACE`, `JOB_DIR`, one identity per job), one session for both skills, recovering
   a chain of tasks (meshy-cli decides whether the failed step can be waited on, saved or
-  submitted again; the chain keeps every earlier task, and a step that has to be replaced starts
-  from the last good one, within the agreed spend), a failed or disappointing result, a plan that does not cover an image model, and where Creative
+  submitted again; the chain keeps every earlier task, and a step that has to be replaced gets
+  the inputs the failed command was given, within the agreed spend), a failed or disappointing
+  result, a plan that does not cover an image model, and where Creative
   Lab recovery is described. Other references point at the meshy-cli file and section they mean,
   by the path `meshy skills read` takes (`meshy-cli/references/auth.md`).
 - The skills need Meshy CLI 1.1.1 or later, the first release on npm that carries the meshy-cli

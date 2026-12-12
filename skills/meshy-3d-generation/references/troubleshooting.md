@@ -20,8 +20,12 @@ it failed, is for `meshy-cli/references/troubleshooting.md` to say, by its exit 
 
 - Keep every task before that step. Never redo an earlier stage to get past a failed later one,
   or to obtain a missing file.
-- When the step itself has to be replaced, start it from the last good task's ID, within what
-  the user agreed to spend ([delivery.md](delivery.md), *Cost*).
+- When the step itself has to be replaced, give it the inputs the failed command was given: the
+  same task IDs, model URL or file, not the ID of whichever task finished last. After a print
+  repair, for instance, a re-analysis runs before retexture; if a retexture sent with the
+  repair's ID fails, its replacement takes that ID again, not the analysis's, which returns a
+  report, and one sent with a model URL or the downloaded GLB takes that URL or GLB again. Stay
+  within what the user agreed to spend ([delivery.md](delivery.md), *Cost*).
 
 ## A result that failed or disappoints
 

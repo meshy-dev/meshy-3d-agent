@@ -37,7 +37,8 @@ npm exec --yes --package=meshy-cli@1.1.1 -- meshy skills read meshy-cli --format
 When the user or the host declines the install, or the machine's policy forbids installing
 packages, do not run the CLI another way: tell the user what these skills need, and stop. No
 `npm` at all means the user installs Node.js (any current release ships npm) or the CLI
-themselves: report that and stop.
+themselves: report that and stop. These install decisions come before the meshy-cli skill's:
+where it says to run the temporary package after a refused install, stop as above instead.
 
 Then read the meshy-cli skill from that CLI (through the temporary package when that is the
 runner), also when a copy is installed with your skills: an installed copy stays at the release

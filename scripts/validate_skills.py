@@ -102,7 +102,8 @@ npm exec --yes --package=meshy-cli@{MIN_CLI} -- meshy skills read meshy-cli --fo
 When the user or the host declines the install, or the machine's policy forbids installing
 packages, do not run the CLI another way: tell the user what these skills need, and stop. No
 `npm` at all means the user installs Node.js (any current release ships npm) or the CLI
-themselves: report that and stop.
+themselves: report that and stop. These install decisions come before the meshy-cli skill's:
+where it says to run the temporary package after a refused install, stop as above instead.
 
 Then read the meshy-cli skill from that CLI (through the temporary package when that is the
 runner), also when a copy is installed with your skills: an installed copy stays at the release
@@ -135,7 +136,7 @@ skill says. When the environment variable `DSH_MESHY_CLI` is set, follow
 HOSTS = {"deepseek-harness.md": ("DSH_MESHY_CLI", "DeepSeek Harness")}
 HOST_GATE = re.compile(r"When the environment variable `([A-Z_]+)` is set, follow \[([^\]]+)\]"
                        r"\((?:references/)?hosts/([a-z0-9-]+\.md)\) instead of this (?:section|paragraph)\.")
-HOST_WORDS = re.compile(r"(?i:\bplugins?\b)|\b(?:DeepSeek|DSH|Claude|Cursor|Codex|OpenClaw|Windsurf|Copilot|Gemini|ChatGPT|OpenCode|Cline|Kiro|Trae)\b|\bDSH_|\.dsh\b")
+HOST_WORDS = re.compile(r"(?i:\bplugins?\b)|\b(?:DeepSeek|DSH|Claude|Cursor|Codex|OpenClaw|Windsurf|Copilot|Gemini|ChatGPT|OpenCode|Cline|Kiro|Trae|Hermes|Muse)\b|\bDSH_|\.dsh\b")
 # The DeepSeek Harness file, section 1, decides when this copy runs there at all: pinned like setup.md's.
 DSH_SECTION_1 = '''
 ## 1. Which 3D skills apply

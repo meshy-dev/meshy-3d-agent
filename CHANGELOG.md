@@ -27,7 +27,11 @@
   installing, still reports a version before 1.1.1 (an older `meshy` first on `PATH`). When the
   user or the host declines the install, or the machine's policy forbids installing packages, the
   agent tells the user what the skills need and stops, rather than running the CLI another way
-  (setup, INSTALL.md and the README).
+  (setup, INSTALL.md and the README), also where the meshy-cli skill says to run the temporary
+  package: setup's install decisions come first.
+- Creative Lab: the API key the user saves for the products is the account they chose to charge,
+  so the Creative Lab steps run on it while the rest of the job stays on the login. The
+  meshy-cli skill's rule for a credential that changes during a job does not stop those steps.
 - What one host needs that no other does lives in a file of its own under `references/hosts/`,
   and only there are hosts and their plugins named; anywhere else a host appears only in the one
   line that sends an agent to its file, keyed on the environment variable the host sets. Both

@@ -57,9 +57,14 @@ local dimension check cannot establish full printability.
 
 ## Cloud authorization
 
-Every Meshy command runs as the meshy-cli skill says, in DeepSeek Harness through the Meshy
-plugin's `meshy` tool and never the shell. Local-only work (scaling an OBJ, opening a file in a
-slicer) needs no sign-in and stops there.
+Before the first Meshy command, run `meshy --version` in the shell, without asking. When there is
+no `meshy`, or it reports a version before 1.1.1, install the CLI (`npm install -g meshy-cli@1`)
+as [Setup](references/setup.md), section 1, says: no `meshy` means the CLI is not installed yet,
+not that Meshy is unavailable here. Then run every Meshy command in the shell as the meshy-cli
+skill says. When the environment variable `DSH_MESHY_CLI` is set, follow
+[DeepSeek Harness](references/hosts/deepseek-harness.md) instead of this paragraph.
+
+Local-only work (scaling an OBJ, opening a file in a slicer) needs no sign-in and stops there.
 
 Creative Lab commands take an API key instead of the login: [Creative Lab](references/creative-lab.md)
 starts with how the key is settled. A Creative Lab job's v2 steps (an image to start from, a

@@ -189,21 +189,25 @@ python3 scripts/validate_skills.py
 MESHY_CLI_BIN=/absolute/path/to/meshy node --test tests/*.test.mjs
 ```
 
-`build.py` copies the shared setup, delivery, troubleshooting and visual-hosts references from
-generation to printing so each skill directory installs on its own; `--check` fails when a copy is
-stale. `validate_skills.py` checks frontmatter (with the `requires` each skill declares), link
-closure, the absence of bundled runtime files, the
-JSON envelope and resolved workspace placeholder on every documented CLI command, and the plugin
+`build.py` copies the shared setup, delivery, troubleshooting and visual-hosts references and the
+host files under `references/hosts/` from generation to printing so each skill directory installs on
+its own; `--check` fails when a copy is stale. `validate_skills.py` checks frontmatter (with the
+`requires` each skill declares), link closure, the absence of bundled runtime files, the JSON
+envelope and resolved workspace placeholder on every documented CLI command, and the plugin
 manifests, for all three skills. It also checks the Cursor manifests against Cursor's plugin and
 marketplace schemas, downloaded from a pinned commit of cursor/plugins and checked by hash (set
-`CURSOR_SCHEMA_CACHE` to keep them in a folder of your choice), and requires the plugin manifest
-to list exactly the generation and printing skills. Given a CLI (`--cli PATH`, or
-`MESHY_CLI_BIN`), it also checks that the CLI carries the meshy-cli skill the skills require, with
-every meshy-cli file and section they cite; without one it says that this was not checked.
-Section 1 of the shared `setup.md` holds the install decisions (when to install, when to run the
-pinned temporary package, when to stop, and where to read the meshy-cli skill from), and
-`validate_skills.py` pins its text, heading included, word for word in `SETUP_SECTION_1`:
-changing that section means changing the validator too.
+`CURSOR_SCHEMA_CACHE` to keep them in a folder of your choice), and requires the plugin manifest to
+list exactly the generation and printing skills. Given a CLI (`--cli PATH`, or `MESHY_CLI_BIN`), it
+also checks that the CLI carries the meshy-cli skill the skills require, with every meshy-cli file
+and section they cite; without one it says that this was not checked. Section 1 of the shared
+`setup.md` holds the install decisions (when to install, when to run the pinned temporary package,
+when to stop, and where to read the meshy-cli skill from), and `validate_skills.py` pins its text,
+heading included, word for word in `SETUP_SECTION_1`: changing that section means changing the
+validator too. The same holds for section 1 of `references/hosts/deepseek-harness.md`
+(`DSH_SECTION_1`) and for the first-use paragraph both SKILL.md files share (`FIRST_RUN`). What one
+host needs that no other does goes in that host's own file under `references/hosts/`: the validator
+fails on a host or a plugin named anywhere else, except in the one line that sends an agent to the
+host's file.
 
 Tests use a loopback API, synthetic credentials and temporary config/workspace directories.
 `MESHY_CLI_BIN` is a Meshy CLI 1.x binary: the `meshy` that

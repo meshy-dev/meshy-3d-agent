@@ -274,8 +274,8 @@ meshy download MULTICOLOR_ID --asset model_urls.3mf -o "JOB_DIR/multicolor" --wo
 ```
 
 Measure the 3MF before starting a slicer on it or delivering it, in the dimension the request
-set; a host that opens a saved 3MF on its own, as the DeepSeek Harness plugin's Studio does, may
-show it first. `meshy inspect model` does not read 3MF.
+set; a host that opens a saved 3MF on its own may show it first. `meshy inspect model` does
+not read 3MF.
 A 3MF is a ZIP: the `.model` parts under `3D/` list every
 `<vertex>` in the unit the root `<model>` names (millimetres for Meshy's), and Meshy's multicolor
 build only moves the model on the plate, so the height is the largest `z` minus the smallest and

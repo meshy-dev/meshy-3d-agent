@@ -28,13 +28,23 @@
   user or the host declines the install, or the machine's policy forbids installing packages, the
   agent tells the user what the skills need and stops, rather than running the CLI another way
   (setup, INSTALL.md and the README).
-- DeepSeek Harness: the Meshy plugin's own 3D skills are the ones for that host. A copy of these
-  skills added to a project there reads the meshy-cli skill through the plugin's `meshy` tool;
-  when that tool has no `skills` command, or cuts a file short, the agent asks the user to remove
-  the copy so the plugin's skills apply again, and stops.
+- What one host needs that no other does lives in a file of its own under `references/hosts/`,
+  and only there are hosts and their plugins named; anywhere else a host appears only in the one
+  line that sends an agent to its file, keyed on the environment variable the host sets. Both
+  SKILL.md files start first use with the same paragraph: run `meshy --version`, and when there
+  is no `meshy` or it is older than 1.1.1, install the CLI, since no `meshy` means the CLI is not
+  installed yet, not that Meshy is unavailable.
+- DeepSeek Harness (`references/hosts/deepseek-harness.md`, used when `DSH_MESHY_CLI` is set):
+  the Meshy plugin's own 3D skills are the ones for that host. A copy of these skills added to a
+  project there reads the meshy-cli skill through the plugin's `meshy` tool; when that tool has
+  no `skills` command, or cuts a file short, the agent asks the user to remove the copy so the
+  plugin's skills apply again, and stops. The notes on its paid commands and on Creative Lab
+  there moved into the same file.
 - Validation: each skill's `requires` is checked, and given a CLI (`--cli`, or `MESHY_CLI_BIN`)
   that it carries the meshy-cli skill with every file and section the skills cite. Section 1 of
-  the setup, which holds the install decisions, is pinned word for word, heading included. The
+  the setup, which holds the install decisions, section 1 of the DeepSeek Harness file and the
+  first-use paragraph of both SKILL.md files are pinned word for word, headings included, and a
+  host or plugin named outside `references/hosts/` fails validation. The
   sign-in and recovery contract tests run the commands of the meshy-cli skill's own references,
   as the CLI under test carries them.
 

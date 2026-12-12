@@ -1,30 +1,24 @@
 # Setup: the meshy-cli skill comes first
 
 Shared by the generation and print workflows. Running the Meshy CLI is the **meshy-cli** skill's
-job, written and released with the CLI: installing or finding it (in DeepSeek Harness, the Meshy
-plugin's), signing in or reusing a login, reading its JSON envelope, exit codes and errors,
-looking commands up, credits, waiting for tasks and saving their files, and recovering from a
-failure without creating a task twice. Read it before the first Meshy command. These 3D skills
-build on it and do not repeat it.
+job, written and released with the CLI: installing or finding it, signing in or reusing a login,
+reading its JSON envelope, exit codes and errors, looking commands up, credits, waiting for tasks
+and saving their files, and recovering from a failure without creating a task twice. Read it
+before the first Meshy command. These 3D skills build on it and do not repeat it.
 
 Contents: 1 reading the meshy-cli skill · 2 what the recipes take from it · 3 both 3D skills, one
 session.
 
 ## 1. Read the meshy-cli skill
 
-In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set), the plugin's own 3D skills are
-the ones meant for this host; this copy works there only when the plugin's tool can read the
-whole meshy-cli skill. Call the plugin's `meshy` tool with `args` `["skills", "read", "meshy-cli"]`,
-never the shell, and install nothing. When that tool has no `skills` command, or a file it reads
-back is cut short (it ends `… (cut; N characters)`), ask the user to remove this copy of the 3D
-skills from the project's skill folder (`.dsh/skills` or `.agents/skills`), so the plugin's own
-skills apply again, and stop before any other Meshy command.
+When the environment variable `DSH_MESHY_CLI` is set, follow
+[DeepSeek Harness](hosts/deepseek-harness.md) instead of this section.
 
-Everywhere else, these skills need the CLI at 1.1.1 or a later 1.x, also when the meshy-cli skill
-is installed with your skills. Run `meshy --version` first, without asking. When there is no
-`meshy`, or it reports a version before 1.1.1 (a CLI before 1.1.0 also answers `meshy skills` with
-exit 2, `unknown command "skills"`), install the newest 1.x without asking, say so in one line,
-and check the version again:
+These skills need the CLI at 1.1.1 or a later 1.x, also when the meshy-cli skill is installed
+with your skills. Run `meshy --version` first, without asking. When there is no `meshy`, or it
+reports a version before 1.1.1 (a CLI before 1.1.0 also answers `meshy skills` with exit 2,
+`unknown command "skills"`), install the newest 1.x without asking, say so in one line, and check
+the version again:
 
 ```bash
 npm install -g meshy-cli@1
@@ -62,9 +56,8 @@ meshy-cli files by that path.
 
 The recipes are written as `meshy …` with `--format json`, and lean on these parts of meshy-cli:
 
-- **The runner** (`meshy-cli/references/setup.md`, sections 1 and 2): `meshy`, the temporary
-  package, or in DeepSeek Harness the plugin's `meshy` tool, which takes a recipe's arguments
-  after `meshy` as its `args`; there no recipe runs in the shell.
+- **The runner** (`meshy-cli/references/setup.md`, sections 1 and 2): `meshy`, or the temporary
+  package.
 - **Where files go** (`meshy-cli/references/setup.md`, section 3): `WORKSPACE` is the write
   boundary every writing recipe passes as `--workspace`, and `JOB_DIR` the job's own folder inside
   it, both resolved from the user's words before the first command; with no path named they are

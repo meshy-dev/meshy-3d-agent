@@ -76,19 +76,14 @@ CLI_SKILL_PATH = re.compile(r"`((?:%s)(?:/[A-Za-z0-9_.-]+)+\.md)`(?:,\s+sections
 SETUP_SECTION_1 = f'''
 ## 1. Read the meshy-cli skill
 
-In DeepSeek Harness with the Meshy plugin (`DSH_MESHY_CLI` is set), the plugin's own 3D skills are
-the ones meant for this host; this copy works there only when the plugin's tool can read the
-whole meshy-cli skill. Call the plugin's `meshy` tool with `args` `["skills", "read", "meshy-cli"]`,
-never the shell, and install nothing. When that tool has no `skills` command, or a file it reads
-back is cut short (it ends `… (cut; N characters)`), ask the user to remove this copy of the 3D
-skills from the project's skill folder (`.dsh/skills` or `.agents/skills`), so the plugin's own
-skills apply again, and stop before any other Meshy command.
+When the environment variable `DSH_MESHY_CLI` is set, follow
+[DeepSeek Harness](hosts/deepseek-harness.md) instead of this section.
 
-Everywhere else, these skills need the CLI at {MIN_CLI} or a later 1.x, also when the meshy-cli skill
-is installed with your skills. Run `meshy --version` first, without asking. When there is no
-`meshy`, or it reports a version before {MIN_CLI} (a CLI before 1.1.0 also answers `meshy skills` with
-exit 2, `unknown command "skills"`), install the newest 1.x without asking, say so in one line,
-and check the version again:
+These skills need the CLI at {MIN_CLI} or a later 1.x, also when the meshy-cli skill is installed
+with your skills. Run `meshy --version` first, without asking. When there is no `meshy`, or it
+reports a version before {MIN_CLI} (a CLI before 1.1.0 also answers `meshy skills` with exit 2,
+`unknown command "skills"`), install the newest 1.x without asking, say so in one line, and check
+the version again:
 
 ```bash
 npm install -g meshy-cli@1
@@ -122,6 +117,37 @@ The file is the envelope's `result.content`. A reference it links to is read the
 its path: `meshy skills read meshy-cli/references/auth.md --format json`. These skills name the
 meshy-cli files by that path.
 '''
+# Both SKILL.md files start first use with this paragraph, word for word (line breaks may move):
+# without it, an agent that read only SKILL.md looked for a Meshy tool, found none, and built the
+# model by hand instead of installing the CLI.
+FIRST_RUN = f'''
+Before the first Meshy command, run `meshy --version` in the shell, without asking. When there is
+no `meshy`, or it reports a version before {MIN_CLI}, install the CLI (`npm install -g meshy-cli@1`)
+as [Setup](references/setup.md), section 1, says: no `meshy` means the CLI is not installed yet,
+not that Meshy is unavailable here. Then run every Meshy command in the shell as the meshy-cli
+skill says. When the environment variable `DSH_MESHY_CLI` is set, follow
+[DeepSeek Harness](references/hosts/deepseek-harness.md) instead of this paragraph.
+'''
+# What one host needs that no other does lives in that host's own file, references/hosts/<file>, and
+# only there are hosts and their plugins named. Anywhere else a host is named only in the one line
+# that sends an agent to its file, keyed on what the host sets in the environment, so an agent on
+# another host has nothing to mistake for its own.
+HOSTS = {"deepseek-harness.md": ("DSH_MESHY_CLI", "DeepSeek Harness")}
+HOST_GATE = re.compile(r"When the environment variable `([A-Z_]+)` is set, follow \[([^\]]+)\]"
+                       r"\((?:references/)?hosts/([a-z0-9-]+\.md)\) instead of this (?:section|paragraph)\.")
+HOST_WORDS = re.compile(r"(?i:\bplugins?\b)|\b(?:DeepSeek|DSH|Claude|Cursor|Codex|OpenClaw|Windsurf|Copilot|Gemini|ChatGPT|OpenCode|Cline|Kiro|Trae)\b|\bDSH_|\.dsh\b")
+# The DeepSeek Harness file, section 1, decides when this copy runs there at all: pinned like setup.md's.
+DSH_SECTION_1 = '''
+## 1. Which 3D skills apply
+
+The plugin's own 3D skills are the ones meant for this host; this copy works here only when the
+plugin's tool can read the whole meshy-cli skill. Call the plugin's `meshy` tool with `args`
+`["skills", "read", "meshy-cli"]`, never the shell, and install nothing. When that tool has no
+`skills` command, or a file it reads back is cut short (it ends `… (cut; N characters)`), ask the
+user to remove this copy of the 3D skills from the project's skill folder (`.dsh/skills` or
+`.agents/skills`), so the plugin's own skills apply again, and stop before any other Meshy
+command.
+'''
 # Commands generated from the v2 API: reads go through `tasks get/wait`, so only `create` follows.
 API_RESOURCES = ("text-to-3d", "image-to-3d", "multi-image-to-3d", "retexture", "remesh", "convert", "resize",
                  "uv-unwrap", "rigging", "text-to-image", "image-to-image", "text-to-motion", "relief")
@@ -129,6 +155,14 @@ API_RESOURCES = ("text-to-3d", "image-to-3d", "multi-image-to-3d", "retexture", 
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+def same_words(got, want, where, constant):
+    """Pinned text: the same words in the same order; line breaks and spacing may differ."""
+    got, want = got.split(), want.split()
+    if got != want:
+        at = next((i for i, (g, w) in enumerate(zip(got, want)) if g != w), min(len(got), len(want)))
+        require(False, f"{where} differs from the text pinned in {constant} "
+                       f"at {' '.join(got[at:at + 8])!r} (pinned: {' '.join(want[at:at + 8])!r}); change both together")
 
 def commands(text):
     for fence in re.finditer(r"```(?:bash|sh|shell)\n(.*?)```", text, re.S):
@@ -155,6 +189,7 @@ def validate_skill(folder):
         require(first.startswith(f"Read the {skill} skill before you start"), f"{entry}: the body must open with reading the {skill} skill")
         require(skill in meta["description"] and "not to this skill" in meta["description"], f"{entry}: the description must hand the CLI itself to {skill}")
     require(MIN_CLI in text, f"{entry}: missing minimum CLI version")
+    require(" ".join(FIRST_RUN.split()) in " ".join(text.split()), f"{entry}: first use must start with the paragraph pinned in FIRST_RUN")
     require(len(text.splitlines()) <= 300, f"{entry}: move detail into references")
     markdown = set()
     for file in folder.rglob("*"):
@@ -168,6 +203,13 @@ def validate_skill(folder):
         require(not re.search(r"\b(?:meshy_task\.py|fix_obj\.py|slicers\.py|pip install requests)\b", content), f"{file}: old runtime instruction")
         # DeepSeek Harness runs the CLI through the plugin's own `meshy` tool, not its shell runner.
         require("DSH_MESHY_NODE" not in content, f"{file}: DeepSeek Harness runs recipes through the plugin's meshy tool, not \"$DSH_MESHY_NODE\" \"$DSH_MESHY_CLI\"")
+        if "hosts" not in file.relative_to(folder.resolve()).parts:
+            flat = " ".join(content.split())
+            for var, name, host_file in HOST_GATE.findall(flat):
+                require(HOSTS.get(host_file) == (var, name), f"{file}: the line sending an agent to hosts/{host_file} must name {HOSTS.get(host_file)}")
+            named = HOST_WORDS.search(HOST_GATE.sub("", flat))
+            require(not named, f"{file}: names a host or a plugin ({named and named.group(0)!r}) outside references/hosts/; "
+                               "move it into that host's file and leave only the line that sends an agent there")
         links = set()
         for target in LINK.findall(content):
             if re.match(r"[a-z]+://|#", target):
@@ -210,16 +252,17 @@ def validate_skill(folder):
             queue.extend(graph.get(file, ()))
     require(markdown <= reachable, f"{folder}: unreachable documents {markdown - reachable}")
     # Each skill can reach the meshy-cli skill on its own: installed, read from the CLI (also through
-    # the DeepSeek Harness plugin's tool, or the pinned temporary package), or after installing a CLI
-    # that carries it; and it names the placeholders its recipes take from it.
+    # a host's own runner, or the pinned temporary package), or after installing a CLI that carries
+    # it; and it names the placeholders its recipes take from it.
     setup = (folder / "references" / "setup.md").read_text()
     section = re.search(r"^(## 1\. .*?)^## 2\. ", setup, re.S | re.M)
     require(section, f"{folder}: setup.md has no section 1 followed by section 2")
-    got, want = section.group(1).split(), SETUP_SECTION_1.split()
-    if got != want:
-        at = next((i for i, (g, w) in enumerate(zip(got, want)) if g != w), min(len(got), len(want)))
-        require(False, f"{folder}: setup.md, section 1, differs from the install decisions pinned in SETUP_SECTION_1 "
-                       f"at {' '.join(got[at:at + 8])!r} (pinned: {' '.join(want[at:at + 8])!r}); change both together")
+    same_words(section.group(1), SETUP_SECTION_1, f"{folder}: setup.md, section 1", "SETUP_SECTION_1")
+    host = (folder / "references" / "hosts" / "deepseek-harness.md")
+    require(host.is_file(), f"{host}: missing")
+    section = re.search(r"^(## 1\. .*?)^## 2\. ", host.read_text(), re.S | re.M)
+    require(section, f"{host}: no section 1 followed by section 2")
+    same_words(section.group(1), DSH_SECTION_1, f"{host}, section 1", "DSH_SECTION_1")
     for needle in ("./meshy_output", "WORKSPACE", "JOB_DIR"):
         require(needle in setup, f"{folder}: setup.md does not document {needle!r}")
     delivery = (folder / "references" / "delivery.md").read_text()

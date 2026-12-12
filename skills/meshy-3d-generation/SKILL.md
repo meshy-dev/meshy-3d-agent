@@ -43,13 +43,18 @@ parameters are uncertain.
 
 ## First use and authorization
 
-Every Meshy command runs as the meshy-cli skill says, in DeepSeek Harness through the Meshy plugin's
-`meshy` tool and never the shell. Local-only work (inspecting, preparing or measuring a file) needs
-no sign-in. Cloud work reuses a working login, and signs in only when and as
-`meshy-cli/references/auth.md` says. A first login's URL and user code go in
-**commentary/progress, not a final answer**, while the same command waits in this turn. Then
-continue the original request: logging in is not the deliverable. Credentials never belong in
-chat, and only the CLI touches its config directory.
+Before the first Meshy command, run `meshy --version` in the shell, without asking. When there is
+no `meshy`, or it reports a version before 1.1.1, install the CLI (`npm install -g meshy-cli@1`)
+as [Setup](references/setup.md), section 1, says: no `meshy` means the CLI is not installed yet,
+not that Meshy is unavailable here. Then run every Meshy command in the shell as the meshy-cli
+skill says. When the environment variable `DSH_MESHY_CLI` is set, follow
+[DeepSeek Harness](references/hosts/deepseek-harness.md) instead of this paragraph.
+
+Local-only work (inspecting, preparing or measuring a file) needs no sign-in. Cloud work reuses
+a working login, and signs in only when and as `meshy-cli/references/auth.md` says. A first
+login's URL and user code go in **commentary/progress, not a final answer**, while the same
+command waits in this turn. Then continue the original request: logging in is not the
+deliverable. Credentials never belong in chat, and only the CLI touches its config directory.
 
 ## Execution boundaries
 

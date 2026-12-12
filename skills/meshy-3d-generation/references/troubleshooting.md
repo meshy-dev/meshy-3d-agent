@@ -20,8 +20,10 @@ it failed, is for `meshy-cli/references/troubleshooting.md` to say, by its exit 
 
 - Keep every task before that step. Never redo an earlier stage to get past a failed later one,
   or to obtain a missing file.
-- When the step itself has to be replaced, start it from the last good task's ID, within what
-  the user agreed to spend ([delivery.md](delivery.md), *Cost*).
+- When the step itself has to be replaced, start it from the same input the failed step took:
+  the ID of the task that made that input, not of whichever task finished last (a check in
+  between, such as a print analysis, returns a report, not a model). Stay within what the user
+  agreed to spend ([delivery.md](delivery.md), *Cost*).
 
 ## A result that failed or disappoints
 

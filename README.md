@@ -4,7 +4,7 @@ Meshy skills for creating digital assets and preparing 3D prints. The skills dri
 **Meshy CLI 1.x** (1.1.1 or later, `meshy`), a native binary installed with npm, and the Meshy v2
 API, and build on the CLI's own **meshy-cli** skill, which covers installing the CLI, signing in
 and reading what it prints. They are instructions and references only — no bundled runtime scripts.
-Current release: **1.0.2**.
+Current release: **1.1.0**.
 
 **Requires a paid Meshy plan (Pro or above),** and generation spends Meshy credits. Sign in with
 your Meshy account; no API key needed, except for the Creative Lab print products (figures,

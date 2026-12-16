@@ -197,8 +197,16 @@ def validate_skill(folder):
     require(MIN_CLI in text, f"{entry}: missing minimum CLI version")
     require(" ".join(FIRST_RUN.split()) in " ".join(text.split()), f"{entry}: first use must start with the paragraph pinned in FIRST_RUN")
     # Which of the hosted tools and the CLI runs a job is decided before anything else in the body.
+    # Its table has a row for a session that lists the tools, which names one and links tools.md, and
+    # a row for a session with a terminal.
     sections = re.findall(r"^## .*$", text, re.M)
-    require(sections[:1] == [ROUTING] and "(references/tools.md)" in text, f"{entry}: the first section must be {ROUTING!r}, with a link to references/tools.md")
+    require(sections[:1] == [ROUTING], f"{entry}: the first section must be {ROUTING!r}")
+    routing = re.search(rf"^{re.escape(ROUTING)}\n(.*?)^## ", text, re.S | re.M).group(1)
+    rows = [line.split("|")[1:-1] for line in routing.splitlines() if line.startswith("|")]
+    require(any("`get_task`" in row[0] and "(references/tools.md)" in row[-1] for row in rows),
+            f"{entry}: {ROUTING!r} needs a table row for a session with the hosted tools, linking references/tools.md")
+    require(any(row[0].strip().startswith("A terminal") for row in rows),
+            f"{entry}: {ROUTING!r} needs a table row that starts 'A terminal', for a session that runs on the CLI")
     require(len(text.splitlines()) <= 300, f"{entry}: move detail into references")
     markdown = set()
     for file in folder.rglob("*"):

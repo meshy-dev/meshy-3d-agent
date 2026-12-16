@@ -155,7 +155,14 @@ parts for one, accept a Meshy task only and refuse a model file.
 2. **Pass a task the step accepts.** The CLI reference for the step says which tasks it takes;
    read it before you choose. Some steps want the generation task, not a later texture result,
    and some refuse smart topology models.
-3. **Then follow the CLI route** for that step: its reference, its cost estimate, its delivery.
+3. **Get the model's file from the tools, not from the CLI.** A model the tools made gives its
+   files out only through `download_model`: `meshy download` on that task finds no model file.
+   When a CLI step needs the file on disk first (counting faces before a UV unwrap, preparing a
+   file locally), use the file already saved from `download_model`. When there is none, tell the
+   user that the download counts toward the monthly allowance on plans that have one, and call
+   `download_model` once they agree. When the file cannot be had, say which step that blocks; do
+   not generate the model again to get around it.
+4. **Then follow the CLI route** for that step: its reference, its cost estimate, its delivery.
 
 ## When a tool refuses
 

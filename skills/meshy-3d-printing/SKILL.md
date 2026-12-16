@@ -34,7 +34,8 @@ The CLI counts as not working only after that was tried: npm could not install i
 temporary package failed too, or the terminal cannot reach Meshy (a sandbox without network
 access, for one). When the user, the host or the machine's policy declines the install, stop
 there and do not run the CLI another way, the temporary package included
-([Setup](references/setup.md)). In each case say which of these happened, and treat the session as the second row.
+([Setup](references/setup.md)). In each case say which of these happened. When Meshy's hosted
+tools are listed, continue as the second row; without them, stop there.
 
 | Need | Reference |
 |---|---|

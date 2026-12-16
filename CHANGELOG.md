@@ -11,7 +11,8 @@
   step wherever there is a terminal, and with the tools and no terminal ends at a sized model and
   its STL or 3MF download. A session with a terminal and no tools runs on the CLI as before.
   `references/tools.md`, shared by both skills, covers the tools: which one a request needs,
-  credits and consent, progress, delivery, and continuing on the CLI from a model they made.
+  credits and consent, progress, delivery, and continuing on the CLI from a model they made,
+  whose file comes from `download_model`, not from `meshy download`.
 - The Claude plugin lists the hosted server in `.mcp.json`, and its manifest carries the privacy
   policy URL. Installing the plugin offers the server; it asks for a sign-in with the user's
   Meshy account.
@@ -22,7 +23,8 @@
   use, since a job the hosted tools cover does not run the CLI. The rules that hold before any
   paid create (what the model is for, the finish for where it goes, one create per request) are
   under a heading of their own in the generation skill, and apply on the tools and the CLI alike.
-- Validation: *How to run it* is each skill's first section and links `references/tools.md`; the
+- Validation: *How to run it* is each skill's first section, with a table row for a session that
+  lists the hosted tools, linking `references/tools.md`, and a row for a session with a terminal; the
   paragraph that reads the meshy-cli skill comes right before the pinned first-use paragraph;
   `.mcp.json` names the hosted server and nothing else.
 

@@ -8,10 +8,12 @@ and reading what it prints. Where a session also lists the tools of Meshy's host
 CLI; see [Hosted tools](#hosted-tools). They are instructions and references only — no bundled
 runtime scripts. Current release: **1.1.0**.
 
-**Requires a paid Meshy plan (Pro or above),** and generation spends Meshy credits. Sign in with
+**The CLI requires a paid Meshy plan (Pro or above),** and generation spends Meshy credits. Sign in with
 your Meshy account; no API key needed, except for the Creative Lab print products (figures,
 lamps, keychains and the like), which take an API key you save yourself. A Free account can
-sign in, but creating tasks is refused (HTTP 402 `plan_upgrade_required`, CLI exit 9). Plans and prices: <https://www.meshy.ai/pricing>.
+sign in, but creating tasks is refused (HTTP 402 `plan_upgrade_required`, CLI exit 9). On the
+hosted tools, what an account can create and download depends on its plan and credits, and a
+tool says so when it refuses a request. Plans and prices: <https://www.meshy.ai/pricing>.
 
 ## Let your agent install it
 
@@ -218,7 +220,8 @@ MESHY_CLI_BIN=/absolute/path/to/meshy node --test tests/*.test.mjs
 `build.py` copies the shared setup, delivery, troubleshooting, visual-hosts and tools references and the
 host files under `references/hosts/` from generation to printing so each skill directory installs on
 its own; `--check` fails when a copy is stale. `validate_skills.py` checks frontmatter (with the
-`requires` each skill declares), that *How to run it* is each skill's first section, that
+`requires` each skill declares), that *How to run it* is each skill's first section and its table has a row for the hosted tools and
+a row for a terminal, that
 `.mcp.json` names the hosted server and nothing else, link closure, the absence of bundled runtime files, the JSON
 envelope and resolved workspace placeholder on every documented CLI command, and the plugin
 manifests, for all three skills. It also checks the Cursor manifests against Cursor's plugin and

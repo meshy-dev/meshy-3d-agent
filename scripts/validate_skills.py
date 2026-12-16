@@ -191,7 +191,7 @@ def validate_skill(folder):
     for skill in REQUIRES["skills"]:
         # CLI work starts by reading it: the paragraph that says so comes right before the first-use
         # one, which is pinned like setup.md's section 1 (the same words; line breaks may move).
-        read_first = re.search(rf"^Read the {skill} skill before the first CLI command: .*?\n\n(.*?)(?:\n\n|\Z)", text, re.S | re.M)
+        read_first = re.search(rf"^Read the {skill} skill before the first CLI command: .*?\n[ \t]*\n(.*?)(?:\n[ \t]*\n|\Z)", text, re.S | re.M)
         require(read_first, f"{entry}: CLI first use must open with reading the {skill} skill")
         same_words(read_first.group(1), FIRST_RUN, f"{entry}: the paragraph after reading the {skill} skill", "FIRST_RUN")
         require(skill in meta["description"] and "not to this skill" in meta["description"], f"{entry}: the description must hand the CLI itself to {skill}")

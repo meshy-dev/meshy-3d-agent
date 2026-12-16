@@ -7,6 +7,7 @@
     "url": "https://github.com/meshy-dev"
   },
   "homepage": "https://www.meshy.ai",
+  "privacyPolicyUrl": "https://www.meshy.ai/privacy-policy",
   "repository": "https://github.com/meshy-dev/meshy-3d-agent",
   "license": "MIT",
   "keywords": [

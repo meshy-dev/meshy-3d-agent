@@ -147,11 +147,14 @@ parts for one, accept a Meshy task only and refuse a model file.
    - The tools still find it: the CLI is signed in somewhere else. Ask the user to sign the CLI
      in to the account this host is connected to, as `meshy-cli/references/auth.md` says. Do
      not continue on another account's credits, and do not generate the model again there.
-   - The tools do not find it either: the task has expired (Meshy keeps a task for 3 days,
-     longer on Enterprise accounts), and no account can take it by ID. Say so, and offer to
-     continue from the model file you saved, if the step takes one (`--model-url`), on the
-     account the CLI is signed in to; without one, say that the model has to be generated
-     again and what that costs.
+   - The tools do not find it either: neither this host's connection nor the CLI reaches the
+     task. That does not mean it is gone: a model the tools made stays in the account that made
+     it, and both may now be on another account or site, or the ID may be wrong. Say that the
+     task cannot be reached from here, check the ID, and ask the user which Meshy account and
+     site made the model; continue once the host and the CLI are both on it. A model file you
+     saved earlier can still go on, where the step takes one (`--model-url`), on the account
+     the CLI is signed in to. Do not call the task expired, and do not generate the model again
+     to get around it.
 2. **Pass a task the step accepts.** The CLI reference for the step says which tasks it takes;
    read it before you choose. Some steps want the generation task, not a later texture result,
    and some refuse smart topology models.

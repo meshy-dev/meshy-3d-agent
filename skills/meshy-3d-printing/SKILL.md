@@ -37,6 +37,10 @@ there and do not run the CLI another way, the temporary package included
 ([Setup](references/setup.md)). In each case say which of these happened. When Meshy's hosted
 tools are listed, continue as the second row; without them, stop there.
 
+The sections below on authorization and on how commands run are for CLI steps. A step on the
+hosted tools, and the file of a model they made, follow [Tools](references/tools.md); the print
+requirements and the handoff hold on both.
+
 | Need | Reference |
 |---|---|
 | The hosted tools, and continuing on the CLI from a model they made | [Tools](references/tools.md) |
@@ -113,8 +117,10 @@ deliverable. Never ask for credentials in chat; only the CLI touches its config 
   product files are scaled in the slicer instead (Printing recipes, *Print size*), and every 3MF is
   measured or reported as not checked. Product ZIPs and optional lamp bases have distinct handling
   in Printing recipes.
-- API calls, task downloads and geometry operations use the CLI; the one exception is a GLB the
-  user has only as a URL, which the host may save with its own tools to count its faces. A local
+- On the CLI route, API calls, task downloads and geometry operations use the CLI; the
+  exceptions are a GLB the user has only as a URL, which the host may save with its own tools to
+  count its faces, and the file of a model the hosted tools made, which comes from
+  `download_model` ([Tools](references/tools.md), *Continuing on the CLI*). A local
   model must be GLB or glTF up to 100 MB (multicolor: GLB); an STL, OBJ or FBX goes to Meshy only
   as an http(s) URL. Every command uses `--format json` and prints one `meshy.cli/v2` envelope;
   writes carry the resolved `--workspace WORKSPACE`. Read returned paths and IDs rather than

@@ -12,7 +12,8 @@
   its STL or 3MF download. A session with a terminal and no tools runs on the CLI as before.
   `references/tools.md`, shared by both skills, covers the tools: which one a request needs,
   credits and consent, progress, delivery, and continuing on the CLI from a model they made,
-  whose file comes from `download_model`, not from `meshy download`.
+  whose file comes from `download_model`, not from `meshy download`. A task that neither the
+  tools nor the CLI can reach is reported as out of reach from here, not as expired.
 - The Claude plugin lists the hosted server in `.mcp.json`, and its manifest carries the privacy
   policy URL. Installing the plugin offers the server; it asks for a sign-in with the user's
   Meshy account.

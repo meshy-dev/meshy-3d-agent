@@ -117,7 +117,8 @@ prepare a file for the printer, run Creative Lab products, or open a slicer. Tho
   Blender BLEND or GLB; anything else GLB or OBJ. Download only what the user wants: a download
   counts toward the monthly allowance on plans that have one.
 - A download link expires. With a terminal, save the file from the link to the path the user
-  named (`curl -fL -o PATH URL`, with the file name the result gives) and report where it is;
+  named (`curl -fL -o "PATH" "URL"`, quoted so that a path with spaces stays one argument, with
+  the file name the result gives) and report where it is;
   without one, give the link. `curl -o` replaces a file already at PATH: when one is there, ask
   before replacing it, or save under a new name. Thumbnail and picture links expire too;
   `get_task` signs fresh ones.

@@ -189,13 +189,13 @@ def validate_skill(folder):
     # metadata carries only what the skill requires; the release version lives in the plugin manifests.
     require(meta.get("metadata") == {"requires": REQUIRES} and "interface" not in meta, f"{entry}: metadata must be exactly requires: {REQUIRES}")
     for skill in REQUIRES["skills"]:
-        # CLI work starts by reading it: the paragraph that says so comes right before the first-use one.
-        read_first = re.search(rf"^Read the {skill} skill before the first CLI command: .*?\n\n", text, re.S | re.M)
-        require(read_first and text[read_first.end():].startswith(FIRST_RUN.strip().split("\n")[0]),
-                f"{entry}: CLI first use must open with reading the {skill} skill, then the paragraph pinned in FIRST_RUN")
+        # CLI work starts by reading it: the paragraph that says so comes right before the first-use
+        # one, which is pinned like setup.md's section 1 (the same words; line breaks may move).
+        read_first = re.search(rf"^Read the {skill} skill before the first CLI command: .*?\n\n(.*?)(?:\n\n|\Z)", text, re.S | re.M)
+        require(read_first, f"{entry}: CLI first use must open with reading the {skill} skill")
+        same_words(read_first.group(1), FIRST_RUN, f"{entry}: the paragraph after reading the {skill} skill", "FIRST_RUN")
         require(skill in meta["description"] and "not to this skill" in meta["description"], f"{entry}: the description must hand the CLI itself to {skill}")
     require(MIN_CLI in text, f"{entry}: missing minimum CLI version")
-    require(" ".join(FIRST_RUN.split()) in " ".join(text.split()), f"{entry}: first use must start with the paragraph pinned in FIRST_RUN")
     # Which of the hosted tools and the CLI runs a job is decided before anything else in the body.
     # Its table has a row for a session that lists the tools, which names one and links tools.md, and
     # a row for a session with a terminal.

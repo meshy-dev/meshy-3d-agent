@@ -3,13 +3,17 @@
 Meshy skills for creating digital assets and preparing 3D prints. The skills drive
 **Meshy CLI 1.x** (1.1.1 or later, `meshy`), a native binary installed with npm, and the Meshy v2
 API, and build on the CLI's own **meshy-cli** skill, which covers installing the CLI, signing in
-and reading what it prints. They are instructions and references only — no bundled runtime scripts.
-Current release: **1.1.0**.
+and reading what it prints. Where a session also lists the tools of Meshy's hosted MCP server
+(`https://mcp.meshy.ai/mcp`), the skills run what those tools cover on them and the rest on the
+CLI; see [Hosted tools](#hosted-tools). They are instructions and references only — no bundled
+runtime scripts. Current release: **1.1.0**.
 
-**Requires a paid Meshy plan (Pro or above),** and generation spends Meshy credits. Sign in with
+**The CLI requires a paid Meshy plan (Pro or above),** and generation spends Meshy credits. Sign in with
 your Meshy account; no API key needed, except for the Creative Lab print products (figures,
 lamps, keychains and the like), which take an API key you save yourself. A Free account can
-sign in, but creating tasks is refused (HTTP 402 `plan_upgrade_required`, CLI exit 9). Plans and prices: <https://www.meshy.ai/pricing>.
+sign in, but creating tasks is refused (HTTP 402 `plan_upgrade_required`, CLI exit 9). On the
+hosted tools, what an account can create and download depends on its plan and credits, and a
+tool says so when it refuses a request. Plans and prices: <https://www.meshy.ai/pricing>.
 
 ## Let your agent install it
 
@@ -94,6 +98,30 @@ Replace a prior managed skill directory rather than merging files, so old `scrip
 removed. Back up personal edits before replacement. Do not remove model projects or CLI state.
 Host discovery and browser interaction require a real host smoke test; local contract tests
 alone do not certify a host or operating system.
+
+### Hosted tools
+
+Meshy's hosted MCP server gives an agent Meshy's tools with nothing to install: generating,
+texturing, remeshing, resizing, rigging, animating, finding and downloading models, under the
+Meshy account the user connects in the host. Each `SKILL.md` opens with *How to run it*, which
+decides between the tools and the CLI from what the session has:
+
+- **meshy-3d-generation** uses the tools first and the CLI for what they do not do, such as UV
+  unwrapping or a model file from outside Meshy. With a terminal and no tools, everything runs on
+  the CLI, as before.
+- **meshy-3d-printing** runs a print job on the CLI from its first step wherever there is a
+  terminal. With the tools and no terminal it makes the model, sizes it and hands over its STL or
+  3MF download, and says that print preparation is not available there.
+
+[`references/tools.md`](skills/meshy-3d-generation/references/tools.md), shared by both skills,
+covers the tools: which one a request needs, credits and consent, and how the CLI continues from
+a model they made.
+
+The Claude plugin lists the server in [`.mcp.json`](.mcp.json), so installing the plugin offers
+it: in Claude Code it loads with the plugin and waits for a sign-in; in Claude chat, where a skill
+has no terminal for the CLI, it is listed with the plugin for the user to connect. Other hosts
+get the tools only when the user connects the server there themselves. Privacy policy:
+<https://www.meshy.ai/privacy-policy>.
 
 ### Cursor plugin
 
@@ -189,10 +217,12 @@ python3 scripts/validate_skills.py
 MESHY_CLI_BIN=/absolute/path/to/meshy node --test tests/*.test.mjs
 ```
 
-`build.py` copies the shared setup, delivery, troubleshooting and visual-hosts references and the
+`build.py` copies the shared setup, delivery, troubleshooting, visual-hosts and tools references and the
 host files under `references/hosts/` from generation to printing so each skill directory installs on
 its own; `--check` fails when a copy is stale. `validate_skills.py` checks frontmatter (with the
-`requires` each skill declares), link closure, the absence of bundled runtime files, the JSON
+`requires` each skill declares), that *How to run it* is each skill's first section and its table has a row for the hosted tools and
+a row for a terminal, that
+`.mcp.json` names the hosted server and nothing else, link closure, the absence of bundled runtime files, the JSON
 envelope and resolved workspace placeholder on every documented CLI command, and the plugin
 manifests, for all three skills. It also checks the Cursor manifests against Cursor's plugin and
 marketplace schemas, downloaded from a pinned commit of cursor/plugins and checked by hash (set

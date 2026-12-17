@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the two independently installable CLI skills and the plugin manifests that list them."""
+"""Validate the two independently installable skills, the plugin manifests that list them and the MCP server file."""
 import argparse
 import hashlib
 import json
@@ -67,6 +67,11 @@ REMOVED_COMMANDS = {
 # owns how the CLI is run: install, sign-in, output, errors, waiting and saving. The 3D skills
 # point at its files by the path `meshy skills read` takes: `meshy-cli/references/auth.md`.
 REQUIRES = {"bins": ["meshy"], "skills": ["meshy-cli"]}
+# Meshy's hosted MCP server, which the Claude plugin lists in .mcp.json. A session that has its tools
+# runs what they cover on them and the rest on the CLI: each SKILL.md says which in "How to run it",
+# and references/tools.md, shared by both skills, covers the tools.
+HOSTED_MCP = {"mcpServers": {"meshy": {"type": "http", "url": "https://mcp.meshy.ai/mcp"}}}
+ROUTING = "## How to run it"
 CLI_SKILLS = ("meshy-cli",)
 CLI_SKILL_PATH = re.compile(r"`((?:%s)(?:/[A-Za-z0-9_.-]+)+\.md)`(?:,\s+sections?\s+(\d+)(?:\s+and\s+(\d+))?)?" % "|".join(CLI_SKILLS))
 # setup.md, section 1, makes the install decisions: when to install, when to run the pinned temporary
@@ -184,13 +189,24 @@ def validate_skill(folder):
     # metadata carries only what the skill requires; the release version lives in the plugin manifests.
     require(meta.get("metadata") == {"requires": REQUIRES} and "interface" not in meta, f"{entry}: metadata must be exactly requires: {REQUIRES}")
     for skill in REQUIRES["skills"]:
-        # The first thing the body says is to read it.
-        body = text[match.end():].lstrip()
-        first = body.split("\n\n", 2)[1] if body.startswith("#") else body.split("\n\n", 1)[0]
-        require(first.startswith(f"Read the {skill} skill before you start"), f"{entry}: the body must open with reading the {skill} skill")
+        # CLI work starts by reading it: the paragraph that says so comes right before the first-use
+        # one, which is pinned like setup.md's section 1 (the same words; line breaks may move).
+        read_first = re.search(rf"^Read the {skill} skill before the first CLI command: .*?\n[ \t]*\n(.*?)(?:\n[ \t]*\n|\Z)", text, re.S | re.M)
+        require(read_first, f"{entry}: CLI first use must open with reading the {skill} skill")
+        same_words(read_first.group(1), FIRST_RUN, f"{entry}: the paragraph after reading the {skill} skill", "FIRST_RUN")
         require(skill in meta["description"] and "not to this skill" in meta["description"], f"{entry}: the description must hand the CLI itself to {skill}")
     require(MIN_CLI in text, f"{entry}: missing minimum CLI version")
-    require(" ".join(FIRST_RUN.split()) in " ".join(text.split()), f"{entry}: first use must start with the paragraph pinned in FIRST_RUN")
+    # Which of the hosted tools and the CLI runs a job is decided before anything else in the body.
+    # Its table has a row for a session that lists the tools, which names one and links tools.md, and
+    # a row for a session with a terminal.
+    sections = re.findall(r"^## .*$", text, re.M)
+    require(sections[:1] == [ROUTING], f"{entry}: the first section must be {ROUTING!r}")
+    routing = re.search(rf"^{re.escape(ROUTING)}\n(.*?)^## ", text, re.S | re.M).group(1)
+    rows = [line.split("|")[1:-1] for line in routing.splitlines() if line.startswith("|")]
+    require(any("`get_task`" in row[0] and "(references/tools.md)" in row[-1] for row in rows),
+            f"{entry}: {ROUTING!r} needs a table row for a session with the hosted tools, linking references/tools.md")
+    require(any(row[0].strip().startswith("A terminal") for row in rows),
+            f"{entry}: {ROUTING!r} needs a table row that starts 'A terminal', for a session that runs on the CLI")
     require(len(text.splitlines()) <= 300, f"{entry}: move detail into references")
     markdown = set()
     for file in folder.rglob("*"):
@@ -389,6 +405,7 @@ def validate(root, cli=None):
     market = json.loads((root / ".claude-plugin" / "marketplace.json").read_text())
     listed = {s for plugin in market["plugins"] for s in plugin.get("skills", [])}
     require(all(f"./skills/{name}" in listed for name in SKILLS), "Marketplace does not expose every CLI skill")
+    require(json.loads((root / ".mcp.json").read_text()) == HOSTED_MCP, f".mcp.json must be exactly {json.dumps(HOSTED_MCP)}")
     validate_requirements(root, cli)
     print(f"Validated CLI skills: {root}")
 

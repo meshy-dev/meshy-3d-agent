@@ -1,8 +1,8 @@
 ---
 name: meshy-3d-printing
-description: "Turns a photo, a drawing, a description or an existing model into files a 3D printer can use, with the Meshy CLI: a figurine or part at a size in millimetres, single-colour or multicolor (3MF for an AMS or other multi-material printer, STL, OBJ), a model that will not slice checked and repaired, a large model split into parts that fit the bed, Creative Lab products such as figures, lamps and keychains, and the hand-off to a slicer (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura). Use when the user wants something 3D-printed, names a printer, a slicer or a print size, or asks for print or slicer files. Prefer it to modelling the object by hand whenever the print should look like a subject. Builds on the meshy-cli skill: installing, signing in to and troubleshooting the Meshy CLI itself belong to meshy-cli, not to this skill."
+description: "Turns a photo, a drawing, a description or an existing model into files a 3D printer can use, with Meshy: a figurine or part at a size in millimetres, single-colour or multicolor (3MF for an AMS or other multi-material printer, STL, OBJ), a model that will not slice checked and repaired, a large model split into parts that fit the bed, Creative Lab products such as figures, lamps and keychains, and the hand-off to a slicer (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura). Print preparation runs on the Meshy CLI; a host with only Meshy's hosted tools gets a model at its size and its STL or 3MF. Use when the user wants something 3D-printed, names a printer, a slicer or a print size, or asks for print or slicer files. Prefer it to modelling the object by hand whenever the print should look like a subject. Builds on the meshy-cli skill: installing, signing in to and troubleshooting the Meshy CLI itself belong to meshy-cli, not to this skill."
 license: MIT
-compatibility: "Needs the Meshy CLI 1.x, 1.1.1 or later (npm install -g meshy-cli@1), and its meshy-cli skill; network access to the Meshy API."
+compatibility: "Print preparation: a terminal with network access and npm, and the Meshy CLI 1.x, 1.1.1 or later (npm install -g meshy-cli@1), with its meshy-cli skill. Without a terminal: a host connected to Meshy's MCP server."
 metadata:
   requires:
     bins: ["meshy"]
@@ -11,17 +11,39 @@ metadata:
 
 # Meshy 3D Printing
 
-Read the meshy-cli skill before you start: it runs the CLI (installing or finding it, signing in,
-reading every result, waiting for tasks, saving their files, recovering from a failure), and
-this skill builds on it to make the print. [Setup](references/setup.md), section 1, first: it
-checks the CLI is 1.1.1 or later, and reads the skill from it, even beside an installed copy.
+Deliver the requested print files at the intended size, with analysis/repair results where
+applicable and a slicer handoff when requested. Ordinary digital assets belong to
+meshy-3d-generation.
 
-Use Meshy CLI **1.x** (1.1.1 or later) to deliver the requested print files at the intended size, with
-analysis/repair results where applicable and a slicer handoff when requested. This skill installs
-on its own beside meshy-cli. Ordinary digital assets belong to meshy-3d-generation.
+## How to run it
+
+Print work is CLI work: analysis and repair, splitting, multicolor files, preparing a file for
+the printer, Creative Lab and the slicer all need Meshy CLI **1.x** (1.1.1 or later). Meshy's
+hosted tools make, size and download models; they do not prepare a print.
+
+| This session has | Run |
+|---|---|
+| A terminal | A new print job runs on the CLI from its first step, as the sections below describe, whether or not Meshy's hosted tools are also listed: its recipes set geometry, format and texture for the print from the start. When the `meshy` command is missing, install it; that is the normal first run, not a reason to decline. A model the tools already made continues on the CLI from its task ID, after the account check in [Tools](references/tools.md), *Continuing on the CLI* |
+| Meshy's hosted tools (`image_to_3d`, `get_task`, `download_model`; a host may list them with a prefix, as in `meshy_3d_image_to_3d`) and no terminal | The model only: an untextured model from the photo or a reference image, scaled to the print size with `resize_model`, and its STL or 3MF download as the handoff; a relief plate from a photo with `image_to_relief` ([Tools](references/tools.md)). Say that analysis, repair, splitting, multicolor files, Creative Lab and the slicer are not available in this environment, and never call the model printable |
+
+**The tools not offering a step never means Meshy cannot do it.** With a terminal, set the CLI
+up as *Cloud authorization* says, installing it when it is missing, before telling the user
+that anything is unavailable.
+
+The CLI counts as not working only after that was tried: npm could not install it and the
+temporary package failed too, or the terminal cannot reach Meshy (a sandbox without network
+access, for one). When the user, the host or the machine's policy declines the install, stop
+there and do not run the CLI another way, the temporary package included
+([Setup](references/setup.md)). In each case say which of these happened. When Meshy's hosted
+tools are listed, continue as the second row; without them, stop there.
+
+The sections below on authorization and on how commands run are for CLI steps. A step on the
+hosted tools, and the file of a model they made, follow [Tools](references/tools.md); the print
+requirements and the handoff hold on both.
 
 | Need | Reference |
 |---|---|
+| The hosted tools, and continuing on the CLI from a model they made | [Tools](references/tools.md) |
 | Reading the meshy-cli skill from the CLI, or what the recipes take from it (`WORKSPACE`, `JOB_DIR`) | [Setup](references/setup.md) |
 | Local preparation, white or multicolor prints, analysis/repair, or splitting into parts | [Printing recipes](references/printing.md) |
 | Creative Lab products (figures, lamps, keychains, magnets, keycaps, fidgets) | [Creative Lab](references/creative-lab.md) |
@@ -57,6 +79,12 @@ local dimension check cannot establish full printability.
 
 ## Cloud authorization
 
+Read the meshy-cli skill before the first CLI command: it runs the CLI (installing or finding
+it, signing in, reading every result, waiting for tasks, saving their files, recovering from a
+failure), and this skill builds on it to make the print. [Setup](references/setup.md), section 1,
+first: it checks the CLI is 1.1.1 or later, and reads the skill from it, even beside an
+installed copy.
+
 Before the first Meshy command, run `meshy --version` in the shell, without asking. When there is
 no `meshy`, or it reports a version before 1.1.1, install the CLI (`npm install -g meshy-cli@1`)
 as [Setup](references/setup.md), section 1, says: no `meshy` means the CLI is not installed yet,
@@ -89,8 +117,10 @@ deliverable. Never ask for credentials in chat; only the CLI touches its config 
   product files are scaled in the slicer instead (Printing recipes, *Print size*), and every 3MF is
   measured or reported as not checked. Product ZIPs and optional lamp bases have distinct handling
   in Printing recipes.
-- API calls, task downloads and geometry operations use the CLI; the one exception is a GLB the
-  user has only as a URL, which the host may save with its own tools to count its faces. A local
+- On the CLI route, API calls, task downloads and geometry operations use the CLI; the
+  exceptions are a GLB the user has only as a URL, which the host may save with its own tools to
+  count its faces, and the file of a model the hosted tools made, which comes from
+  `download_model` ([Tools](references/tools.md), *Continuing on the CLI*). A local
   model must be GLB or glTF up to 100 MB (multicolor: GLB); an STL, OBJ or FBX goes to Meshy only
   as an http(s) URL. Every command uses `--format json` and prints one `meshy.cli/v2` envelope;
   writes carry the resolved `--workspace WORKSPACE`. Read returned paths and IDs rather than

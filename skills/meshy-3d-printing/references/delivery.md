@@ -28,8 +28,10 @@ meshy make "MODEL_DESCRIPTION" --dry-run --format json
 2. **The published price list**, <https://docs.meshy.ai/en/api/pricing>, for everything else —
    retexture, remesh, convert, resize, UV, rigging, animation, 2D, motion, print analysis and
    repair, multicolor, auto split, Creative Lab. Quote it with the date you read it and call it an estimate.
-   Smart Topology is the `meshy-t2.5` (or `meshy-t2`) column, and a pair with a texture model
-   other than the default is in its *Texture models* table; the page is also served as
+   Smart Topology is the column of the model that runs: `meshy-smart-topology-latest` runs Meshy
+   T3 Preview today, the `meshy-t3-preview` column, and a named `meshy-t2.5` or `meshy-t2` has its
+   own. A pair with a texture model other than the default is in its *Texture models* table
+   (Meshy N1 on Meshy T3 Preview is the row with `topology: "triangle"`); the page is also served as
    Markdown at <https://docs.meshy.ai/api/pricing.md>.
 
 Nothing else is a quote. `meshy balance get` reports the **balance**, not a price. Do not invent a
@@ -210,7 +212,8 @@ ID: pass the delivered local GLB or glTF to
 `--model-url` instead, and only if there is none, say that the model has to be generated again
 and what that costs.
 
-Then run the one step that is actually missing: `remesh` for a polygon budget, `convert` for a
+Then run the one step that is actually missing: `remesh` for a polygon budget (by `--model-url`
+with the saved GLB for a Meshy T3 Preview task, which remesh refuses by ID), `convert` for a
 format, `resize` for a physical size, `retexture` for a new look, `rigging`/`animations` for
 motion, `mesh prepare-print` for a print-ready OBJ. `tasks get` reads an API task of any type by its ID
 alone; a Creative Lab task is read with its product's own `meshy creative-lab … get` (the

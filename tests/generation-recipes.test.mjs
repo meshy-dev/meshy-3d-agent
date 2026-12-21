@@ -101,12 +101,15 @@ test('every documented generation create submits once, with the intended payload
         assert.equal(p.image_url, imageUri, 'a local photo is sent inline');
         assert.notEqual(p.should_texture, false, line);
         assert.ok(p.texture_model, `a textured create names its texture model: ${line}`);
-        if (p.ai_model === 'meshy-t2.5' || p.ai_model === 'meshy-t2') {
+        if (p.ai_model === 'meshy-t2.5' || p.ai_model === 'meshy-smart-topology-latest') {
           // The game rows: Smart Topology painted by Meshy N1, a 2k base color with no PBR maps.
           assert.equal(p.texture_model, 'meshy-n1', line);
           assert.notEqual(p.enable_pbr, true, 'Meshy N1 makes no PBR maps');
           assert.ok([undefined, '2k'].includes(p.texture_resolution), 'Meshy N1 makes 2k only');
           if (p.ai_model === 'meshy-t2.5') { assert.equal(p.target_polycount, 10000); assert.equal(p.pose_mode, 'a-pose', 'the character to rig is posed'); }
+          // The default low-poly model is Meshy T3 Preview, which makes quads unless told otherwise.
+          // Meshy N1 paints those quads too; the price list prices Meshy N1 on its triangles.
+          else assert.equal(p.topology, 'triangle', `the default low-poly model with Meshy N1 asks for the triangles the price list prices: ${line}`);
           pairs.add(`image-to-3d ${p.ai_model} ${p.texture_model}`);
         } else if (p.ai_model === 'meshy-6-lite') {
           assert.equal(p.texture_model, 'meshy-6-lite');
@@ -161,8 +164,9 @@ test('every documented generation create submits once, with the intended payload
   assert.deepEqual(sized, ['resize', 'convert'], 'the resize comes before the convert that keeps its size');
   // Every digital row of the models guide has a recipe; the print row lives in the print workflow.
   assert.deepEqual([...pairs].sort(), [
-    'image-to-3d meshy-6-lite meshy-6-lite', 'image-to-3d meshy-7.5 meshy-7', 'image-to-3d meshy-t2 meshy-n1',
-    'image-to-3d meshy-t2.5 meshy-n1', 'multi-image-to-3d meshy-7.5 meshy-7',
+    'image-to-3d meshy-6-lite meshy-6-lite', 'image-to-3d meshy-7.5 meshy-7',
+    'image-to-3d meshy-smart-topology-latest meshy-n1', 'image-to-3d meshy-t2.5 meshy-n1',
+    'multi-image-to-3d meshy-7.5 meshy-7',
   ]);
 });
 
@@ -220,7 +224,7 @@ test('pipelines.md carries the Models page rows it has recipes for, and links th
   assert.deepEqual(rows, [
     ['Detailed hero asset, product render, cinematic prop', '`meshy-7.5`', '`meshy-7` (PBR, up to 8K)'],
     ['Game character to rig and animate', '`meshy-t2.5` (smart topology, set `target_polycount`)', '`meshy-n1`'],
-    ['Many props for a game scene, or user-generated content', '`meshy-t2` (smart topology)', '`meshy-n1`'],
+    ['An indie game asset, many props for a game scene, or user-generated content', '`meshy-smart-topology-latest` (the default low-poly model), with `topology: triangle`', '`meshy-n1`'],
     ['A real object from 2 to 4 photos', '`meshy-7.5` on Multi-Image to 3D', '`meshy-7`'],
     ['A model to 3D print', '`meshy-7.1`', 'none, or `meshy-7` to print in color'],
     ['Many drafts at a low cost', '`meshy-6-lite`', '`meshy-6-lite`'],

@@ -24,12 +24,12 @@ human-readable progress text.
 | A model whose exact shape matters: proportions, depth, sides or back one picture cannot show | multi-view text-to-image or image-to-image → the user approves the views → multi-image-to-3d from that task | see *Start from an image* below |
 | A model of a specific object in a photo: concept art, a product shot, a catalogue photo | image-to-3d, textured by default (`--should-texture=false` for a draft) | one clean reference, whole subject visible; pick the models by project (below) |
 | A model from multi-view images of one object (front, side, back) | multi-image-to-3d | every view shows the same object; front first |
-| A game character to rig and animate, from an image | image-to-3d with smart topology (`--ai-model meshy-t2.5`) and `--texture-model meshy-n1` in A/T pose, then rigging | set `--target-polycount`; see [animation](animation.md) |
-| Many props for a game scene, or user-generated content, from images | image-to-3d with smart topology `--ai-model meshy-t2` and `--texture-model meshy-n1` | one task per prop |
+| A game character to rig and animate, from an image | image-to-3d with smart topology (`--ai-model meshy-t2.5`) and `--texture-model meshy-n1` in A/T pose, then rigging | set `--target-polycount`; Meshy T2.5, not the default low-poly model: a Meshy T3 Preview quad mesh rigs without finger bones; see [animation](animation.md) |
+| An indie game asset, many props for a game scene, or user-generated content, from images | image-to-3d with the default low-poly model (`--ai-model meshy-smart-topology-latest`) and `--texture-model meshy-n1 --topology triangle` | one task per prop |
 | Many drafts at a low cost | image-to-3d with `meshy-6-lite` geometry and texture | recipe under *Single image* below |
 | A new look for a model that exists | retexture that task or file | text prompt, style image, or photos of the real object |
-| A low-poly / game-ready asset on a budget | image-to-3d as in the game rows above, or text-to-3d with `--ai-model meshy-t2.5 --target-polycount N`, or remesh a standard model the user already has | ranges under *Single image* below; mobile/web budgets sit at the low end |
-| An LOD chain from a model that exists | remesh the **existing** task, once per level | never regenerate for a second LOD |
+| A low-poly / game-ready asset on a budget | image-to-3d as in the game rows above, or text-to-3d with `--ai-model meshy-smart-topology-latest --topology triangle --target-polycount N`, or remesh a standard model the user already has | ranges under *Single image* below; mobile/web budgets sit at the low end |
+| An LOD chain from a model that exists | remesh the **existing** task, once per level | never regenerate for a second LOD; a Meshy T3 Preview task is remeshed from its GLB (*Texture, topology, formats and scale*) |
 | A character that must move, or new actions for a rig | textured humanoid in A/T pose → rigging → bundled walk/run, a library action, or a generated motion | see [animation](animation.md) |
 | A motion clip without a character | text-to-motion | see [animation](animation.md) |
 | A UV-unwrapped white model to texture elsewhere | uv-unwrap | GLB, at most 40,000 faces |
@@ -88,7 +88,7 @@ builds the mesh and a texture model paints it. Choose models by project (geometr
 |---|---|---|
 | Detailed hero asset, product render, cinematic prop | `meshy-7.5` | `meshy-7` (PBR, up to 8K) |
 | Game character to rig and animate | `meshy-t2.5` (smart topology, set `target_polycount`) | `meshy-n1` |
-| Many props for a game scene, or user-generated content | `meshy-t2` (smart topology) | `meshy-n1` |
+| An indie game asset, many props for a game scene, or user-generated content | `meshy-smart-topology-latest` (the default low-poly model), with `topology: triangle` | `meshy-n1` |
 | A real object from 2 to 4 photos | `meshy-7.5` on Multi-Image to 3D | `meshy-7` |
 | A model to 3D print | `meshy-7.1` | none, or `meshy-7` to print in color |
 | Many drafts at a low cost | `meshy-6-lite` | `meshy-6-lite` |
@@ -98,10 +98,17 @@ More, including quad and low-poly models: <https://docs.meshy.ai/en/api/v2/model
 How the CLI sets each one:
 
 - **Geometry.** `--ai-model`. `meshy-7.5` is the default (`latest`), so it needs no flag; a 3D
-  print names `--ai-model meshy-7.1`, as the print workflow does. Smart
-  topology is `--ai-model meshy-t2.5` or `--ai-model meshy-t2`; the cheap drafts are
-  `--ai-model meshy-6-lite`. Multi-image-to-3d has no smart topology. Text-to-3d still accepts
-  `--model-type` for older scripts: leave it out.
+  print names `--ai-model meshy-7.1`, as the print workflow does. Smart topology is
+  `--ai-model meshy-smart-topology-latest`, the default low-poly model (Meshy T3 Preview today);
+  its results can change when a newer model takes its place. A game character to rig takes
+  `--ai-model meshy-t2.5`; for anything else, name `meshy-t3-preview`, `meshy-t2.5` or `meshy-t2`
+  only when the user asks for that model. Meshy T3 Preview makes quads by default, which Meshy 7
+  keeps and Meshy N1 also paints. Add `--topology triangle` for a face count in triangles, and
+  with `--texture-model meshy-n1`, the Meshy N1 pairing the price list prices on it. Meshy T2.5
+  and T2 make triangles only. Remesh refuses a Meshy T3 Preview task and UV unwrap its quad mesh
+  (*Texture, topology, formats and scale*). The cheap drafts are `--ai-model meshy-6-lite`.
+  Multi-image-to-3d has no smart topology. Text-to-3d still accepts `--model-type` for older
+  scripts: leave it out.
 - **Texture.** `--texture-model meshy-7`, `meshy-n1` or `meshy-6-lite`; multi-image-to-3d takes
   `meshy-7` or `meshy-n1` only. **A textured create must name one:** without it the API refuses
   the request (exit 4, `error.details.code: "parameter_missing"`) and no task exists. At a given
@@ -109,11 +116,11 @@ How the CLI sets each one:
   (`--should-texture=false`) has no texture model: leave every texture flag out.
 - **What each texture model takes.** Meshy 7: PBR maps, a 2k, 4k or 8k base color, a texture
   prompt. Meshy N1: a 2k base color painted from the reference images alone, so no
-  `--enable-pbr`, no 4k or 8k, no `--texture-prompt` and no quad topology; a model over
-  7,999,999 triangles fails with it and is refunded, so do not pair it with
-  `--geometry-resolution 4k`. Meshy 6 Lite: 2k only, PBR allowed. For every texture model the API
-  defaults to a 2k base color without PBR maps, so ask for `--enable-pbr` and
-  `--texture-resolution 4k` explicitly where the recipe wants them. `--remove-lighting` does
+  `--enable-pbr`, no 4k or 8k, no `--texture-prompt` and no quad remesh in the same create
+  (retexture paints one); a model over 7,999,999 triangles fails with it and is refunded, so do
+  not pair it with `--geometry-resolution 4k`. Meshy 6 Lite: 2k only, PBR allowed. For every
+  texture model the API defaults to a 2k base color without PBR maps, so ask for `--enable-pbr`
+  and `--texture-resolution 4k` explicitly where the recipe wants them. `--remove-lighting` does
   nothing on these models: leave it out.
 
 ## Flags and refusals
@@ -165,8 +172,8 @@ meshy text-to-3d create --prompt "MODEL_DESCRIPTION" --texture-model meshy-7 --e
 ```
 
 Text-to-3d produces every format but 3MF unless `--target-formats` narrows it. For a humanoid
-intended for rigging, add `--pose-mode a-pose` or `t-pose`. It also takes `--ai-model meshy-t2.5`
-or `meshy-t2` with the polygon rules described for images below, or on the default model the
+intended for rigging, add `--pose-mode a-pose` or `t-pose`. It also takes the smart topology
+models with the polygon and topology rules described for images below, or on the default model the
 paid `--geometry-resolution 2k|4k`. For an untextured mesh pass `--should-texture=false` and no
 texture flags. The older two steps (`--mode preview`, then `--mode refine --preview-task-id`)
 stop working on March 15, 2027: do not use them for new models. Uploaded, image-derived and
@@ -183,18 +190,23 @@ meshy image-to-3d create --image-url "PHOTO_PATH" --texture-model meshy-7 --enab
 
 For a draft use `--should-texture=false` and omit `--texture-model`, `--enable-pbr` and
 `--texture-resolution`. For controllable low-poly output use smart topology:
-`--ai-model meshy-t2.5` takes 100–30,000 target triangles (default 15,000); `--ai-model meshy-t2`
-takes 100–15,000 (default 4,000). Standard models need a later remesh for polygon control.
-`--geometry-resolution 2k|4k` adds a paid high-detail geometry pass on `meshy-7.5` (the default)
-or `meshy-7.1` only; never combine it with smart topology. A game character to rig (`meshy-t2.5`
-with `meshy-n1`), then many props or user-generated content (`meshy-t2` with `meshy-n1`):
+`--ai-model meshy-smart-topology-latest` (Meshy T3 Preview today) takes 100–30,000 target
+triangles with `--topology triangle` (default 15,000), or 100–15,000 quads with its default quad
+topology (default 7,500). Named, `meshy-t3-preview` takes the same; `meshy-t2.5` takes 100–30,000
+triangles (default 15,000) and `meshy-t2` 100–15,000 (default 4,000). Standard models need a
+later remesh for polygon control. `--geometry-resolution 2k|4k` adds a paid high-detail geometry
+pass on `meshy-7.5` (the default) or `meshy-7.1` only; never combine it with smart topology. A game
+character to rig (`meshy-t2.5` with `meshy-n1`), then an indie game asset, many props or
+user-generated content (the default low-poly model with `meshy-n1` and `--topology triangle`):
 
 ```bash
 meshy image-to-3d create --image-url "PHOTO_PATH" --ai-model meshy-t2.5 --target-polycount 10000 --texture-model meshy-n1 --pose-mode a-pose --target-formats glb --format json
-meshy image-to-3d create --image-url "PHOTO_PATH" --ai-model meshy-t2 --texture-model meshy-n1 --target-formats glb --format json
+meshy image-to-3d create --image-url "PHOTO_PATH" --ai-model meshy-smart-topology-latest --topology triangle --texture-model meshy-n1 --target-formats glb --format json
 ```
 
-Add `--should-texture=false` and drop `--texture-model` for an untextured low-poly mesh. Many
+Add `--should-texture=false` and drop `--texture-model` for an untextured low-poly mesh; keep
+`--topology triangle` only when the user wants triangles or gives a face count in triangles, or
+the mesh is for UV unwrap, which takes no Meshy T3 Preview quad mesh. Many
 drafts at a low cost (`meshy-6-lite` with `meshy-6-lite`): it remeshes to 30,000 faces by default
 and textures at 2k; the API ignores `--image-enhancement` with it and refuses
 `--geometry-resolution`.
@@ -244,7 +256,12 @@ meshy resize create --input-task-id SOURCE_ID --resize-height 0.15 --origin-at b
 
 These are alternatives, not an automatic four-step chain. Each is the answer to exactly one
 follow-up: a polygon budget or an LOD level (remesh), a format (convert), a physical size
-(resize), a new look (retexture). Retexture always names `--texture-model`. It can use
+(resize), a new look (retexture). Remesh refuses a Meshy T3 Preview task, which is what
+`meshy-smart-topology-latest` makes today, and a retexture that kept its quads, by
+`--input-task-id` (exit 4, no task). For such a model, remesh its saved GLB by `--model-url`, as
+a model from outside Meshy (a GLB stores triangles, so the quads are not kept), or offer a new
+create at the face count wanted; either is a paid task to offer with its cost. Retexture always
+names `--texture-model`. It can use
 `--texture-image-url "STYLE_PATH"` instead of the prompt, or `--multiview-image-urls` (1–4 photos
 of the real object, front first, one flag per photo) to match that object; use exactly one of the
 three. Multiview photos need `meshy-7` or `meshy-n1`. With either image input,
@@ -259,7 +276,8 @@ triangles. `--uv-mode` defaults to `auto`, which keeps the model's UVs when they
 RESOURCE create` lists every option.
 
 **UV unwrap:** outputs an untextured UV white model for external texturing; requires GLB and at
-most 40,000 faces. The API does not report a face count, so count the GLB itself: download the
+most 40,000 faces, and takes no Meshy T3 Preview quad mesh (one made with `--topology triangle`
+works). The API does not report a face count, so count the GLB itself: download the
 source model (free), check it locally, then submit:
 
 ```bash
@@ -327,9 +345,12 @@ Remesh comes before the resize: the API sizes a remeshed model by a resize of th
 Rigging refuses a task resized to a size you set, so a character gets its height from
 `rigging create --height-meters` ([animation](animation.md)).
 
-**Faces.** A budget named up front belongs in the create (`--ai-model meshy-t2.5` or `meshy-t2`
-with `--target-polycount`), which image-to-3d and text-to-3d take; multi-image-to-3d and a model
-that already exists get a remesh. Aim a little under the limit: the count is a target, not a cap.
+**Faces.** A budget named up front belongs in the create (`--ai-model meshy-smart-topology-latest`,
+`meshy-t2.5` for a character to rig, or the smart topology model the user named, with
+`--target-polycount`), which image-to-3d and text-to-3d take; multi-image-to-3d and a model that
+already exists get a remesh (a Meshy T3 Preview task by its GLB, above). On Meshy T3 Preview's
+default quads the target counts quads, two triangles each: for a budget in triangles add
+`--topology triangle`. Aim a little under the limit: the count is a target, not a cap.
 
 **Texture.** The API's default is a 2k (2048 px) base color, which is what the web, AR, product
 pages and most game assets take: leave `--texture-resolution 4k` out of the recipes above for

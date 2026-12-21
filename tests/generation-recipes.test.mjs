@@ -107,9 +107,9 @@ test('every documented generation create submits once, with the intended payload
           assert.notEqual(p.enable_pbr, true, 'Meshy N1 makes no PBR maps');
           assert.ok([undefined, '2k'].includes(p.texture_resolution), 'Meshy N1 makes 2k only');
           if (p.ai_model === 'meshy-t2.5') { assert.equal(p.target_polycount, 10000); assert.equal(p.pose_mode, 'a-pose', 'the character to rig is posed'); }
-          // The default low-poly model is Meshy T3 Preview, which makes quads unless told otherwise;
-          // the price list offers Meshy N1 on its triangles.
-          else assert.equal(p.topology, 'triangle', `Meshy N1 on the default low-poly model takes topology triangle: ${line}`);
+          // The default low-poly model is Meshy T3 Preview, which makes quads unless told otherwise.
+          // Meshy N1 paints those quads too; the price list prices Meshy N1 on its triangles.
+          else assert.equal(p.topology, 'triangle', `the default low-poly model with Meshy N1 asks for the triangles the price list prices: ${line}`);
           pairs.add(`image-to-3d ${p.ai_model} ${p.texture_model}`);
         } else if (p.ai_model === 'meshy-6-lite') {
           assert.equal(p.texture_model, 'meshy-6-lite');

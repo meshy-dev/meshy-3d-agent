@@ -7,17 +7,17 @@
 - An indie game asset, many props for a game scene, user-generated content, a low-poly or
   game-ready model and a face-count budget use the default low-poly model,
   `meshy-smart-topology-latest` (Meshy T3 Preview today), with `--target-polycount` for a
-  budget, in place of `meshy-t2.5` or `meshy-t2`. Meshy T3 Preview makes quads by default, and
-  the price list offers Meshy N1 on its triangles, so the recipes pair it with
-  `--texture-model meshy-n1 --topology triangle`. A game character to rig and animate stays on
-  `meshy-t2.5`: a Meshy T3 Preview quad mesh rigs without finger bones. `meshy-t3-preview`,
-  `meshy-t2.5` and `meshy-t2` are named when the user asks for them. `references/pipelines.md`
-  gives Meshy T3 Preview's face ranges (100-30,000 triangles with `--topology triangle`,
-  100-15,000 quads by default, where the target counts quads) and says that remesh refuses a
-  Meshy T3 Preview task by ID, so its saved GLB is remeshed by `--model-url`, and that UV unwrap
-  refuses its quad mesh. `references/delivery.md` prices the alias from the price list's
-  `meshy-t3-preview` column, and the print skill's Auto Split names every Smart Topology model it
-  refuses.
+  budget, in place of `meshy-t2.5` or `meshy-t2`. Meshy T3 Preview makes quads by default, which
+  Meshy N1 also paints; the recipes pair it with `--texture-model meshy-n1 --topology triangle`,
+  the pairing the price list prices, and a face count in triangles takes `--topology triangle`.
+  A game character to rig and animate stays on `meshy-t2.5`: a Meshy T3 Preview quad mesh rigs
+  without finger bones. `meshy-t3-preview`, `meshy-t2.5` and `meshy-t2` are named when the user
+  asks for them. `references/pipelines.md` gives Meshy T3 Preview's face ranges (100-30,000
+  triangles with `--topology triangle`, 100-15,000 quads by default, where the target counts
+  quads) and says that remesh refuses a Meshy T3 Preview task by ID, so its saved GLB is remeshed
+  by `--model-url`, and that UV unwrap refuses its quad mesh. `references/delivery.md` prices the
+  alias from the price list's `meshy-t3-preview` column, and the print skill's Auto Split names
+  every Smart Topology model it refuses.
 
 ## [1.2.0] - 2026-12-17
 

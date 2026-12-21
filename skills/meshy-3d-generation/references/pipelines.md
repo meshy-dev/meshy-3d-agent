@@ -103,11 +103,12 @@ How the CLI sets each one:
   its results can change when a newer model takes its place. A game character to rig takes
   `--ai-model meshy-t2.5`; for anything else, name `meshy-t3-preview`, `meshy-t2.5` or `meshy-t2`
   only when the user asks for that model. Meshy T3 Preview makes quads by default, which Meshy 7
-  keeps; with `--texture-model meshy-n1` add `--topology triangle`, the Meshy N1 pairing the price
-  list offers on it. Meshy T2.5 and T2 make triangles only. Remesh refuses a Meshy T3 Preview task
-  and UV unwrap its quad mesh (*Texture, topology, formats and scale*). The cheap drafts are
-  `--ai-model meshy-6-lite`. Multi-image-to-3d has no smart topology. Text-to-3d still accepts
-  `--model-type` for older scripts: leave it out.
+  keeps and Meshy N1 also paints. Add `--topology triangle` for a face count in triangles, and
+  with `--texture-model meshy-n1`, the Meshy N1 pairing the price list prices on it. Meshy T2.5
+  and T2 make triangles only. Remesh refuses a Meshy T3 Preview task and UV unwrap its quad mesh
+  (*Texture, topology, formats and scale*). The cheap drafts are `--ai-model meshy-6-lite`.
+  Multi-image-to-3d has no smart topology. Text-to-3d still accepts `--model-type` for older
+  scripts: leave it out.
 - **Texture.** `--texture-model meshy-7`, `meshy-n1` or `meshy-6-lite`; multi-image-to-3d takes
   `meshy-7` or `meshy-n1` only. **A textured create must name one:** without it the API refuses
   the request (exit 4, `error.details.code: "parameter_missing"`) and no task exists. At a given
@@ -196,16 +197,16 @@ triangles (default 15,000) and `meshy-t2` 100–15,000 (default 4,000). Standard
 later remesh for polygon control. `--geometry-resolution 2k|4k` adds a paid high-detail geometry
 pass on `meshy-7.5` (the default) or `meshy-7.1` only; never combine it with smart topology. A game
 character to rig (`meshy-t2.5` with `meshy-n1`), then an indie game asset, many props or
-user-generated content (the default low-poly model with `meshy-n1`, so `--topology triangle`):
+user-generated content (the default low-poly model with `meshy-n1` and `--topology triangle`):
 
 ```bash
 meshy image-to-3d create --image-url "PHOTO_PATH" --ai-model meshy-t2.5 --target-polycount 10000 --texture-model meshy-n1 --pose-mode a-pose --target-formats glb --format json
 meshy image-to-3d create --image-url "PHOTO_PATH" --ai-model meshy-smart-topology-latest --topology triangle --texture-model meshy-n1 --target-formats glb --format json
 ```
 
-Add `--should-texture=false` and drop `--texture-model` for an untextured low-poly mesh; without
-Meshy N1, add `--topology triangle` when the user wants triangles or the mesh is for UV unwrap,
-which takes no Meshy T3 Preview quad mesh. Many
+Add `--should-texture=false` and drop `--texture-model` for an untextured low-poly mesh; keep
+`--topology triangle` only when the user wants triangles or gives a face count in triangles, or
+the mesh is for UV unwrap, which takes no Meshy T3 Preview quad mesh. Many
 drafts at a low cost (`meshy-6-lite` with `meshy-6-lite`): it remeshes to 30,000 faces by default
 and textures at 2k; the API ignores `--image-enhancement` with it and refuses
 `--geometry-resolution`.

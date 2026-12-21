@@ -224,7 +224,7 @@ test('pipelines.md carries the Models page rows it has recipes for, and links th
   assert.deepEqual(rows, [
     ['Detailed hero asset, product render, cinematic prop', '`meshy-7.5`', '`meshy-7` (PBR, up to 8K)'],
     ['Game character to rig and animate', '`meshy-t2.5` (smart topology, set `target_polycount`)', '`meshy-n1`'],
-    ['An indie game asset, many props for a game scene, or user-generated content', '`meshy-smart-topology-latest` (the default low-poly model)', '`meshy-n1`, with `topology: triangle`'],
+    ['An indie game asset, many props for a game scene, or user-generated content', '`meshy-smart-topology-latest` (the default low-poly model), with `topology: triangle`', '`meshy-n1`'],
     ['A real object from 2 to 4 photos', '`meshy-7.5` on Multi-Image to 3D', '`meshy-7`'],
     ['A model to 3D print', '`meshy-7.1`', 'none, or `meshy-7` to print in color'],
     ['Many drafts at a low cost', '`meshy-6-lite`', '`meshy-6-lite`'],

@@ -28,7 +28,7 @@ human-readable progress text.
 | An indie game asset, many props for a game scene, or user-generated content, from images | image-to-3d with the default low-poly model (`--ai-model meshy-smart-topology-latest`) and `--texture-model meshy-n1 --topology triangle` | one task per prop |
 | Many drafts at a low cost | image-to-3d with `meshy-6-lite` geometry and texture | recipe under *Single image* below |
 | A new look for a model that exists | retexture that task or file | text prompt, style image, or photos of the real object |
-| A low-poly / game-ready asset on a budget | image-to-3d as in the game rows above, or text-to-3d with `--ai-model meshy-smart-topology-latest --target-polycount N`, or remesh a standard model the user already has | ranges under *Single image* below; mobile/web budgets sit at the low end |
+| A low-poly / game-ready asset on a budget | image-to-3d as in the game rows above, or text-to-3d with `--ai-model meshy-smart-topology-latest --topology triangle --target-polycount N`, or remesh a standard model the user already has | ranges under *Single image* below; mobile/web budgets sit at the low end |
 | An LOD chain from a model that exists | remesh the **existing** task, once per level | never regenerate for a second LOD; a Meshy T3 Preview task is remeshed from its GLB (*Texture, topology, formats and scale*) |
 | A character that must move, or new actions for a rig | textured humanoid in A/T pose → rigging → bundled walk/run, a library action, or a generated motion | see [animation](animation.md) |
 | A motion clip without a character | text-to-motion | see [animation](animation.md) |
@@ -88,7 +88,7 @@ builds the mesh and a texture model paints it. Choose models by project (geometr
 |---|---|---|
 | Detailed hero asset, product render, cinematic prop | `meshy-7.5` | `meshy-7` (PBR, up to 8K) |
 | Game character to rig and animate | `meshy-t2.5` (smart topology, set `target_polycount`) | `meshy-n1` |
-| An indie game asset, many props for a game scene, or user-generated content | `meshy-smart-topology-latest` (the default low-poly model) | `meshy-n1`, with `topology: triangle` |
+| An indie game asset, many props for a game scene, or user-generated content | `meshy-smart-topology-latest` (the default low-poly model), with `topology: triangle` | `meshy-n1` |
 | A real object from 2 to 4 photos | `meshy-7.5` on Multi-Image to 3D | `meshy-7` |
 | A model to 3D print | `meshy-7.1` | none, or `meshy-7` to print in color |
 | Many drafts at a low cost | `meshy-6-lite` | `meshy-6-lite` |
@@ -116,11 +116,11 @@ How the CLI sets each one:
   (`--should-texture=false`) has no texture model: leave every texture flag out.
 - **What each texture model takes.** Meshy 7: PBR maps, a 2k, 4k or 8k base color, a texture
   prompt. Meshy N1: a 2k base color painted from the reference images alone, so no
-  `--enable-pbr`, no 4k or 8k, no `--texture-prompt` and no quad remesh; a model over
-  7,999,999 triangles fails with it and is refunded, so do not pair it with
-  `--geometry-resolution 4k`. Meshy 6 Lite: 2k only, PBR allowed. For every texture model the API
-  defaults to a 2k base color without PBR maps, so ask for `--enable-pbr` and
-  `--texture-resolution 4k` explicitly where the recipe wants them. `--remove-lighting` does
+  `--enable-pbr`, no 4k or 8k, no `--texture-prompt` and no quad remesh in the same create
+  (retexture paints one); a model over 7,999,999 triangles fails with it and is refunded, so do
+  not pair it with `--geometry-resolution 4k`. Meshy 6 Lite: 2k only, PBR allowed. For every
+  texture model the API defaults to a 2k base color without PBR maps, so ask for `--enable-pbr`
+  and `--texture-resolution 4k` explicitly where the recipe wants them. `--remove-lighting` does
   nothing on these models: leave it out.
 
 ## Flags and refusals

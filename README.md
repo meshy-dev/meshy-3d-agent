@@ -6,7 +6,7 @@ API, and build on the CLI's own **meshy-cli** skill, which covers installing the
 and reading what it prints. Where a session also lists the tools of Meshy's hosted MCP server
 (`https://mcp.meshy.ai/mcp`), the skills run what those tools cover on them and the rest on the
 CLI; see [Hosted tools](#hosted-tools). They are instructions and references only — no bundled
-runtime scripts. Current release: **1.2.0**.
+runtime scripts. Current release: **1.2.1**.
 
 **The CLI requires a paid Meshy plan (Pro or above),** and generation spends Meshy credits. Sign in with
 your Meshy account; no API key needed, except for the Creative Lab print products (figures,

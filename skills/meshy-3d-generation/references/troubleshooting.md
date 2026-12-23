@@ -7,8 +7,8 @@ without creating it twice, deleting a task, and finishing a save that stopped pa
 there, from the CLI ([setup.md](setup.md), section 1). This page adds what is particular to a 3D
 job.
 
-Contents: a chain of tasks · a result that failed or disappoints · a plan that does not cover the
-model · Creative Lab.
+Contents: a chain of tasks · a result that failed or disappoints · a plan that does not cover a
+step · Creative Lab.
 
 ## A chain of tasks
 
@@ -36,14 +36,26 @@ spend ([delivery.md](delivery.md), *Cost*), otherwise offer that choice with its
 the server's reason (`result.task.task_error.message`) or what does not measure up. Do not apply
 generic retry loops to creates, repairs, conversions or whole multi-step pipelines.
 
-## A plan that does not cover the model
+## A plan that does not cover a step
 
 Exit 9 with `error.details.code: "plan_upgrade_required"` is the plan, not the balance: credits
-do not lift it. On an image create that used `nano-banana-pro`, or `--pose-mode` on a
-nano-banana model, which need a Pro plan or above, offer `gpt-image-2-5-flare` with its price
-and submit it only when the user agrees to that model ([delivery.md](delivery.md), *Cost*).
-Otherwise, or if that create gets the same code, tell the user that creating tasks needs a paid
-plan (plans and prices: <https://www.meshy.ai/pricing>), and do not suggest a top-up.
+do not lift it. It refuses this one request (a kind of task, a model, or saving a model's
+files), not the account: a Free account signed in with a browser creates tasks too, and Meshy
+decides which requests each plan covers. Do not send the same request again, do not tell the
+user the account cannot be used, and do not suggest checking the balance or a top-up.
+
+On an image create that used `nano-banana-pro`, or `--pose-mode` on a nano-banana model, which
+need a Pro plan or above, offer `gpt-image-2-5-flare` with its price and submit it only when the
+user agrees to that model ([delivery.md](delivery.md), *Cost*). Otherwise, or if that create
+gets the same code, tell the user that this step needs a paid plan (plans and prices:
+<https://www.meshy.ai/pricing>), and go on with the steps that do not depend on it.
+
+On a step that saves files (`-o`, `meshy download`), the plan does not download that file: on a
+Free plan, a model's files need a paid plan or extra downloads. The task SUCCEEDED and stays in
+the account; never generate it again to get the file. A later step that takes its task ID does
+not need the file (Meshy still decides whether the plan covers that step), while one that needs
+it on disk (a face count, a measurement, the hand-off to a slicer) cannot run: say which step
+that blocks, and report the task ID with what did run.
 
 ## Creative Lab
 

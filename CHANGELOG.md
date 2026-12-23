@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- A Free Meshy account signed in with a browser creates tasks with the CLI too: Meshy decides
+  which requests each plan covers, and on a Free plan a model's files need a paid plan or extra
+  downloads. `README.md`, `INSTALL.md` and the plugin descriptions no longer say that creating
+  anything needs a paid plan (Pro or above). `plan_upgrade_required` (HTTP 402, CLI exit 9) is
+  read as a refusal of that one request (a kind of task, a model, or saving a model's files), not
+  of the account:
+  `references/troubleshooting.md` has the agent tell the user that this step needs a paid plan,
+  suggest no balance check or top-up, and go on with the steps that do not depend on it; a
+  refused download keeps the task, whose ID later steps can still take. In
+  `references/delivery.md`, only `insufficient_credits` and `credit_limit_reached` stop every new
+  paid submission.
+
 ## [1.2.1] - 2026-12-22
 
 ### Changed

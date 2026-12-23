@@ -471,7 +471,8 @@ Rerunning the same `-o` for the same task is safe and spends no credits: it fetc
 replaces the files its earlier save listed. A task that came without links to its files, such as
 a model made on a Free plan, has each file handed out again, which can count as another download
 or be refused ([troubleshooting](troubleshooting.md)), so do not rerun a save that finished.
-Anything else already at a target is refused (exit 11). While Meshy keeps the task ([delivery](delivery.md)), `tasks get -o` and
-`download` fetch its files again, so never regenerate a model to obtain a file. Existing files,
+Anything else already at a target is refused (exit 11). While Meshy keeps the task
+([delivery](delivery.md)), `tasks get -o` and `download` fetch its files again, so never
+regenerate a model to obtain a file. Existing files,
 part-way transfers, task failures, interrupted waits and unknown submissions follow
 [troubleshooting](troubleshooting.md); a failed local save does not erase a remote task.

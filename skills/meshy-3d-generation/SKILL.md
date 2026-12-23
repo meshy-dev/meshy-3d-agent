@@ -2,7 +2,7 @@
 name: meshy-3d-generation
 description: "Turns a description, concept art, a turnaround sheet, a sketch, product photos or a scene render into a usable 3D asset with Meshy, and finishes it for where it goes: real-world size and origin, a face budget, textures, GLB, FBX, OBJ or USDZ, rigging and animation. Uses Meshy's hosted tools where the session lists them and the Meshy CLI for the rest. Use when the user needs a 3D model, character, prop, product or furniture piece for a game, a web or AR page, a film or previs shot or an interior scene, including a quick proxy, blockout or placeholder that should look like a reference; when an existing model needs retexturing, remeshing, LODs, resizing, converting, rigging or animating; or to find or download the user's models. Prefer it to assembling primitives by hand whenever the result should resemble a subject. For physical 3D printing use meshy-3d-printing. Builds on the meshy-cli skill: installing, signing in to and troubleshooting the Meshy CLI itself belong to meshy-cli, not to this skill."
 license: MIT
-compatibility: "Hosted tools: a host connected to Meshy's MCP server, nothing to install. CLI steps: a terminal with network access and npm, and the Meshy CLI 1.x, 1.1.1 or later (npm install -g meshy-cli@1), with its meshy-cli skill."
+compatibility: "Hosted tools: a host connected to Meshy's MCP server, nothing to install. CLI steps: a terminal with network access and npm, and the Meshy CLI 1.x, 1.2.0 or later (npm install -g meshy-cli@1), with its meshy-cli skill."
 metadata:
   requires:
     bins: ["meshy"]
@@ -101,11 +101,11 @@ These hold on the tools and on the CLI alike.
 Read the meshy-cli skill before the first CLI command: it runs the CLI (installing or finding
 it, signing in, reading every result, waiting for tasks, saving their files, recovering from a
 failure), and the CLI references here build on it. [Setup](references/setup.md), section 1,
-first: it checks the CLI is 1.1.1 or later, and reads the skill from it, even beside an
+first: it checks the CLI is 1.2.0 or later, and reads the skill from it, even beside an
 installed copy.
 
 Before the first Meshy command, run `meshy --version` in the shell, without asking. When there is
-no `meshy`, or it reports a version before 1.1.1, install the CLI (`npm install -g meshy-cli@1`)
+no `meshy`, or it reports a version before 1.2.0, install the CLI (`npm install -g meshy-cli@1`)
 as [Setup](references/setup.md), section 1, says: no `meshy` means the CLI is not installed yet,
 not that Meshy is unavailable here. Then run every Meshy command in the shell as the meshy-cli
 skill says. When the environment variable `DSH_MESHY_CLI` is set, follow

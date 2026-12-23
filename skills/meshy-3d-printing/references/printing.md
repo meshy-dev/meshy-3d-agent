@@ -2,7 +2,7 @@
 
 Use the meshy-cli skill ([Setup](setup.md)) for the runner, login and path rules, [Delivery](delivery.md) for cost,
 previews and hand-over, and [Troubleshooting](troubleshooting.md) for recovery. These recipes
-target **Meshy CLI 1.x** (1.1.1 or later). Parameter details come from
+target **Meshy CLI 1.x** (1.2.0 or later). Parameter details come from
 `meshy schema RESOURCE create`; the skill carries no API client.
 
 Contents: 0 local-only work · state · print size · 1 white prints · 2 analysis and repair · 3 multicolor ·
@@ -236,7 +236,9 @@ width or depth goes through the height (below). The resize is inside the request
 ([delivery](delivery.md), *Cost*): name it in the plan with the other stages.
 
 Multicolor reads at most 8,000,000 faces, so only a model whose faces were counted is resized: save
-the textured GLB (free) and count it locally first. The count decides the route:
+the textured GLB (no credits, though the plan may count the download or refuse it, as
+[Troubleshooting](troubleshooting.md) says) and count it locally first. The count decides the
+route:
 
 - exit 0, within the limit: resize the counted model itself (`--input-task-id TEXTURED_ID`, or the
   file's `--model-url`), then give multicolor the resize ID, as below. A file the user brought is
@@ -257,7 +259,8 @@ the textured GLB (free) and count it locally first. The count decides the route:
   multicolor reads a task's GLB.
 
 A width or depth that is not the longest side is set through the height, measured on the GLB the
-resize will take: the counted model, or after a remesh the remesh's GLB (download it, free). Run
+resize will take: the counted model, or after a remesh the remesh's GLB (download it: no credits,
+though the plan may count the download or refuse it). Run
 `meshy inspect model` on it and resize to the height that brings that axis of `result.bounds.size`
 to the requested value (`result.bounds.height` × requested ÷ measured, in metres). When it cannot
 be measured, make no paid resize: give multicolor the counted model, or the remesh, as it is, and

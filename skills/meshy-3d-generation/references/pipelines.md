@@ -278,7 +278,8 @@ RESOURCE create` lists every option.
 **UV unwrap:** outputs an untextured UV white model for external texturing; requires GLB and at
 most 40,000 faces, and takes no Meshy T3 Preview quad mesh (one made with `--topology triangle`
 works). The API does not report a face count, so count the GLB itself: download the
-source model (free), check it locally, then submit:
+source model (no credits, though the plan may count the download or refuse it, as
+[troubleshooting](troubleshooting.md) says), check it locally, then submit:
 
 ```bash
 meshy download SOURCE_ID --asset model_urls.glb -o "JOB_DIR/source-SOURCE_ID.glb" --workspace "WORKSPACE" --format json

@@ -5,16 +5,25 @@
 ### Changed
 
 - A Free Meshy account signed in with a browser creates tasks with the CLI too: Meshy decides
-  which requests each plan covers, and on a Free plan a model's files need a paid plan or extra
-  downloads. `README.md`, `INSTALL.md` and the plugin descriptions no longer say that creating
-  anything needs a paid plan (Pro or above). `plan_upgrade_required` (HTTP 402, CLI exit 9) is
-  read as a refusal of that one request (a kind of task, a model, or saving a model's files), not
-  of the account:
-  `references/troubleshooting.md` has the agent tell the user that this step needs a paid plan,
-  suggest no balance check or top-up, and go on with the steps that do not depend on it; a
-  refused download keeps the task, whose ID later steps can still take. In
-  `references/delivery.md`, only `insufficient_credits` and `credit_limit_reached` stop every new
-  paid submission.
+  which requests each plan covers, and on a Free plan a model's files may need a paid plan or
+  extra downloads. `README.md`, `INSTALL.md` and the plugin descriptions no longer say that
+  creating anything needs a paid plan (Pro or above).
+- `plan_upgrade_required` (HTTP 402, CLI exit 9) is read as a refusal of that one request (a kind
+  of task, a model, or saving a model's files), not of the account. `references/troubleshooting.md`
+  has the agent tell the user that this step needs a paid plan, suggest no balance check or
+  top-up (even when `error.recovery` names `top_up`), and go on with the steps that do not
+  depend on it. A refused save keeps the task: later steps can still take its ID, and the same
+  save command runs once the plan allows it. Where each file saved counts as a download, only the
+  files the user wants and the ones a later step needs on disk are saved, and the recipes that
+  save a model to count or measure it say that the save spends no credits but can count as a
+  download or be refused.
+- `references/delivery.md`: `plan_upgrade_required` stops only that step and the steps that
+  depend on it; any other exit 9 (`insufficient_credits`, `credit_limit_reached`, or no code)
+  still stops every new paid submission.
+- The skills need Meshy CLI 1.2.0 or later (was 1.1.1). On a login, 1.2.0 is the first release
+  that reports a save the plan refuses as exit 9 with `plan_upgrade_required`; 1.1.1 exits 1 with
+  `the API sent no link to the files of task …`. The temporary package, the validator's
+  `MIN_CLI`, the runner contract test and the CLI that CI installs move to 1.2.0.
 
 ## [1.2.1] - 2026-12-22
 

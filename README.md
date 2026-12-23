@@ -1,7 +1,7 @@
 # Meshy 3D Agent
 
 Meshy skills for creating digital assets and preparing 3D prints. The skills drive
-**Meshy CLI 1.x** (1.1.1 or later, `meshy`), a native binary installed with npm, and the Meshy v2
+**Meshy CLI 1.x** (1.2.0 or later, `meshy`), a native binary installed with npm, and the Meshy v2
 API, and build on the CLI's own **meshy-cli** skill, which covers installing the CLI, signing in
 and reading what it prints. Where a session also lists the tools of Meshy's hosted MCP server
 (`https://mcp.meshy.ai/mcp`), the skills run what those tools cover on them and the rest on the
@@ -12,10 +12,10 @@ runtime scripts. Current release: **1.2.1**.
 for the Creative Lab print products (figures, lamps, keychains and the like), which take an API
 key you save yourself. A Free account can sign in and create tasks with the CLI too. On the CLI
 and the hosted tools alike, Meshy decides what an account can create and download from its plan
-and credits; on a Free plan, downloading a model's files needs a paid plan or extra downloads. A
-request the plan does not cover is refused on its own (HTTP 402 `plan_upgrade_required`, CLI
-exit 9), and a hosted tool says so when it refuses one. Plans and prices:
-<https://www.meshy.ai/pricing>.
+and credits; on a Free plan, downloading a model's files may need a paid plan or extra
+downloads. When the plan does not cover a request, only that request is refused (HTTP 402
+`plan_upgrade_required`, CLI exit 9), and a hosted tool says so when it refuses one. Plans and
+prices: <https://www.meshy.ai/pricing>.
 
 ## Let your agent install it
 
@@ -43,11 +43,11 @@ name none — with a rendered preview alongside it and the task IDs for whatever
 
 Two more things worth knowing:
 
-- **The agent installs the CLI.** With no `meshy` (or a 0.x one, or a 1.x before 1.1.1), it runs
+- **The agent installs the CLI.** With no `meshy` (or a 0.x one, or a 1.x before 1.2.0), it runs
   `npm install -g meshy-cli@1`. Where npm cannot write its global folder (`EACCES`, `EPERM` or
   `EROFS`), an older `meshy` still comes first on `PATH` after installing, or a newer major
   version is already installed, it runs the pinned package temporarily instead
-  (`npm exec --yes --package=meshy-cli@1.1.1 -- meshy …`); where you decline the install, or the
+  (`npm exec --yes --package=meshy-cli@1.2.0 -- meshy …`); where you decline the install, or the
   machine's policy forbids it, it stops and says so.
 - **Local print work needs no account.** Rescaling an OBJ or opening a 3MF in a slicer runs
   entirely on your machine — no login, no balance check, no credits.
@@ -143,8 +143,9 @@ skills are listed. Clone into that folder rather than symlinking to it: Cursor s
 that points outside `~/.cursor/plugins/local`. On Enterprise plans an admin has to allow local
 plugin imports first.
 
-You need npm (to install the CLI) and the paid Meshy plan described at the top of this page. The skills
-quote an estimate in credits and stay within the budget you approve before starting a paid task.
+You need npm (to install the CLI) and a Meshy account; what each plan covers is at the top of this
+page. The skills quote an estimate in credits and stay within the budget you approve before
+starting a paid task.
 
 Cursor's agent runs terminal commands in a sandbox that blocks most network access, so the first
 sign-in or task asks to run outside it. To let the Meshy CLI through, add Meshy's domains to
@@ -243,7 +244,7 @@ host's file.
 
 Tests use a loopback API, synthetic credentials and temporary config/workspace directories.
 `MESHY_CLI_BIN` is a Meshy CLI 1.x binary: the `meshy` that
-`npm install --prefix DIR meshy-cli@1.1.1` puts in `DIR/node_modules/.bin`, as CI does, or one
+`npm install --prefix DIR meshy-cli@1.2.0` puts in `DIR/node_modules/.bin`, as CI does, or one
 built from the CLI repository with `go build -o bin/meshy ./cmd/meshy`.
 `tests/runner-contract.test.mjs` instead runs the documented `npm exec` entry point, so it
 populates an isolated npm cache from the registry on its first run and needs no `MESHY_CLI_BIN`;

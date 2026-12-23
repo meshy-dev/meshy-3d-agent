@@ -17,7 +17,7 @@ If `npm` is missing, stop and ask the user to install a current Node.js LTS from
 <https://nodejs.org>. Do not try to install it yourself.
 
 A Free Meshy account can sign in and create tasks too: Meshy decides which requests each plan
-covers. On a Free plan, downloading a model's files needs a paid plan or extra downloads. A
+covers. On a Free plan, downloading a model's files may need a paid plan or extra downloads. A
 request the plan does not cover is refused with HTTP 402 `plan_upgrade_required` (CLI exit 9),
 which is about that one request, not the whole account.
 
@@ -31,19 +31,19 @@ verification, and skip Steps 1, 3 and 4 here. Do not change a `meshy` already in
 meshy --version
 ```
 
-- It prints 1.1.1 or a later 1.x: keep it. The skills are written for 1.x, and another major
+- It prints 1.2.0 or a later 1.x: keep it. The skills are written for 1.x, and another major
   version can change flags and output.
-- It prints a 0.x version or a 1.x before 1.1.1, or there is no `meshy`: install the newest 1.x.
+- It prints a 0.x version or a 1.x before 1.2.0, or there is no `meshy`: install the newest 1.x.
 
 ```bash
 npm install -g meshy-cli@1
 ```
 
 - It prints 2.0 or newer: do not downgrade it, since something else may rely on it. Use the
-  temporary package `npm exec --yes --package=meshy-cli@1.1.1 -- meshy …` as `meshy` in the
+  temporary package `npm exec --yes --package=meshy-cli@1.2.0 -- meshy …` as `meshy` in the
   steps below.
 
-After installing, run `meshy --version` again. If it still prints a version before 1.1.1 (an
+After installing, run `meshy --version` again. If it still prints a version before 1.2.0 (an
 older `meshy` comes first on `PATH`), use the same `npm exec` form as `meshy` in the steps below.
 So does a global install that fails because npm cannot write its global folder (`EACCES`, `EPERM`
 or `EROFS`). If the user declines the install, or the machine's policy forbids installing
@@ -148,7 +148,7 @@ When `balance get` exits 0, tell the user the setup is done and how many credits
 otherwise handle the failure as in Step 3. Nothing has been spent. If your
 agent loads skills only at startup, ask the user to start a new session. Tell every user that
 Meshy decides which requests each plan covers, and that on a Free plan, downloading a model's
-files needs a paid plan or extra downloads (plans and prices: <https://www.meshy.ai/pricing>):
+files may need a paid plan or extra downloads (plans and prices: <https://www.meshy.ai/pricing>):
 neither command above shows the plan, so a Free account looks the same here. Don't suggest an
 upgrade. Then suggest a first request, for example: *"Make a 3D model of a lovely baby husky"* or
 *"Help me 3D print a small dragon figurine"*.

@@ -8,12 +8,14 @@ and reading what it prints. Where a session also lists the tools of Meshy's host
 CLI; see [Hosted tools](#hosted-tools). They are instructions and references only — no bundled
 runtime scripts. Current release: **1.2.1**.
 
-**The CLI requires a paid Meshy plan (Pro or above),** and generation spends Meshy credits. Sign in with
-your Meshy account; no API key needed, except for the Creative Lab print products (figures,
-lamps, keychains and the like), which take an API key you save yourself. A Free account can
-sign in, but creating tasks is refused (HTTP 402 `plan_upgrade_required`, CLI exit 9). On the
-hosted tools, what an account can create and download depends on its plan and credits, and a
-tool says so when it refuses a request. Plans and prices: <https://www.meshy.ai/pricing>.
+**Generation spends Meshy credits.** Sign in with your Meshy account; no API key needed, except
+for the Creative Lab print products (figures, lamps, keychains and the like), which take an API
+key you save yourself. A Free account can sign in and create tasks with the CLI too. On the CLI
+and the hosted tools alike, Meshy decides what an account can create and download from its plan
+and credits; on a Free plan, downloading a model's files needs a paid plan or extra downloads. A
+request the plan does not cover is refused on its own (HTTP 402 `plan_upgrade_required`, CLI
+exit 9), and a hosted tool says so when it refuses one. Plans and prices:
+<https://www.meshy.ai/pricing>.
 
 ## Let your agent install it
 

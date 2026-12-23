@@ -66,10 +66,12 @@ Spend rules. Every other page defers to these:
   deliver what exists, and say what differs and what the fix would cost.
 - **One pause inside an agreed plan is not about cost:** a reference image is shown, and the
   model waits until the user approves it (unless nobody can answer, below).
-- **Exit 9 (`error.code: "credit"`) stops new paid submissions:** keep everything already
-  produced, report what is missing and the cause `error.details.code` gives
-  (`insufficient_credits`, `credit_limit_reached` or `plan_upgrade_required`; see
-  [troubleshooting](troubleshooting.md)), and point at the account page rather than retrying. A budget that would
+- **Exit 9 (`error.code: "credit"`) stops the request it refused:** keep everything already
+  produced, report what is missing and the cause `error.details.code` gives, and do not send that
+  request again ([troubleshooting](troubleshooting.md)). `insufficient_credits` and
+  `credit_limit_reached` stop every new paid submission: point at the account page rather than
+  retrying. `plan_upgrade_required` stops only that step (a kind of task, a model or a download
+  the plan does not cover) and the steps that depend on it; the others go on. A budget that would
   cover something is not consent to it: when the plan does not include an image model, another
   model is offered with its price like any other change, and run only on the user's yes.
 

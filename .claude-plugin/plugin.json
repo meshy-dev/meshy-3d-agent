@@ -1,7 +1,7 @@
 {
   "name": "meshy-3d-agent",
   "version": "1.2.1",
-  "description": "Generate 3D models, textures, images and animations with Meshy, and prepare them for 3D printing. Sign in with your Meshy account on Pro or above; generation spends credits.",
+  "description": "Generate 3D models, textures, images and animations with Meshy, and prepare them for 3D printing. Sign in with your Meshy account; generation spends credits.",
   "author": {
     "name": "Meshy",
     "url": "https://github.com/meshy-dev"

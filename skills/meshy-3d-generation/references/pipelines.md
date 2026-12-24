@@ -24,14 +24,14 @@ human-readable progress text.
 | A model whose exact shape matters: proportions, depth, sides or back one picture cannot show | multi-view text-to-image or image-to-image → the user approves the views → multi-image-to-3d from that task | see *Start from an image* below |
 | A model of a specific object in a photo: concept art, a product shot, a catalogue photo | image-to-3d, textured by default (`--should-texture=false` for a draft) | one clean reference, whole subject visible; pick the models by project (below) |
 | A model from multi-view images of one object (front, side, back) | multi-image-to-3d | every view shows the same object; front first |
-| A game character to rig and animate, from an image | image-to-3d with smart topology (`--ai-model meshy-t2.5`) and `--texture-model meshy-n1` in A/T pose, then rigging | set `--target-polycount`; Meshy T2.5, not the default low-poly model: a Meshy T3 Preview quad mesh rigs without finger bones; see [animation](animation.md) |
+| A game character to rig and animate, from an image | image-to-3d with smart topology (`--ai-model meshy-t2.5`) and `--texture-model meshy-n1`, a humanoid in A/T pose, then rigging | set `--target-polycount`; Meshy T2.5, not the default low-poly model: a Meshy T3 Preview quad mesh rigs without finger bones; see [animation](animation.md) |
 | An indie game asset, many props for a game scene, or user-generated content, from images | image-to-3d with the default low-poly model (`--ai-model meshy-smart-topology-latest`) and `--texture-model meshy-n1 --topology triangle` | one task per prop |
 | Many drafts at a low cost | image-to-3d with `meshy-6-lite` geometry and texture | recipe under *Single image* below |
 | A new look for a model that exists | retexture that task or file | text prompt, style image, or photos of the real object |
 | A low-poly / game-ready asset on a budget | image-to-3d as in the game rows above, or text-to-3d with `--ai-model meshy-smart-topology-latest --topology triangle --target-polycount N`, or remesh a standard model the user already has | ranges under *Single image* below; mobile/web budgets sit at the low end |
 | An LOD chain from a model that exists | remesh the **existing** task, once per level | never regenerate for a second LOD; a Meshy T3 Preview task is remeshed from its GLB (*Texture, topology, formats and scale*) |
-| A character that must move, or new actions for a rig | textured humanoid in A/T pose → rigging → bundled walk/run, a library action, or a generated motion | see [animation](animation.md) |
-| A motion clip without a character | text-to-motion | see [animation](animation.md) |
+| A character that must move, or new actions for a rig | textured humanoid in A/T pose, or a four-legged animal standing → rigging → bundled walk/run, a library action, or a generated motion | see [animation](animation.md) |
+| A motion clip without a character, or a character moving as a person does in a video | text-to-motion; video-to-motion | see [animation](animation.md) |
 | A UV-unwrapped white model to texture elsewhere | uv-unwrap | GLB, at most 40,000 faces |
 | A different format / size of an existing asset | convert / resize on that task | one step, no regeneration |
 | A concept image or a style reference on its own | text-to-image / image-to-image | see *2D images* below |
@@ -172,7 +172,8 @@ meshy text-to-3d create --prompt "MODEL_DESCRIPTION" --texture-model meshy-7 --e
 ```
 
 Text-to-3d produces every format but 3MF unless `--target-formats` narrows it. For a humanoid
-intended for rigging, add `--pose-mode a-pose` or `t-pose`. It also takes the smart topology
+intended for rigging, add `--pose-mode a-pose` or `t-pose`; for a four-legged animal leave the
+flag out and ask in the prompt for it standing on all four legs. It also takes the smart topology
 models with the polygon and topology rules described for images below, or on the default model the
 paid `--geometry-resolution 2k|4k`. For an untextured mesh pass `--should-texture=false` and no
 texture flags. The older two steps (`--mode preview`, then `--mode refine --preview-task-id`)
@@ -195,8 +196,8 @@ triangles with `--topology triangle` (default 15,000), or 100–15,000 quads wit
 topology (default 7,500). Named, `meshy-t3-preview` takes the same; `meshy-t2.5` takes 100–30,000
 triangles (default 15,000) and `meshy-t2` 100–15,000 (default 4,000). Standard models need a
 later remesh for polygon control. `--geometry-resolution 2k|4k` adds a paid high-detail geometry
-pass on `meshy-7.5` (the default) or `meshy-7.1` only; never combine it with smart topology. A game
-character to rig (`meshy-t2.5` with `meshy-n1`), then an indie game asset, many props or
+pass on `meshy-7.5` (the default) or `meshy-7.1` only; never combine it with smart topology. A
+humanoid game character to rig (`meshy-t2.5` with `meshy-n1`), then an indie game asset, many props or
 user-generated content (the default low-poly model with `meshy-n1` and `--topology triangle`):
 
 ```bash
@@ -236,7 +237,8 @@ meshy multi-image-to-3d create --input-task-id VIEWS_TASK_ID --should-texture=fa
 
 Image-to-3d takes a task that produced exactly one image; a multi-view image task feeds
 multi-image-to-3d instead. Use the resulting 3D task for retexture, not the 2D task. For
-single-image humanoids, `--pose-mode a-pose` is available.
+single-image humanoids, `--pose-mode a-pose` is available; a four-legged animal to rig goes
+without it, from a picture of it standing on all four legs.
 
 ## Texture, topology, formats and scale
 
@@ -428,7 +430,7 @@ object as transparent cutouts, on either command; drop `--aspect-ratio`, which i
 meshy text-to-image create --ai-model gpt-image-2-5-flare --prompt "VIEWS_DESCRIPTION" --generate-multi-view --format json
 ```
 
-A character concept adds `--pose-mode a-pose`; a nano-banana model then renders at 3:4 whatever
+A humanoid character concept adds `--pose-mode a-pose`; a nano-banana model then renders at 3:4 whatever
 the aspect ratio says. Images come back as transparent PNGs by default; `--background opaque`
 keeps the generated background. Image-to-image takes one to five references, one
 `--reference-image-urls` per image. A finished image task can feed image-to-image with

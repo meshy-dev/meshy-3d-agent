@@ -35,7 +35,7 @@ async function fixture(t, respond) {
   await Promise.all(VIEWS.map(name => writeFile(view(name), viewImage(name))));
   const replacements = {
     PHOTO_PATH: image, IMAGE_PATH: image, FRONT_PATH: view('front'), SIDE_PATH: view('side'), BACK_PATH: view('back'),
-    ACTION_ID: '1', ACTION_IDS: '10,25,92', TASK_ID: 'source', SOURCE_ID: 'source', TEXTURED_ID: 'source',
+    VIDEO: 'https://example.com/dance.mp4', ACTION_ID: '1', ACTION_IDS: '10,25,92', TASK_ID: 'source', SOURCE_ID: 'source', TEXTURED_ID: 'source',
     WORKSPACE: workspace, JOB_DIR: join(workspace, 'job'), OUTPUT_FILE: join(workspace, 'model.glb'),
   };
   // The documented workspace/job-folder pair for a location the user named themselves.
@@ -54,7 +54,7 @@ function asset(req, res) {
   return true;
 }
 
-const route = args => `/openapi/v2/${args[0] === 'print' ? `print/${args[1]}` : args[0]}`;
+const route = args => `/openapi/v2/${args[0] === 'print' || args[1] === 'check' ? `${args[0]}/${args[1]}` : args[0]}`;
 
 test('every documented generation create submits once, with the intended payload, models and route', { skip }, async t => {
   let accepted = 0;
@@ -63,8 +63,8 @@ test('every documented generation create submits once, with the intended payload
     accepted++;
     json(res, 202, { id: `accepted-${accepted}`, type: req.path.split('/').at(-1), status: 'PENDING', progress: 0, input: req.payload, output: null });
   });
-  const creates = commands.filter(line => /^meshy \S+ create /.test(line));
-  assert.equal(creates.length, 23, 'review workflow coverage when adding/removing a recipe');
+  const creates = commands.filter(line => /^meshy \S+ (check )?create /.test(line));
+  assert.equal(creates.length, 25, 'review workflow coverage when adding/removing a recipe');
   const pairs = new Set(); // geometry + texture model of each image recipe, checked against the guide below
   const sized = []; // the sized-delivery pair, in document order
   for (const line of creates) {
@@ -143,7 +143,9 @@ test('every documented generation create submits once, with the intended payload
         if (p.resize_longest_side !== undefined) { assert.deepEqual(p, { input_task_id: 'source', resize_longest_side: 0.3, origin_at: 'bottom' }); sized.push('resize'); break; }
         assert.equal(p.resize_height, 0.15); break;
       case 'uv-unwrap': assert.deepEqual(p, { input_task_id: 'source' }); break;
-      case 'rigging': assert.deepEqual(p, { input_task_id: 'source', height_meters: 1.7 }); break;
+      case 'rigging':
+        if (args[1] === 'check') { assert.deepEqual(p, { input_task_id: 'source' }); break; }
+        assert.deepEqual(p, { input_task_id: 'source', height_meters: 1.7 }); break;
       case 'animations':
         assert.equal(p.rig_task_id, 'RIG_ID');
         if (p.action_ids) { assert.deepEqual(p.action_ids, [10, 25, 92]); assert.equal(p.action_id, undefined); }
@@ -157,10 +159,11 @@ test('every documented generation create submits once, with the intended payload
         break;
       case 'image-to-image': assert.equal(p.ai_model, 'gpt-image-2-5-flare'); assert.deepEqual(p.reference_image_urls, [imageUri]); assert.equal(p.prompt, 'EDIT_DESCRIPTION'); break;
       case 'text-to-motion': assert.equal(p.mode, 'prime'); assert.equal(p.duration, 3); assert.equal(p.prompt, 'MOTION_DESCRIPTION'); break;
+      case 'video-to-motion': assert.deepEqual(p, { video_url: 'https://example.com/dance.mp4' }); break;
       default: assert.fail(`unreviewed recipe resource: ${args[0]}`);
     }
   }
-  assert.equal(f.requests.filter(req => req.method === 'POST').length, 23);
+  assert.equal(f.requests.filter(req => req.method === 'POST').length, 25);
   assert.deepEqual(sized, ['resize', 'convert'], 'the resize comes before the convert that keeps its size');
   // Every digital row of the models guide has a recipe; the print row lives in the print workflow.
   assert.deepEqual([...pairs].sort(), [

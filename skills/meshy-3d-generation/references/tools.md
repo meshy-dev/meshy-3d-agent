@@ -29,7 +29,7 @@ deliver · continuing on the CLI · when a tool refuses.
 | Another face count or topology, one LOD level per call | `remesh_model` |
 | A real-world size in metres, with the origin at the bottom or the center | `resize_model` |
 | Rig a humanoid or a four-legged character | `check_rigging`, then `rig_model` |
-| Animate a rigged character, or make a motion from words | `list_animations` and `animate_model`; `text_to_motion` |
+| Animate a rigged character, or make a motion from words or from a video | `list_animations` and `animate_model`; `text_to_motion`; `video_to_motion`, where the host lists it |
 | A relief plate from a photo, to print, engrave or cut | `image_to_relief` |
 | Send a file from the user's computer to Meshy | `create_upload`, where the host cannot attach the file itself |
 | Find the user's models and pictures | `list_tasks`, `get_task` |
@@ -61,7 +61,8 @@ prepare a file for the printer, run Creative Lab products, or open a slicer. Tho
 | A description and no picture | Recommend a reference picture first: `text_to_image`, show it, and once the user accepts it `image_to_3d` from that picture. The quicker alternative, with nothing to review, is `text_to_3d_preview` and then `text_to_3d_refine` when color is wanted |
 | A sketch, silhouette, line drawing or logo | `image_to_image` into a shaded picture of the object, show it, then `image_to_3d` from the accepted picture |
 | A reference picture that is close but not right | `image_to_image` from that picture, until the user accepts one: a new picture costs less than a new model |
-| A character to rig or animate | Make it with `pose_mode` t-pose, then `check_rigging` and `rig_model` with the `animation_type` it gives; then `animate_model` |
+| A character to rig or animate | Make it with `pose_mode` t-pose (a humanoid; for a four-legged animal leave `pose_mode` out and ask for it standing on all four legs), then `check_rigging` and `rig_model` with the `animation_type` it gives, and `include_fingers` for a humanoid whose hands must move; then `animate_model` |
+| A video of a person moving, for a rigged humanoid to copy | `video_to_motion` with the file's public link, then `animate_model` with its `task_id` as `motion_task_id`. Where that tool is not listed, or the video is a file on this computer, make the motion on the CLI with `video-to-motion create`, signed in to the same account: `animate_model` takes that task's ID too |
 | One of their untextured models (`texturable` is true) | `texture_model` with its `task_id` |
 | A model file on their computer to texture | `create_upload`, then `texture_model` with `model_upload_id` |
 | A face budget or LOD levels for a model that exists | `remesh_model` on that model, once per level; never generate it again |

@@ -5,13 +5,14 @@ in [pipelines](pipelines.md); cost, previews and hand-over are in [delivery](del
 
 ## Rigging
 
-Rig a **textured humanoid** with clear limbs, preferably in an A/T pose, at most 380,000
-triangles (a quad counts as 2); a denser model needs a remesh to 300,000 or fewer (150,000 with
-quad topology) first.
-Use a textured text-to-3d, image-to-3d or retexture task, not an untextured mesh. Verify geometry
-and texture suitability from the task and its preview; a face check alone cannot establish them.
-When you cannot see the preview, rely on how the model was made (a textured create with
-`--pose-mode a-pose`) and say the pose was not looked at.
+Rig a **textured character** with clear limbs, a humanoid (preferably in an A/T pose) or a
+four-legged animal standing on all four legs, at most 380,000 triangles (a quad counts as 2); a
+denser model needs a remesh to 300,000 or fewer (150,000 with quad topology) first. Use a textured
+text-to-3d, image-to-3d or retexture task, not an untextured mesh. Verify geometry and texture
+suitability from the task and its preview; a face check alone cannot establish them. When you
+cannot see the preview, or it leaves you in doubt, ask Meshy with a rigging check (below); without
+either, rely on how the model was made (a textured create with `--pose-mode a-pose`) and say the
+pose was not looked at.
 
 ```bash
 meshy download TEXTURED_ID --asset model_urls.glb -o "JOB_DIR/textured-TEXTURED_ID.glb" --workspace "WORKSPACE" --format json
@@ -22,6 +23,27 @@ meshy rigging create --input-task-id TEXTURED_ID --height-meters 1.7 --format js
 `--height-meters` is the character's real height, and the only place a rigged character gets
 its size (rigging refuses a task resized to a set size): the height the user gave, else a believable one
 for the character (about 1.7 m for an adult), named as your assumption in the hand-over.
+
+Two choices are made at the rig and cannot be changed after it without paying for a new one:
+
+- **`--animation-type quadruped`** for a four-legged animal; the default is `biped`. A quadruped
+  takes neither fingers nor `--skeleton-template`, and no generated motion: it moves with the
+  library's quadruped actions alone.
+- **`--include-fingers`** for a humanoid whose hands must move (holding a weapon, gestures,
+  hand-keyed animation). Without it the hands have no finger bones. It is refused on a model
+  with quad topology: for a character that needs fingers, make or remesh the model in triangles.
+
+**Rigging check.** When the pose, the kind of character or the limbs are in doubt, check before
+the rig: it costs less than a rig, and takes the ID of a finished Meshy task with a preview.
+
+```bash
+meshy rigging check create --input-task-id TEXTURED_ID --format json
+```
+
+Wait with `tasks wait` and read `output`: `riggable`, `animation_type` (pass `biped` or
+`quadruped` on to the rig; `other` cannot be rigged), `animatable`, and `reasons`, each with a
+`message` that says how to fix the model. When `riggable` is false, do not start the rig: tell
+the user the reasons, and offer the fix with its cost.
 
 Apply the same pass/fail/unknown rule as for UV unwrap in [pipelines](pipelines.md). Wait with
 `tasks wait` on the newly accepted ID. For external input rigging accepts a textured GLB via
@@ -36,9 +58,14 @@ Choose the motion source in this order; stop at the first that gives the request
    rig. Several actions for one character (idle, walk and attack for a game's state machine) go
    into one task with `--action-ids` (2–10 unique IDs, comma-separated): one file with one clip
    per action, in the order given, charged per action.
-3. **An action the library does not have: text-to-motion.** Generate the clip with the recipe
-   below, wait for it, then apply it with `--motion-task-id`. Biped rigs only, and
-   apply it within 3 days of the motion task.
+3. **An action the library does not have: a generated motion**, from the user's video
+   (video-to-motion) when they have one of a person doing it, else from words (text-to-motion).
+   Generate the clip with the recipes below, wait for it, then apply it with `--motion-task-id`.
+   Biped rigs only, and apply it within 3 days of the motion task.
+
+A quadruped rig takes only actions whose `rig_type` is `quadruped`, and a biped rig only `biped`
+ones. In the library a quadruped action's `category` is an animal, such as `dog`: look it up with
+`--category dog`. When no quadruped action fits, say so; no generated motion can replace it.
 
 The bundled clips are separate files, each the character with one clip. When the request is one
 file that holds several clips ("a GLB that can walk and run", a character for an engine's
@@ -55,11 +82,11 @@ meshy download RIG_ID --asset basic_animations.walking_glb_url -o "OUTPUT_FILE" 
 ```
 
 For running, use `basic_animations.running_glb_url`; `download RIG_ID --list` shows the FBX and
-armature variants. Take library IDs from the library, never from memory: IDs have gaps and
-retired actions disappear. The lookup is free but needs the same sign-in as any other command.
-`--search` matches the name or key; `--category` narrows to `WalkAndRun`, `BodyMovements`,
-`DailyActions`, `Fighting` or `Dancing`, and `--sub-category` narrows further. Each item carries
-a `preview_url` GIF to show the user when the choice is not obvious.
+armature variants. Take library IDs from the library, never from memory: IDs have gaps and retired
+actions disappear. The lookup is free but needs the same sign-in as any other command. `--search`
+matches the name or key; `--category` narrows to `WalkAndRun`, `BodyMovements`, `DailyActions`,
+`Fighting` or `Dancing` for a biped, and `--sub-category` narrows further. Each item carries a
+`preview_url` GIF to show the user when the choice is not obvious.
 
 ```bash
 meshy animations library list --search wave --format json
@@ -79,10 +106,22 @@ that FBX: when the retarget yields none, the task fails and its credits are refu
 
 ```bash
 meshy text-to-motion create --prompt "MOTION_DESCRIPTION" --mode prime --duration 3 --format json
+meshy video-to-motion create --video-url "VIDEO" --format json
 ```
 
 Text-to-motion makes a standalone skeleton clip from a prompt of up to 400 characters: prime
 returns FBX, swift BVH; duration is 2–10 seconds in 0.5-second steps. Delivered as is, it is a
 raw clip for the user's own DCC tool; to put it on a rigged character, apply it with
-`animations create --motion-task-id` (above). Save it with
+`animations create --motion-task-id` (above).
+
+Video-to-motion reads the movement of a person in a video into a GLB skeleton clip as long as the
+video. `VIDEO` is a public link to the file itself, not to a page that plays it, or a file on this
+computer: an MP4, MOV or AVI of 2–60 seconds and at most 200 MB, 24–120 frames per second, each
+side 300–4,096 pixels. It reads best one person, starting from standing, with the whole body in
+the frame. It is charged by the second, so read the video's length, quote the price for that
+length, and offer to trim a long video to the part the user wants. A video outside the limits is
+refused before anything is charged, with the limit in the message. Use a video the user gave you
+or has the right to use.
+
+Save either clip with
 `meshy tasks get MOTION_ID -o "JOB_DIR/motion" --workspace "WORKSPACE" --format json`.

@@ -30,8 +30,8 @@ human-readable progress text.
 | A new look for a model that exists | retexture that task or file | text prompt, style image, or photos of the real object |
 | A low-poly / game-ready asset on a budget | image-to-3d as in the game rows above, or text-to-3d with `--ai-model meshy-smart-topology-latest --topology triangle --target-polycount N`, or remesh a standard model the user already has | ranges under *Single image* below; mobile/web budgets sit at the low end |
 | An LOD chain from a model that exists | remesh the **existing** task, once per level | never regenerate for a second LOD; a Meshy T3 Preview task is remeshed from its GLB (*Texture, topology, formats and scale*) |
-| A character that must move, or new actions for a rig | textured humanoid in A/T pose → rigging → bundled walk/run, a library action, or a generated motion | see [animation](animation.md) |
-| A motion clip without a character | text-to-motion | see [animation](animation.md) |
+| A character that must move, or new actions for a rig | textured humanoid in A/T pose, or a four-legged animal standing → rigging → bundled walk/run, a library action, or a generated motion | see [animation](animation.md) |
+| A motion clip without a character, or a character moving as a person does in a video | text-to-motion; video-to-motion | see [animation](animation.md) |
 | A UV-unwrapped white model to texture elsewhere | uv-unwrap | GLB, at most 40,000 faces |
 | A different format / size of an existing asset | convert / resize on that task | one step, no regeneration |
 | A concept image or a style reference on its own | text-to-image / image-to-image | see *2D images* below |

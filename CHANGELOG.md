@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Animate a character from a video: `references/animation.md` covers `video-to-motion`, which
+  turns a video of a person moving into a motion for a rigged humanoid, its limits, and quoting
+  its price by the video's length. `references/tools.md` names the hosted `video_to_motion` tool
+  where a host lists it.
+- Rigging covers four-legged animals (`--animation-type quadruped`, with the library's quadruped
+  actions), finger bones (`--include-fingers`) and the rigging check
+  (`meshy rigging check create`), which says before the rig whether a model can be rigged and as
+  what.
+
 ## [1.2.1] - 2026-12-22
 
 ### Changed

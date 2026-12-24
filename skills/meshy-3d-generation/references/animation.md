@@ -118,9 +118,9 @@ raw clip for the user's own DCC tool; to put it on a rigged character, apply it 
 
 Video-to-motion reads the movement of a person in a video into a GLB skeleton clip as long as the
 video. `VIDEO` is a public link to the file itself, not to a page that plays it, or a file on this
-computer: an MP4, MOV or AVI of 2–60 seconds and at most 200 MB, 24–120 frames per second, each
-side 300–4,096 pixels. It reads best one person, starting from standing, with the whole body in
-the frame. It is charged by the second, so read the video's length, quote the price for that
+computer: an MP4, MOV or AVI in H.264, HEVC, MPEG-4 or Motion JPEG, 2–60 seconds and at most
+200 MB, 24–120 frames per second, each side 300–4,096 pixels. It reads best one person, starting
+from standing, with the whole body in the frame. It is charged by the second, so read the video's length, quote the price for that
 length, and offer to trim a long video to the part the user wants. A video outside the limits is
 refused before anything is charged, with the limit in the message. Use a video the user gave you
 or has the right to use.

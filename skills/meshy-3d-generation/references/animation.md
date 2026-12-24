@@ -11,8 +11,8 @@ denser model needs a remesh to 300,000 or fewer (150,000 with quad topology) fir
 text-to-3d, image-to-3d or retexture task, not an untextured mesh. Verify geometry and texture
 suitability from the task and its preview; a face check alone cannot establish them. When you
 cannot see the preview, or it leaves you in doubt, ask Meshy with a rigging check (below); without
-either, rely on how the model was made (a textured create with `--pose-mode a-pose`) and say the
-pose was not looked at.
+either, rely on how the model was made (a textured create with `--pose-mode a-pose`, or for an
+animal a prompt or picture of it standing on all four legs) and say the pose was not looked at.
 
 ```bash
 meshy download TEXTURED_ID --asset model_urls.glb -o "JOB_DIR/textured-TEXTURED_ID.glb" --workspace "WORKSPACE" --format json
@@ -50,7 +50,9 @@ Apply the same pass/fail/unknown rule as for UV unwrap in [pipelines](pipelines.
 `--model-url`, with the character facing +Z (glTF forward); it still needs the same suitability
 and face evidence.
 
-Choose the motion source in this order; stop at the first that gives the requested action:
+When the user wants the movement of a video they have ("move like this clip"), go straight to
+video-to-motion for a biped, even for a walk or a run: a preset action is not that movement.
+Otherwise choose the motion source in this order; stop at the first that gives the requested action:
 
 1. **Walking or running.** The rig task usually carries both clips (confirm with `download --list`).
    Download them; no new task.
@@ -58,10 +60,10 @@ Choose the motion source in this order; stop at the first that gives the request
    rig. Several actions for one character (idle, walk and attack for a game's state machine) go
    into one task with `--action-ids` (2–10 unique IDs, comma-separated): one file with one clip
    per action, in the order given, charged per action.
-3. **An action the library does not have: a generated motion**, from the user's video
-   (video-to-motion) when they have one of a person doing it, else from words (text-to-motion).
-   Generate the clip with the recipes below, wait for it, then apply it with `--motion-task-id`.
-   Biped rigs only, and apply it within 3 days of the motion task.
+3. **An action the library does not have: a generated motion**, from words (text-to-motion), or
+   from a video of a person doing it (video-to-motion) when the user has one. Generate the clip
+   with the recipes below, wait for it, then apply it with `--motion-task-id`. Biped rigs only,
+   and apply it within 3 days of the motion task.
 
 A quadruped rig takes only actions whose `rig_type` is `quadruped`, and a biped rig only `biped`
 ones. In the library a quadruped action's `category` is an animal, such as `dog`: look it up with

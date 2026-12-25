@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { test } from 'node:test';
-import { argv, bytes, glb, harness, json, output, pick, png, readDoc, shellLines, skip } from './harness.mjs';
+import { argv, bytes, glb, harness, json, output, pendingUntil, pick, png, readDoc, shellLines, skip } from './harness.mjs';
 
 // What a job leans on when it moves between Meshy's hosted tools and the CLI, or when a create is cut
 // off: tools.md and troubleshooting.md, run as documented against a loopback API.
@@ -15,10 +16,10 @@ const noChmod = process.platform === 'win32' || process.getuid?.() === 0 ? 'need
 
 // An OAuth access token shaped as the server's, handed over in the environment: the CLI treats it as
 // the browser sign-in it is, with no login flow to run. Nothing here checks the signature.
-function oauthToken(origin) {
+function oauthToken(origin, lifetime = 3600) {
   const enc = value => Buffer.from(JSON.stringify(value)).toString('base64url');
   const now = Math.floor(Date.now() / 1000);
-  return `${enc({ alg: 'RS256', typ: 'at+jwt' })}.${enc({ iss: origin, sub: 'synthetic-user', jti: 'synthetic', iat: now, exp: now + 3600 })}.sig`;
+  return `${enc({ alg: 'RS256', typ: 'at+jwt' })}.${enc({ iss: origin, sub: 'synthetic-user', jti: 'synthetic', iat: now, exp: now + lifetime })}.sig`;
 }
 
 // Whether the CLI under test is at least 1.`minor`; a binary built from source counts as the newest.
@@ -107,6 +108,24 @@ test('a create whose outcome is unknown is not sent again under its --operation-
   assert.equal(record.task_id, null);
 });
 
+test('a refused create exits 2 when repeated under its --operation-id, until the documented resolve releases it or a new ID is used', { skip }, async t => {
+  let credits = false;
+  const f = await creates(t, (req, res) => (credits ? accepted(req, res)
+    : json(res, 402, { type: 'billing_error', code: 'insufficient_credits', message: 'synthetic: not enough credits', doc_url: null })));
+  output(await f.run(f.create('fox-4')), 9);
+  credits = true; // the user topped up
+  const again = output(await f.run(f.create('fox-4')), 2);
+  assert.equal(again.error.code, 'operation_conflict');
+  assert.match(again.error.message, /^operation fox-4 was already rejected/);
+  assert.equal(f.requests.length, 1, 'the repeat sends nothing');
+
+  assert.equal(output(await f.run(f.create('fox-5'))).result.submission.state, 'accepted', 'a new ID is sent');
+  const release = readDoc('meshy-3d-generation/references/troubleshooting.md').match(/`(meshy operations resolve [^`]*)`/)[1];
+  output(await f.run([...argv(release, { OPERATION_ID: 'fox-4' }), '--format', 'json']));
+  assert.equal(output(await f.run(f.create('fox-4'))).result.submission.state, 'accepted', 'the released ID is sent');
+  assert.equal(f.requests.length, 3);
+});
+
 test('a folder the shell may not write refuses a create with exit 11, doctor names it, and MESHY_CONFIG_DIR is the way out on an API key', { skip: skip || noChmod }, async t => {
   const f = await creates(t, (req, res) => (req.method === 'POST' ? accepted(req, res)
     : json(res, 200, { id: 'accepted-task', type: 'image-to-3d', status: 'IN_PROGRESS', progress: 40, input: {}, output: null })));
@@ -128,6 +147,52 @@ test('a folder the shell may not write refuses a create with exit 11, doctor nam
 
   const created = output(await f.run(f.create('fox-3'), { extraEnv: { MESHY_CONFIG_DIR: writable } }));
   assert.equal(created.result.submission.state, 'accepted');
+});
+
+// A login stored in a folder that is then locked: what a sandboxed shell has after a sign-in outside it.
+test('in a folder the shell may not write, a stored login reads tasks until its token is due, then exits 3 with no login to run', { skip: skip || noChmod || pendingUntil('auth', 'login') }, async t => {
+  let lifetime = 3600;
+  const f = await harness(t, (req, res) => {
+    if (req.path === '/.well-known/oauth-authorization-server') {
+      return json(res, 200, { issuer: f.origin, token_endpoint: `${f.origin}/oauth/token`, device_authorization_endpoint: `${f.origin}/oauth/device_authorization`,
+        grant_types_supported: ['refresh_token', 'urn:ietf:params:oauth:grant-type:device_code'] });
+    }
+    if (req.path === '/oauth/device_authorization') {
+      return json(res, 200, { device_code: 'synthetic-device-code', user_code: 'WXYZ-1234', verification_uri: 'https://www.meshy.ai/oauth/device', expires_in: 300, interval: 1 });
+    }
+    if (req.path === '/oauth/token') {
+      return json(res, 200, { access_token: oauthToken(f.origin, lifetime), refresh_token: 'synthetic-refresh', token_type: 'Bearer', expires_in: lifetime, user_id: 'synthetic-user' });
+    }
+    assert.equal(req.method, 'GET', 'no create is sent');
+    json(res, 200, { id: 'running-task', type: 'image-to-3d', status: 'IN_PROGRESS', progress: 40, input: {}, output: null });
+  }, { apiKey: null });
+  t.after(() => chmod(f.config, 0o700).catch(() => {}));
+  const read = ['tasks', 'get', 'running-task', '--format', 'json'];
+  const signInThenLock = async () => {
+    await chmod(f.config, 0o700);
+    output(await f.run(['auth', 'login', '--format', 'json']));
+    await chmod(f.config, 0o500);
+  };
+
+  await signInThenLock();
+  output(await f.run(read));
+
+  lifetime = 1;
+  await signInThenLock();
+  await sleep(1100); // the stored token is due for a refresh
+  const sent = f.requests.length;
+  const due = output(await f.run(read), 3);
+  assert.equal(due.error.code, 'auth');
+  const quoted = readDoc('meshy-3d-generation/references/troubleshooting.md').replace(/\s+/g, ' ').match(/message that the refresh `([^`]*)`/)[1];
+  assert.ok(due.error.message.includes(quoted), due.error.message);
+  assert.equal(due.error.recovery, null, 'no login is asked for');
+  const create = output(await f.run(['remesh', 'create', '--input-task-id', 'running-task', '--target-polycount', '500', '--format', 'json']), 3);
+  assert.ok(create.error.message.includes(quoted), 'a create stops the same way');
+  assert.equal(f.requests.length, sent, 'no refresh, read or create is sent');
+
+  await chmod(f.config, 0o700); // the same command outside the sandbox
+  lifetime = 3600;
+  output(await f.run(read));
 });
 
 test('multi-image-to-3d takes the 4k geometry pass the recipe text offers', { skip }, async t => {

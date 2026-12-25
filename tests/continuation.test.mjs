@@ -141,10 +141,12 @@ test('multi-image-to-3d takes the 4k geometry pass the recipe text offers', { sk
 
 // Rules the tools' own descriptions leave out or put differently. Instructions, not commands, so the
 // test only keeps them in place.
-test('tools.md gives the rig its height, one file per set of actions, and a route for a model remesh refuses', () => {
+test('tools.md gives the rig its height, one file per set of actions, and routes for a model remesh refuses or the website made', () => {
   const doc = readDoc('meshy-3d-generation/references/tools.md').replace(/\s+/g, ' ');
   assert.match(doc, /Pass `height_meters` to `rig_model`: the height the user gave, else a believable one/);
   assert.match(doc, /One `animate_model` call takes 1 to 10 `action_ids` and makes one file with a separate, named clip for each/);
   assert.match(doc, /`remesh_model` takes no Meshy T3 model/);
+  assert.match(doc, /A model made on the Meshy website is the exception.*?the CLI answers `not_found` \(exit 5\) for its ID, on the same account too/);
+  assert.match(doc, /for every model made on the Meshy website, call `download_model`/);
   assert.ok(readDoc('meshy-3d-generation/SKILL.md').includes('on the tools or the CLI | [Animation](references/animation.md)'), 'animation.md is listed for both routes');
 });

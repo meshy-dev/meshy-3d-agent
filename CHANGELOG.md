@@ -22,18 +22,23 @@
   `target_polycount`; a new texture for a textured model is the CLI's `retexture`; `auto_size` on a
   create covers a real object with no size given; `resize_model` takes no model made on the Meshy
   website; and `multi_image_to_3d` takes links or uploads.
+- A model made on the Meshy website, which the hosted tools list and the CLI does not find by its
+  ID: `references/tools.md` saves it with `download_model` and passes the file on, and no longer
+  takes the CLI's `not_found` alone as a sign of another account.
 - From the CLI back to the tools: which CLI models the hosted tools and `meshy-dcc` find, and what
   to do when they answer that a task is not found.
 - `references/troubleshooting.md`: finding the task of a create whose command was killed
-  (`meshy operations list`), `--operation-id` for a create that may have to be repeated, and the
-  ways out when a sandbox keeps the CLI from writing its folder (exit 11, `cannot create the
-  operations journal`).
+  (`meshy operations list`), `--operation-id` for a create that may have to be repeated, what each
+  outcome of the repeat means, and the ways out when a sandbox keeps the CLI from writing its folder
+  (exit 11, `cannot create the operations journal`; exit 3 once a stored sign-in needs a refresh,
+  which is no reason to sign in again).
 - `INSTALL.md` recommends an API key with restricted permissions and a monthly credit limit for an
   agent that runs unattended.
 - The generation skill points to `meshy-dcc` for work inside a running 3D application.
 - The contract tests also run on the newest CLI 1.x, on pull requests and weekly
   (`.github/workflows/validate-newest-cli.yml`), and cover saving a model the hosted tools made,
-  repeating a create under one `--operation-id`, and a CLI folder that cannot be written.
+  repeating a create under one `--operation-id`, and a CLI folder that cannot be written, on an API
+  key and on a stored sign-in.
 
 ### Changed
 

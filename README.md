@@ -25,6 +25,17 @@ Paste this into Claude Code, Codex, Cursor, OpenClaw, Hermes Agent, Meta Muse or
 [INSTALL.md](INSTALL.md) walks the agent through the CLI, the skills for its host and one
 browser sign-in.
 
+**Claude users: install from this repository.** Claude's plugin directory lists an old release of
+this plugin (0.6.0) that is not updated. If you installed it from there, uninstall that copy first
+(in Claude Code: `/plugin`, the **Installed** tab). Then use the prompt above, or add the repository
+as a plugin marketplace in Claude Code:
+
+```text
+/plugin marketplace add meshy-dev/meshy-3d-agent
+/plugin install meshy-3d-generation@meshy-3d-agent
+/plugin install meshy-3d-printing@meshy-3d-agent
+```
+
 ## Start by asking for what you want
 
 Once installed, say the thing, in your own words:

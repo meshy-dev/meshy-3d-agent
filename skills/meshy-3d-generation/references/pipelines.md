@@ -159,7 +159,10 @@ object: `status`, `progress`, `input` (the request), `output` (the files and res
 until it SUCCEEDED), `consumed_credits` and `task_error`. Every later create chains by ID
 (`--input-task-id`, `--rig-task-id`), and every chained create has a
 **new** ID to wait on. `create --wait` waits in the same command; the recipes keep create and
-wait apart so the ID is in your notes before the wait starts. A job that starts from an
+wait apart so the ID is in your notes before the wait starts. Keep `--timeout` below the time limit
+of your shell tool, and repeat the wait ([delivery](delivery.md), *Waiting*). A create that may have
+to be sent again, because its command can be cut off, gets an `--operation-id`
+([troubleshooting](troubleshooting.md), *A create that was cut off*). A job that starts from an
 existing task needs no new generation step: `tasks get` or `tasks wait` on that task.
 
 ## Text and image models
@@ -218,9 +221,10 @@ meshy image-to-3d create --image-url "PHOTO_PATH" --ai-model meshy-6-lite --text
 
 **Multiple views:** supply one to four consistent views of the same object, front first, one
 `--image-urls` per view; it is textured by default like a single image.
-`--geometry-resolution 2k` is the paid high-detail pass here (no 4k). A real object from 2 to 4
-photos is `meshy-7.5` with `meshy-7`; `--texture-model meshy-n1` also paints from every view, and
-`meshy-6-lite` is not offered as a texture model here.
+`--geometry-resolution 2k|4k` is the paid high-detail pass here too, 4k on `meshy-7.5` (the
+default) only. A real object from 2 to 4 photos is `meshy-7.5` with `meshy-7`;
+`--texture-model meshy-n1` also paints from every view, and `meshy-6-lite` is not offered as a
+texture model here.
 
 ```bash
 meshy multi-image-to-3d create --image-urls "FRONT_PATH" --image-urls "SIDE_PATH" --image-urls "BACK_PATH" --texture-model meshy-7 --enable-pbr --texture-resolution 4k --target-formats glb --format json
@@ -344,8 +348,8 @@ meshy convert create --input-task-id RESIZE_ID --target-formats fbx --format jso
 ```
 
 Remesh comes before the resize: the API sizes a remeshed model by a resize of the remesh task.
-Rigging refuses a task resized to a size you set, so a character gets its height from
-`rigging create --height-meters` ([animation](animation.md)).
+A character needs no resize: it gets its height from `rigging create --height-meters`
+([animation](animation.md)).
 
 **Faces.** A budget named up front belongs in the create (`--ai-model meshy-smart-topology-latest`,
 `meshy-t2.5` for a character to rig, or the smart topology model the user named, with

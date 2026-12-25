@@ -37,7 +37,8 @@ your notes: `download` leaves a sidecar with the task beside what it saves, but
 `mesh prepare-print` leaves none. `WORKSPACE`, `JOB_DIR` and `OUTPUT_FILE` come from the user's
 requested location as resolved in [Setup](setup.md). A create returns as soon as the task is
 accepted: read `result.submission.task_id` as the ID named in the next step, and
-`meshy tasks wait ID --timeout 600 --format json` blocks until that task is terminal. Pass
+`meshy tasks wait ID --timeout 600 --format json` blocks until that task is terminal (keep the
+timeout below your shell tool's own limit: [Delivery](delivery.md), *Waiting*). Pass
 `--workspace WORKSPACE` on every command that writes a file (download, `-o`, mesh preparation);
 create and wait write nothing there. Local CLI credential and journal storage is controlled
 separately by CLI configuration.

@@ -119,8 +119,9 @@ deliverable. Never ask for credentials in chat; only the CLI touches its config 
   in Printing recipes.
 - On the CLI route, API calls, task downloads and geometry operations use the CLI; the
   exceptions are a GLB the user has only as a URL, which the host may save with its own tools to
-  count its faces, and the file of a model the hosted tools made, which comes from
-  `download_model` ([Tools](references/tools.md), *Continuing on the CLI*). A local
+  count its faces, and the file of a model the hosted tools made, which `meshy download` saves on a
+  browser sign-in and otherwise comes from `download_model` ([Tools](references/tools.md),
+  *Continuing on the CLI*). Report saved paths, not download links. A local
   model must be GLB or glTF up to 100 MB (multicolor: GLB); an STL, OBJ or FBX goes to Meshy only
   as an http(s) URL. Every command uses `--format json` and prints one `meshy.cli/v2` envelope;
   writes carry the resolved `--workspace WORKSPACE`. Read returned paths and IDs rather than

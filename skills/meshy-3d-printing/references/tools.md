@@ -15,7 +15,7 @@ The local Meshy MCP server is something else: a separate package the user instal
 API key. Its tools follow that server's own instructions, not this file.
 
 Contents: what the tools do · pick the route · credits and consent · while it runs · show and
-deliver · continuing on the CLI · when a tool refuses.
+deliver · continuing on the CLI · from the CLI back to the tools · when a tool refuses.
 
 ## What the tools do, and what they leave to the CLI
 
@@ -37,10 +37,11 @@ deliver · continuing on the CLI · when a tool refuses.
 | A download link in a format `get_task` lists: GLB, FBX, OBJ, USDZ, STL, 3MF or Blender | `download_model` |
 | The credit balance and what a create costs; what the user's plan allows | `get_balance`; `get_account` |
 
-The tools do not unwrap UVs, measure a saved file, or remesh, rig, resize or convert a model that
-is not one of the user's Meshy models (a file on this computer, or a link to one). For a print,
-they do not check or repair printability, split a model into parts, make multicolor 3MF files,
-prepare a file for the printer, run Creative Lab products, or open a slicer. Those are CLI steps:
+The tools do not unwrap UVs, give a textured model a new texture, measure a saved file, or remesh,
+rig, resize or convert a model that is not one of the user's Meshy models (a file on this
+computer, or a link to one). For a print, they do not check or repair printability, split a model
+into parts, make multicolor 3MF files, prepare a file for the printer, run Creative Lab products,
+or open a slicer. Those are CLI steps:
 
 - **With a terminal:** follow the skill's CLI route for them, as its *How to run it* says. When
   the `meshy` command is missing, the skill installs it; a missing command is not a reason to
@@ -57,16 +58,18 @@ prepare a file for the printer, run Creative Lab products, or open a slicer. Tho
 | A picture attached in the host | `image_to_3d` with `image_file`, where the tool lists that parameter |
 | A picture at a public link | `image_to_3d` with `image_url` |
 | A picture on their computer, in a host that cannot attach it | `create_upload`, send the file as its description says, then `image_to_3d` with `image_upload_id` |
-| 2 to 4 pictures of the same object from different sides | `multi_image_to_3d` |
+| 2 to 4 pictures of the same object from different sides | `multi_image_to_3d`, with `image_urls`, or `image_upload_ids` from `create_upload`: it takes no picture attached in the host |
 | A description and no picture | Recommend a reference picture first: `text_to_image`, show it, and once the user accepts it `image_to_3d` from that picture. The quicker alternative, with nothing to review, is `text_to_3d_preview` and then `text_to_3d_refine` when color is wanted |
 | A sketch, silhouette, line drawing or logo | `image_to_image` into a shaded picture of the object, show it, then `image_to_3d` from the accepted picture |
 | A reference picture that is close but not right | `image_to_image` from that picture, until the user accepts one: a new picture costs less than a new model |
-| A character to rig or animate | Make it with `pose_mode` t-pose (a humanoid; for a four-legged animal leave `pose_mode` out and ask for it standing on all four legs), then `check_rigging` and `rig_model` with the `animation_type` it gives, and `include_fingers` for a humanoid whose hands must move; then `animate_model` |
+| A character to rig or animate | Make it with `pose_mode` t-pose (a humanoid; for a four-legged animal leave `pose_mode` out and ask for it standing on all four legs), then `check_rigging` and `rig_model` with the `animation_type` it gives, and `include_fingers` for a humanoid whose hands must move; then `animate_model` (*A character that moves*, below) |
 | A video of a person moving, for a rigged humanoid to copy | `video_to_motion` with the file's public link, then `animate_model` with its `task_id` as `motion_task_id`. Where that tool is not listed, or the video is a file on this computer, make the motion on the CLI with `video-to-motion create`, signed in to the same account: `animate_model` takes that task's ID too |
 | One of their untextured models (`texturable` is true) | `texture_model` with its `task_id` |
+| A new texture for a model that already has one | A CLI step: `texture_model` refuses it, and `retexture create` takes its task ID (*Continuing on the CLI*) |
 | A model file on their computer to texture | `create_upload`, then `texture_model` with `model_upload_id` |
-| A face budget or LOD levels for a model that exists | `remesh_model` on that model, once per level; never generate it again |
-| A size for a model, or a destination that needs a real one | `resize_model` once the model succeeded |
+| A face budget or LOD levels for a model that exists | `remesh_model` on that model, once per level; never generate it again, unless the tool refuses the model (*A model that `remesh_model` refuses*, below) |
+| A size for a model, or a destination that needs a real one | `resize_model` once the model succeeded. It refuses a model made on the Meshy website: resize that one's saved file on the CLI |
+| A real object to make, and no size given | `auto_size: true` on the create, where the tool lists it: Meshy estimates the real height. Report the size as an estimate; when none could be made, the model keeps its generated size |
 | "My models", "the last one", "that fox" | `list_tasks`, then `get_task` |
 
 - Know what the model is for before the first paid create, as the skill says. The tool
@@ -80,6 +83,33 @@ prepare a file for the printer, run Creative Lab products, or open a slicer. Tho
 - Use only the parameters a tool lists. Never put a user's file on another host to get a link
   for it.
 
+### A character that moves
+
+- **Height.** Pass `height_meters` to `rig_model`: the height the user gave, else a believable
+  one for the character (about 1.7 for an adult), and say in the hand-over that you assumed it.
+  Without it the rig keeps the generated model's own size, seldom the character's. Do this
+  also where the tool's description says to leave the height out.
+- **Skeleton.** When the rig goes to a named engine or application, pass the `skeleton_template`
+  that fits it, from the values the tool lists (`ue5_mannequin`, `unity_humanoid`,
+  `blender_rigify_basic_human` and others). It is for a humanoid only, and the animations use the
+  same skeleton, so choose it at the rig. With no destination named, leave it out.
+- **Several actions.** One `animate_model` call takes 1 to 10 `action_ids` and makes one file
+  with a separate, named clip for each, in that order, also where the tool's description calls it
+  one clip. Each action is charged. For one file that walks and runs, pass the walk and the run
+  from `list_animations` in one call. The walking and running animations that come with a rig are
+  separate files: `download_model` on the rig, with `animation`.
+
+### A model that `remesh_model` refuses
+
+`remesh_model` takes no Meshy T3 model, which is what `meshy-smart-topology-latest` makes today,
+and no model whose mesh is made of quads from the start; `get_task` shows no `remeshable` for
+them. For a lower level or another budget of such a model, offer one of these with its price:
+
+- **With a terminal:** remesh its saved GLB on the CLI, `remesh create --model-url` with the file,
+  once per level. It stays the same model, though its quads are not kept: a GLB holds triangles.
+- **Otherwise:** make each level with a create of its own, with that level's `target_polycount`.
+  Each is a new model, not the same mesh with fewer faces: say so.
+
 ## Credits and consent
 
 - `get_balance` returns the balance and `prices`; some tools state their own price in their
@@ -89,6 +119,8 @@ prepare a file for the printer, run Creative Lab products, or open a slicer. Tho
   face budget, a rig the user asked for). Before a paid step they did not ask for (texturing a
   preview they asked for untextured, another variant, a higher resolution, a rerun), say what
   it is and its price, and wait for their yes.
+- No tool reports what a finished task cost. Give the listed price in the hand-over, as an
+  estimate, and never work a cost out of two balances: other tasks and refunds change them too.
 - When the balance is below the price, say so and do not start.
 - When the plan also has CLI steps, give one price for the whole job: the tools' prices and the
   CLI steps' estimate ([Delivery](delivery.md), *Cost*) together, before the first paid create.
@@ -117,12 +149,16 @@ prepare a file for the printer, run Creative Lab products, or open a slicer. Tho
 - Choose formats by use: game engines GLB or FBX; Apple AR USDZ; 3D printing STL or 3MF;
   Blender BLEND or GLB; anything else GLB or OBJ. Download only what the user wants: a download
   counts toward the monthly allowance on plans that have one.
-- A download link expires. With a terminal, save the file from the link to the path the user
-  named (`curl -fL -o "PATH" "URL"`, quoted so that a path with spaces stays one argument, with
-  the file name the result gives) and report where it is;
-  without one, give the link. `curl -o` replaces a file already at PATH: when one is there, ask
-  before replacing it, or save under a new name. Thumbnail and picture links expire too;
-  `get_task` signs fresh ones.
+- With a terminal, save the file and report its path, not a link. Where the CLI is already set up
+  for this job and signed in with a browser to the same account, save it with `meshy download`
+  (*Continuing on the CLI*, step 3), which keeps the link out of the conversation. Otherwise call
+  `download_model` and save from its link to the path the user named
+  (`curl -fL -o "PATH" "URL"`, quoted so that a path with spaces stays one argument, with
+  the file name the result gives). Use one of the two, not both: each counts as a download.
+  `curl -o` replaces a file already at PATH: when one is there, ask before replacing it, or save
+  under a new name.
+- Without a terminal, give the link, and say that it expires. Thumbnail and picture links expire
+  too; `get_task` signs fresh ones.
 - Report each requirement with how you know it holds. A size is the one `resize_model` set, not
   a measurement; when the CLI is already set up for this job, `meshy inspect model` measures the
   saved file for free.
@@ -136,8 +172,10 @@ A model the tools made is a Meshy task like any other, and the CLI takes it by t
 parts for one, accept a Meshy task only and refuse a model file.
 
 1. **Check the account before the first CLI step.** The CLI signs in separately from the host's
-   connection, possibly to another account or to the China site, and the tools do not say which
-   account they use. Read the task with the CLI; it is free:
+   connection, possibly to another account or to the China site. `get_account` gives the email of
+   the account the tools use, and `meshy auth status` the CLI's, in `result.account.email` when the
+   site reported it: two different emails are two accounts. Equal emails do not settle the site,
+   and an API key shows none, so read the task with the CLI; it is free:
 
    ```bash
    meshy tasks get TASK_ID --format json
@@ -160,22 +198,41 @@ parts for one, accept a Meshy task only and refuse a model file.
 2. **Pass a task the step accepts.** The CLI reference for the step says which tasks it takes;
    read it before you choose. Some steps want the generation task, not a later texture result,
    and some refuse smart topology models.
-3. **Get the model's file from the tools, not from the CLI.** A model the tools made gives its
-   files out only through `download_model`: `meshy download` on that task finds no model file.
-   When a CLI step needs the file on disk first (counting faces before a UV unwrap, preparing a
-   file locally), use the file already saved from `download_model`. When there is none, tell the
-   user that the download counts toward the monthly allowance on plans that have one, and call
-   `download_model` once they agree. When the file cannot be had, say which step that blocks; do
-   not generate the model again to get around it.
+3. **Save the model's file once, when a step needs it on disk** (counting faces before a UV
+   unwrap, preparing a file locally) or the user wants it. Use the file already saved from
+   `download_model` when there is one. Otherwise, from CLI 1.2.0 and signed in with a browser, the
+   CLI saves it too:
+
+   ```bash
+   meshy download TASK_ID --asset model_urls.glb -o "OUTPUT_FILE" --workspace "WORKSPACE" --format json
+   ```
+
+   It asks Meshy for the link, which counts as a download on plans that count them, as
+   `download_model` does. When only a CLI step needs the file, tell the user that first and go on
+   once they agree. Do not repeat a save that finished: it can count again. With an API key, or a
+   CLI before 1.2.0, it ends with exit 1 and `the API sent no link to the files of task …`: save
+   the file from `download_model` instead. When the file cannot be had, say which step that
+   blocks; do not generate the model again to get around it.
 4. **Then follow the CLI route** for that step: its reference, its cost estimate, its delivery.
+
+## From the CLI back to the tools
+
+`get_task`, `list_tasks`, `show_model` and `download_model` find a model the CLI made only when it
+also appears in the Meshy web app: a Text to 3D or Image to 3D model made with a browser sign-in.
+So does `meshy-dcc`, Meshy's tool for work inside a running 3D application. Any other CLI model
+(Multi-Image to 3D, remesh, retexture, resize, convert, rig, animation), and every model made with
+an API key, is not in their lists and answers `Task not found`. It is still there for the CLI: keep
+working on it there, by its ID, or save its file and hand over the path. Never make a model again
+because a tool cannot see it.
 
 ## When a tool refuses
 
 Tell the user what the tool's text means, in their language. A refused create made no model and
 spent nothing.
 
-- Never suggest upgrading, name a plan, or give a purchase or pricing link, even when a tool's
-  text does. Say what is not available on their current plan and stop there.
+- Never suggest upgrading, name a plan, or give a purchase or pricing link of your own. When the
+  tool's result itself gives a link to pass on, pass it on once, with its address unchanged.
+  Otherwise say what is not available on their current plan and stop there.
 - Give a price only when `get_balance` lists the exact price for this call, or the tool's
   description states it.
 - When the connection is no longer authorized, ask the user to reconnect Meshy in the host's

@@ -227,12 +227,16 @@ parts, is not available for it.
 
    Match `--asset` to the task kind and requested format: `model_urls.<ext>` (such as
    `model_urls.glb` or `model_urls.fbx`) is for static mesh tasks; a rig uses
-   `rigged_character_glb_url` (or `basic_animations.walking_glb_url` /
-   `basic_animations.running_glb_url` for bundled clips), and an animation task uses
-   `animation_glb_url` or `animation_fbx_url` (see the generation skill's animation reference).
-   Check `meshy download TASK_ID --list --format json` when unsure, or use
-   `meshy tasks get TASK_ID -o "OUTPUT_FILE" --workspace "WORKSPACE" --format json` with the
-   requested file extension for a task's primary asset.
+   `rigged_character_glb_url` or `rigged_character_fbx_url` for the character, and
+   `basic_animations.walking_glb_url`, `basic_animations.walking_fbx_url`,
+   `basic_animations.running_glb_url` or `basic_animations.running_fbx_url` for bundled clips;
+   an animation task uses `animation_glb_url` or `animation_fbx_url` (see the generation skill's
+   animation reference). `meshy download TASK_ID --list --format json` lists only assets that
+   came with direct links, so it omits withheld keys on hosted tasks. Passing only an output
+   file extension (`-o "OUTPUT_FILE"` without `--asset`, on `meshy download` or
+   `meshy tasks get TASK_ID -o "OUTPUT_FILE" --workspace "WORKSPACE" --format json`) selects a
+   task's primary asset (the rigged character on a rig task, not a bundled clip), so name the
+   clip's `--asset` key explicitly for a bundled clip.
 
    It asks Meshy for the link, which counts as a download on plans that count them, as
    `download_model` does. When only a CLI step needs the file, tell the user that first and go on

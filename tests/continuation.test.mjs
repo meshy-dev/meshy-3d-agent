@@ -220,3 +220,32 @@ test('tools.md gives the rig its height, one file per set of actions, and routes
   assert.match(doc, /File-based `retexture` \(`--model-url`\) drops any existing rig and animation clips/);
   assert.ok(readDoc('meshy-3d-generation/SKILL.md').includes('on the tools or the CLI | [Animation](references/animation.md)'), 'animation.md is listed for both routes');
 });
+
+test('tools.md lists all hosted rig/clip GLB and FBX asset keys and notes withheld --list and primary-asset extension behavior in both skills', () => {
+  for (const skill of ['meshy-3d-generation', 'meshy-3d-printing']) {
+    const doc = readDoc(`${skill}/references/tools.md`).replace(/\s+/g, ' ');
+    for (const key of [
+      'rigged_character_glb_url',
+      'rigged_character_fbx_url',
+      'basic_animations.walking_glb_url',
+      'basic_animations.walking_fbx_url',
+      'basic_animations.running_glb_url',
+      'basic_animations.running_fbx_url',
+      'animation_glb_url',
+      'animation_fbx_url',
+    ]) {
+      assert.ok(doc.includes(`\`${key}\``), `${skill}/references/tools.md must name ${key}`);
+    }
+    assert.match(doc, /--list --format json` lists only assets that came with direct links, so it omits withheld keys/i);
+    assert.match(doc, /selects a task's primary asset \(the rigged character on a rig task, not a bundled clip\)/i);
+  }
+});
+
+test('visual-hosts.md distinguishes interactive reference approval, authorized unattended runs, and finished preview delivery in both skills', () => {
+  for (const skill of ['meshy-3d-generation', 'meshy-3d-printing']) {
+    const doc = readDoc(`${skill}/references/visual-hosts.md`).replace(/\s+/g, ' ');
+    assert.match(doc, /Reference image awaiting interactive approval:.*?wait for how the user wants to proceed instead of starting a paid create without approval/i);
+    assert.match(doc, /Authorized unattended run \(nobody can answer\):.*?\[delivery\.md\]\(delivery\.md\), \*When nobody can answer\*, without stalling for a reply or adding new paid steps beyond its rules/i);
+    assert.match(doc, /Rendered preview of a finished model:.*?complete the model handover anyway; an unshowable preview never blocks delivering a finished model/i);
+  }
+});

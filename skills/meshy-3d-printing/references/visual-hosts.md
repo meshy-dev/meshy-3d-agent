@@ -12,8 +12,16 @@ image file to the chat — show a rendered preview, or a reference image the use
 as an image (a host attachment, or a Markdown image whose target is the file's absolute path).
 A path in backticks or a plain link shows the user nothing. Where images cannot be shown, name
 the path only if the user is on the same machine; for a remote user who cannot view the file,
-say the image could not be shown and wait for how they want to proceed instead of asking them to
-approve a path they cannot see.
+say plainly that the image could not be shown and do not ask them to approve a path they cannot
+see:
+
+- **Reference image awaiting interactive approval:** wait for how the user wants to proceed
+  instead of starting a paid create without approval.
+- **Authorized unattended run (nobody can answer):** follow
+  [delivery.md](delivery.md), *When nobody can answer*, without stalling for a reply or adding
+  new paid steps beyond its rules.
+- **Rendered preview of a finished model:** say the preview could not be shown and complete the
+  model handover anyway; an unshowable preview never blocks delivering a finished model.
 
 ## The model, in a viewer beside the chat
 

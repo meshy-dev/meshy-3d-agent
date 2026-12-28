@@ -348,8 +348,8 @@ meshy convert create --input-task-id RESIZE_ID --target-formats fbx --format jso
 ```
 
 Remesh comes before the resize: the API sizes a remeshed model by a resize of the remesh task.
-A character needs no resize: it gets its height from `rigging create --height-meters`
-([animation](animation.md)).
+For a character that will be rigged, set its height with `rigging create --height-meters`
+([animation](animation.md)). Use `resize` for a static character that needs a specific size.
 
 **Faces.** A budget named up front belongs in the create, not a second paid remesh:
 image-to-3d and text-to-3d take a smart topology model (`--ai-model meshy-smart-topology-latest`,

@@ -65,7 +65,7 @@ or open a slicer. Those are CLI steps:
 | A character to rig or animate | Make it with `pose_mode` t-pose (a humanoid; for a four-legged animal leave `pose_mode` out and ask for it standing on all four legs), then `check_rigging` and `rig_model` with the `animation_type` it gives, and `include_fingers` for a humanoid whose hands must move; then `animate_model` (*A character that moves*, below) |
 | A video of a person moving, for a rigged humanoid to copy | `video_to_motion` with the file's public link, then `animate_model` with its `task_id` as `motion_task_id`. Where that tool is not listed, or the video is a file on this computer, make the motion on the CLI with `video-to-motion create`, signed in to the same account: `animate_model` takes that task's ID too |
 | One of their untextured models (`texturable` is true) | `texture_model` with its `task_id` |
-| A new texture for a model that already has one | A CLI step, since `texture_model` refuses it: `retexture create` takes the task ID of a model the tools or the API made, and the saved file of one made on the Meshy website (*Continuing on the CLI*) |
+| A new texture for a model that already has one | A CLI step, since `texture_model` refuses it: `retexture create` takes the task ID of a model the tools or the API made, and the saved file of one made on the Meshy website (*Continuing on the CLI*). Note that file-based retexturing (`--model-url`) returns an unrigged mesh without any existing rig or animation clips: if the user needs to keep an existing rig or clips, explain that limitation and ask for approval before spending credits on an unrigged result |
 | A model file on their computer to texture | `create_upload`, then `texture_model` with `model_upload_id` |
 | A face budget or LOD levels for a model that exists | `remesh_model` on that model, once per level; never generate it again, unless the tool refuses the model (*A model that `remesh_model` refuses*, below) |
 | A size for a model, or a destination that needs a real one | `resize_model` once the model succeeded. It refuses a model made on the Meshy website: resize that one's saved file on the CLI |
@@ -85,10 +85,14 @@ or open a slicer. Those are CLI steps:
 
 ### A character that moves
 
-- **Height.** Pass `height_meters` to `rig_model`: the height the user gave, else a believable
-  one for the character (about 1.7 for an adult), and say in the hand-over that you assumed it.
-  Without it the rig keeps the generated model's own size, seldom the character's. Do this
-  also where the tool's description says to leave the height out.
+- **Height.** Leave `height_meters` out when only rigging an existing character without a
+  requested size change (or whenever the user asks to keep the model's current size), so
+  `rig_model` preserves its existing dimensions. For a newly generated character whose scale is
+  arbitrary (or when the user explicitly asks to set or change a height), pass `height_meters` to
+  `rig_model`: the height the user gave, else a believable one for the character (about 1.7 for an
+  adult) when the job needs a real-world scale, and say in the hand-over that you assumed it. Do
+  this for a newly generated character even where the tool's description says to leave the height
+  out.
 - **Skeleton.** When the rig goes to a named engine or application, pass the `skeleton_template`
   that fits it, from the values the tool lists (`ue5_mannequin`, `unity_humanoid`,
   `blender_rigify_basic_human` and others). It is for a humanoid only, and the animations use the
@@ -175,8 +179,10 @@ parts for one, accept a Meshy task only and refuse a model file.
 A model made on the Meshy website is the exception. `list_tasks` and `get_task` show it, but the CLI
 answers `not_found` (exit 5) for its ID, on the same account too: do not pass that ID to
 `--input-task-id` or `meshy download`. Save its GLB with `download_model` and give the step that
-file as `--model-url` (`retexture`, `resize`, `remesh` and others). A step that takes a Meshy task
-only, such as splitting into parts, is not available for it.
+file as `--model-url` (`retexture`, `resize`, `remesh` and others). File-based `retexture`
+(`--model-url`) drops any existing rig and animation clips, so get the user's approval before
+retexturing a rigged website model. A step that takes a Meshy task only, such as splitting into
+parts, is not available for it.
 
 1. **Check the account before the first CLI step.** The CLI signs in separately from the host's
    connection, possibly to another account or to the China site. `get_account` gives the email of
@@ -218,6 +224,15 @@ only, such as splitting into parts, is not available for it.
    ```bash
    meshy download TASK_ID --asset model_urls.glb -o "OUTPUT_FILE" --workspace "WORKSPACE" --format json
    ```
+
+   Match `--asset` to the task kind and requested format: `model_urls.<ext>` (such as
+   `model_urls.glb` or `model_urls.fbx`) is for static mesh tasks; a rig uses
+   `rigged_character_glb_url` (or `basic_animations.walking_glb_url` /
+   `basic_animations.running_glb_url` for bundled clips), and an animation task uses
+   `animation_glb_url` or `animation_fbx_url` (see the generation skill's animation reference).
+   Check `meshy download TASK_ID --list --format json` when unsure, or use
+   `meshy tasks get TASK_ID -o "OUTPUT_FILE" --workspace "WORKSPACE" --format json` with the
+   requested file extension for a task's primary asset.
 
    It asks Meshy for the link, which counts as a download on plans that count them, as
    `download_model` does. When only a CLI step needs the file, tell the user that first and go on

@@ -351,12 +351,16 @@ Remesh comes before the resize: the API sizes a remeshed model by a resize of th
 A character needs no resize: it gets its height from `rigging create --height-meters`
 ([animation](animation.md)).
 
-**Faces.** A budget named up front belongs in the create (`--ai-model meshy-smart-topology-latest`,
+**Faces.** A budget named up front belongs in the create, not a second paid remesh:
+image-to-3d and text-to-3d take a smart topology model (`--ai-model meshy-smart-topology-latest`,
 `meshy-t2.5` for a character to rig, or the smart topology model the user named, with
-`--target-polycount`), which image-to-3d and text-to-3d take; multi-image-to-3d and a model that
-already exists get a remesh (a Meshy T3 Preview task by its GLB, above). On Meshy T3 Preview's
-default quads the target counts quads, two triangles each: for a budget in triangles add
-`--topology triangle`. Aim a little under the limit: the count is a target, not a cap.
+`--target-polycount`); multi-image-to-3d takes no smart topology model, so pass `--should-remesh`
+with `--target-polycount` (100–300,000) and `--topology triangle|quad` on the create instead
+(with `--texture-model meshy-n1`, a remeshed create takes `--topology triangle` only, not `quad`;
+`meshy-6-lite` remeshes by default). Keep a separate `remesh` for a model that already exists (a
+Meshy T3 Preview task by its GLB, above) or approved rework after measuring the result. On Meshy
+T3 Preview's default quads the target counts quads, two triangles each: for a budget in triangles
+add `--topology triangle`. Aim a little under the limit: the count is a target, not a cap.
 
 **Texture.** The API's default is a 2k (2048 px) base color, which is what the web, AR, product
 pages and most game assets take: leave `--texture-resolution 4k` out of the recipes above for

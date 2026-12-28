@@ -8,7 +8,7 @@ there, from the CLI ([setup.md](setup.md), section 1). This page adds what is pa
 job.
 
 Contents: a chain of tasks · a result that failed or disappoints · a plan that does not cover the
-model · Creative Lab.
+model · Creative Lab · a create that was cut off · a shell that may not write the CLI's folder.
 
 ## A chain of tasks
 

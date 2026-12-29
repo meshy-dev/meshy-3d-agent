@@ -185,7 +185,25 @@ opencode mcp auth meshy
 ```
 
 On OpenCode 1, the first command is `opencode plugin github:meshy-dev/meshy-3d-agent --global`.
-The second command opens Meshy in your browser to sign in. Then start OpenCode and ask for a model.
+The second command opens Meshy in your browser to sign in; approve within 10 minutes, or run it again.
+Then start OpenCode and ask for a model. The plugin takes a few seconds to load after the install:
+if `opencode mcp list` shows no servers, wait and run it again.
+
+OpenCode's default permissions run Meshy's tools without asking, including those that spend credits.
+To approve each call yourself on OpenCode 2, add this to `opencode.json`. The later rules let the
+tools that only read run without a prompt:
+
+```json
+{
+  "permissions": [
+    { "action": "meshy_*", "resource": "*", "effect": "ask" },
+    { "action": "meshy_get_*", "resource": "*", "effect": "allow" },
+    { "action": "meshy_list_*", "resource": "*", "effect": "allow" }
+  ]
+}
+```
+
+With these rules, `opencode run` refuses the calls that need approval, since it can't ask.
 
 To use the hosted tools without the skills, add only the server (OpenCode 2):
 

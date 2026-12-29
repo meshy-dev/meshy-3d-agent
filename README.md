@@ -171,6 +171,22 @@ On the China site, use `api.meshy.cn`, `meshy.cn`, `assets.meshy.cn` and `docs.m
 allowlist for everyone in Cursor's dashboard. See
 [Cursor's sandbox reference](https://cursor.com/docs/reference/sandbox).
 
+### Devin plugin
+
+[`distribution/devin`](distribution/devin) is a separate plugin for Devin: one skill and Meshy's
+hosted MCP server, with no CLI to install. The skill asks what the model is for, quotes the credits
+before it spends any, shows a picture first and checks the finished file for holes. To load it from
+a clone in the Devin CLI:
+
+```bash
+devin plugins install --local /absolute/path/to/meshy-3d-agent/distribution/devin
+devin mcp login meshy-3d
+```
+
+The sign-in opens Meshy in your browser and waits about five minutes. Its server is named
+`meshy-3d` because Devin also reads the MCP servers of Claude Code and Cursor, and a server already
+named `meshy` there hides a plugin's server of the same name.
+
 ### OpenClaw and Hermes Agent
 
 OpenClaw installs one skill per listing, so it gets both workflows in a single skill that lives in
@@ -235,7 +251,7 @@ its own; `--check` fails when a copy is stale. `validate_skills.py` checks front
 a row for a terminal, that
 `.mcp.json` names the hosted server and nothing else, link closure, the absence of bundled runtime files, the JSON
 envelope and resolved workspace placeholder on every documented CLI command, and the plugin
-manifests, for all three skills. It also checks the Cursor manifests against Cursor's plugin and
+manifests, for all three skills. It checks the Devin plugin's manifest, server, skill and links. It also checks the Cursor manifests against Cursor's plugin and
 marketplace schemas, downloaded from a pinned commit of cursor/plugins and checked by hash (set
 `CURSOR_SCHEMA_CACHE` to keep them in a folder of your choice), and requires the plugin manifest to
 list exactly the generation and printing skills. Given a CLI (`--cli PATH`, or `MESHY_CLI_BIN`), it

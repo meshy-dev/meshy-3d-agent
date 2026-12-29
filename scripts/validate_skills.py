@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the two independently installable skills, the plugin manifests that list them and the MCP server file."""
+"""Validate the two independently installable skills, the plugin manifests that list them, the MCP server file and the Devin plugin."""
 import argparse
 import hashlib
 import json
@@ -71,6 +71,9 @@ REQUIRES = {"bins": ["meshy"], "skills": ["meshy-cli"]}
 # runs what they cover on them and the rest on the CLI: each SKILL.md says which in "How to run it",
 # and references/tools.md, shared by both skills, covers the tools.
 HOSTED_MCP = {"mcpServers": {"meshy": {"type": "http", "url": "https://mcp.meshy.ai/mcp"}}}
+# The Devin plugin names its server apart from .mcp.json's: Devin also reads the MCP servers of Claude
+# Code and Cursor, and one already named "meshy" there hides a plugin server of the same name.
+DEVIN_MCP = {"meshy-3d": {"url": "https://mcp.meshy.ai/mcp", "tokenScope": "user"}}
 ROUTING = "## How to run it"
 CLI_SKILLS = ("meshy-cli",)
 CLI_SKILL_PATH = re.compile(r"`((?:%s)(?:/[A-Za-z0-9_.-]+)+\.md)`(?:,\s+sections?\s+(\d+)(?:\s+and\s+(\d+))?)?" % "|".join(CLI_SKILLS))
@@ -386,6 +389,24 @@ def validate_cursor_marketplace(market, manifest, root):
     require((root / entries[0]["source"]).resolve() == root.resolve(), ".cursor-plugin/marketplace.json: the entry's source must be the repository root")
     require(entries[0].get("description") == manifest["description"], ".cursor-plugin/marketplace.json: the entry's description must match .cursor-plugin/plugin.json")
 
+def validate_devin(folder):
+    """The Devin plugin stands alone: its manifest, its one skill and every file they point to."""
+    where = "distribution/devin"
+    manifest = json.loads((folder / ".devin-plugin" / "plugin.json").read_text())
+    for key in ("name", "displayName", "version", "description", "homepage", "repository", "license"):
+        require(manifest.get(key), f"{where}: plugin.json is missing {key}")
+    require(manifest.get("mcpServers") == DEVIN_MCP, f"{where}: mcpServers must be exactly {json.dumps(DEVIN_MCP)}")
+    require((folder / manifest["logo"]).is_file(), f"{where}: logo not found")
+    skill = folder / "skills" / "meshy-generate-3d"
+    text = (skill / "SKILL.md").read_text()
+    front = yaml.safe_load(text.split("---", 2)[1])
+    require(front.get("name") == skill.name and front.get("description"), f"{where}: the skill needs its folder's name and a description")
+    for server in DEVIN_MCP:
+        require(f"`{server}` MCP server" in text and f"devin mcp login {server}" in text, f"{where}: the skill must name the {server} server and its sign-in command")
+    for file in skill.rglob("*.md"):
+        for link in LINK.findall(file.read_text()):
+            require(link.startswith("https://") or (file.parent / link).is_file(), f"{file.name}: broken link {link}")
+
 def validate(root, cli=None):
     for name in SKILLS:
         validate_skill(root / "skills" / name)
@@ -406,6 +427,7 @@ def validate(root, cli=None):
     listed = {s for plugin in market["plugins"] for s in plugin.get("skills", [])}
     require(all(f"./skills/{name}" in listed for name in SKILLS), "Marketplace does not expose every CLI skill")
     require(json.loads((root / ".mcp.json").read_text()) == HOSTED_MCP, f".mcp.json must be exactly {json.dumps(HOSTED_MCP)}")
+    validate_devin(root / "distribution" / "devin")
     validate_requirements(root, cli)
     print(f"Validated CLI skills: {root}")
 

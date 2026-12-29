@@ -132,7 +132,8 @@ a model they made.
 The Claude plugin lists the server in [`.mcp.json`](.mcp.json), so installing the plugin offers
 it: in Claude Code it loads with the plugin and waits for a sign-in; in Claude chat, where a skill
 has no terminal for the CLI, it is listed with the plugin for the user to connect. The
-[OpenCode plugin](#opencode-plugin) adds it too. Other hosts get the tools only when the user connects the server there themselves. Privacy policy:
+[OpenCode plugin](#opencode-plugin) adds it too. Other hosts get the tools only when the user
+connects the server there themselves. Privacy policy:
 <https://www.meshy.ai/privacy-policy>.
 
 ### Cursor plugin

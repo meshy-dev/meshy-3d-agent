@@ -128,20 +128,20 @@ decides between the tools and the CLI from what the session has:
 covers the tools: which one a request needs, credits and consent, and how the CLI continues from
 a model they made.
 
-The Claude plugin lists the server in [`.mcp.json`](.mcp.json), so installing the plugin offers
-it: in Claude Code it loads with the plugin and waits for a sign-in; in Claude chat, where a skill
-has no terminal for the CLI, it is listed with the plugin for the user to connect. Other hosts
-get the tools only when the user connects the server there themselves. Privacy policy:
-<https://www.meshy.ai/privacy-policy>.
+The Claude and Cursor plugins list the server in [`.mcp.json`](.mcp.json), so installing the plugin
+offers it: in Claude Code and Cursor it loads with the plugin and waits for a sign-in; in Claude
+chat, where a skill has no terminal for the CLI, it is listed with the plugin for the user to
+connect. Other hosts get the tools only when the user connects the server there themselves.
+Privacy policy: <https://www.meshy.ai/privacy-policy>.
 
 ### Cursor plugin
 
 The repository is also a Cursor plugin. [`.cursor-plugin/plugin.json`](.cursor-plugin/plugin.json)
-loads `meshy-3d-generation` and `meshy-3d-printing`, plus a Cursor-only rule,
-[`rules/meshy-viewer.mdc`](rules/meshy-viewer.mdc), that shows previews inline and opens a delivered
-model in Cursor's browser beside the chat. Only the plugin carries that rule: skills installed with
-`npx skills add` or copied into `.cursor/skills/` don't, and there the handover names `meshy view`
-instead. To load the plugin from a clone instead of the marketplace:
+loads `meshy-3d-generation` and `meshy-3d-printing`, [Meshy's hosted tools](#hosted-tools), and a
+Cursor-only rule, [`rules/meshy-viewer.mdc`](rules/meshy-viewer.mdc), that shows previews inline and
+opens a delivered model in Cursor's browser beside the chat. Only the plugin carries the tools and
+that rule: skills installed with `npx skills add` or copied into `.cursor/skills/` don't, and there
+the handover names `meshy view` instead. To load the plugin from a clone instead of the marketplace:
 
 ```bash
 git clone https://github.com/meshy-dev/meshy-3d-agent.git ~/.cursor/plugins/local/meshy-3d-agent

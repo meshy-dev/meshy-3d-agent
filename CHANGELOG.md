@@ -39,6 +39,9 @@
   (`.github/workflows/validate-newest-cli.yml`), and cover saving a model the hosted tools made,
   repeating a create under one `--operation-id`, and a CLI folder that cannot be written, on an API
   key and on a stored sign-in.
+- A plugin for OpenCode 1 and 2 (`package.json`, `distribution/opencode`): Meshy's hosted MCP server
+  and both skills in one install. `validate_skills.py` checks its version, and
+  `tests/opencode-plugin.test.mjs` its two entry points.
 
 ### Changed
 

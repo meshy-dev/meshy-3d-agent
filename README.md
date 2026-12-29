@@ -104,6 +104,7 @@ Install these directories with your host's skills installer, or copy each **whol
 - Claude Code: `.claude/skills/` (the repository also retains its Claude plugin manifest).
 - Cursor: `.cursor/skills/`, or the whole repository as a plugin (see [Cursor plugin](#cursor-plugin)).
 - Codex: `.agents/skills/`.
+- OpenCode: `.opencode/skills/`, or the whole repository as a plugin (see [OpenCode plugin](#opencode-plugin)).
 
 Replace a prior managed skill directory rather than merging files, so old `scripts/` files are
 removed. Back up personal edits before replacement. Do not remove model projects or CLI state.
@@ -130,8 +131,8 @@ a model they made.
 
 The Claude plugin lists the server in [`.mcp.json`](.mcp.json), so installing the plugin offers
 it: in Claude Code it loads with the plugin and waits for a sign-in; in Claude chat, where a skill
-has no terminal for the CLI, it is listed with the plugin for the user to connect. Other hosts
-get the tools only when the user connects the server there themselves. Privacy policy:
+has no terminal for the CLI, it is listed with the plugin for the user to connect. The
+[OpenCode plugin](#opencode-plugin) adds it too. Other hosts get the tools only when the user connects the server there themselves. Privacy policy:
 <https://www.meshy.ai/privacy-policy>.
 
 ### Cursor plugin
@@ -170,6 +171,31 @@ sign-in or task asks to run outside it. To let the Meshy CLI through, add Meshy'
 On the China site, use `api.meshy.cn`, `meshy.cn`, `assets.meshy.cn` and `docs.meshy.cn` instead. A team admin can set the same
 allowlist for everyone in Cursor's dashboard. See
 [Cursor's sandbox reference](https://cursor.com/docs/reference/sandbox).
+
+### OpenCode plugin
+
+The repository is also an [OpenCode](https://opencode.ai) plugin, for OpenCode 1 and 2.
+[`distribution/opencode/index.js`](distribution/opencode/index.js) adds Meshy's hosted MCP server
+and both skills in one install. On OpenCode 2:
+
+```bash
+opencode plugin add github:meshy-dev/meshy-3d-agent
+opencode mcp auth meshy
+```
+
+On OpenCode 1, the first command is `opencode plugin github:meshy-dev/meshy-3d-agent --global`.
+The second command opens Meshy in your browser to sign in. Then start OpenCode and ask for a model.
+
+To use the hosted tools without the skills, add only the server (OpenCode 2):
+
+```bash
+opencode mcp add meshy --url https://mcp.meshy.ai/mcp --global
+opencode mcp auth meshy
+```
+
+A server you already named `meshy` in `opencode.json` is kept, so on the China site add one with
+`https://mcp.meshy.cn/mcp` there. On OpenCode 2, a skill you installed yourself under the same name
+is kept too; on OpenCode 1 the plugin's copy replaces it.
 
 ### OpenClaw and Hermes Agent
 

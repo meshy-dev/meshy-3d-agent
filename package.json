@@ -1,0 +1,31 @@
+{
+  "name": "opencode-meshy",
+  "version": "1.2.1",
+  "description": "Meshy for OpenCode: generate, texture, rig and animate 3D models, and prepare them for 3D printing.",
+  "type": "module",
+  "main": "./distribution/opencode/index.js",
+  "exports": {
+    ".": "./distribution/opencode/index.js"
+  },
+  "files": [
+    "distribution/opencode",
+    "skills"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "meshy",
+    "mcp",
+    "3d-generation",
+    "text-to-3d",
+    "image-to-3d",
+    "3d-printing"
+  ],
+  "author": "Meshy <support@meshy.ai>",
+  "license": "MIT",
+  "homepage": "https://www.meshy.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meshy-dev/meshy-3d-agent.git"
+  }
+}

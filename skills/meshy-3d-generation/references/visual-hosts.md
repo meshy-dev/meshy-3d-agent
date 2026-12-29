@@ -7,10 +7,21 @@ text: images inline in your messages, or a web page in a panel you can open besi
 
 ## Images inline
 
-Where your messages render Markdown images from local files, show a rendered preview, or a
-reference image the user has to approve, as an image: a Markdown image whose target is the
-file's absolute path. A path in backticks or a plain link shows the user nothing. Where images
-do not render, name the path instead.
+Where your messages render Markdown images from local files — or your host can attach a local
+image file to the chat — show a rendered preview, or a reference image the user has to approve,
+as an image (a host attachment, or a Markdown image whose target is the file's absolute path).
+A path in backticks or a plain link shows the user nothing. Where images cannot be shown, name
+the path only if the user is on the same machine; for a remote user who cannot view the file,
+say plainly that the image could not be shown and do not ask them to approve a path they cannot
+see:
+
+- **Reference image awaiting interactive approval:** wait for how the user wants to proceed
+  instead of starting a paid create without approval.
+- **Authorized unattended run (nobody can answer):** follow
+  [delivery.md](delivery.md), *When nobody can answer*, without stalling for a reply or adding
+  new paid steps beyond its rules.
+- **Rendered preview of a finished model:** say the preview could not be shown and complete the
+  model handover anyway; an unshowable preview never blocks delivering a finished model.
 
 ## The model, in a viewer beside the chat
 

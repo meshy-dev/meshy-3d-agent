@@ -3,6 +3,13 @@
 For a character that has to move. Placeholders, the create/wait lifecycle and `-o` delivery are as
 in [pipelines](pipelines.md); cost, previews and hand-over are in [delivery](delivery.md).
 
+**On the hosted tools** the choices and limits on this page hold too: what can be rigged, the
+height, fingers, the order of motion sources, and which actions fit which rig. The parameters are
+the flags' names with underscores (`height_meters`, `animation_type`, `include_fingers`,
+`action_ids`, `motion_task_id`), and [tools](tools.md), *A character that moves*, says what differs.
+CLI only: the `meshy` commands and downloads themselves, a character file as `--model-url`, a video
+file from this computer, `--post-process`, and a generated motion delivered as a clip of its own.
+
 ## Rigging
 
 Rig a **textured character** with clear limbs, a humanoid (preferably in an A/T pose) or a
@@ -20,9 +27,9 @@ meshy inspect faces --model "JOB_DIR/textured-TEXTURED_ID.glb" --max-faces 38000
 meshy rigging create --input-task-id TEXTURED_ID --height-meters 1.7 --format json
 ```
 
-`--height-meters` is the character's real height, and the only place a rigged character gets
-its size (rigging refuses a task resized to a set size): the height the user gave, else a believable one
-for the character (about 1.7 m for an adult), named as your assumption in the hand-over.
+`--height-meters` is the character's real height, set at the rig with no resize before it: the
+height the user gave, else a believable one for the character (about 1.7 m for an adult), named as
+your assumption in the hand-over. Without it the rig keeps the model's own size.
 
 Two choices are made at the rig and cannot be changed after it without paying for a new one:
 

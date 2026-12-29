@@ -8,7 +8,7 @@ there, from the CLI ([setup.md](setup.md), section 1). This page adds what is pa
 job.
 
 Contents: a chain of tasks · a result that failed or disappoints · a plan that does not cover the
-model · Creative Lab.
+model · Creative Lab · a create that was cut off · a shell that may not write the CLI's folder.
 
 ## A chain of tasks
 
@@ -51,3 +51,55 @@ Creative Lab tasks, in the printing skill, are reached only through their produc
 commands: the generic `tasks`, `download` and `tasks delete` answer not found for them. A key
 the product refuses (`use_api_key`), an unknown submission (its list has no `input` to match),
 a preview and a cancel follow the printing skill's Creative Lab reference.
+
+## A create that was cut off
+
+A create whose command was killed before it printed its result (a time limit of the shell tool, a
+closed session) may have made a task. Never send it again to find out. Look:
+
+```bash
+meshy operations list --format json
+meshy tasks list --page-size 10 --format json
+```
+
+The first reads the CLI's own record of every create, oldest first, so the last one is the newest:
+`resource` names the command, `state: "accepted"` comes with the `task_id` to wait on, and
+`rejected` or `not_submitted` made no task. `started` or `unknown` settles nothing: look for the task
+in the account's list, newest first, and close the record as
+`meshy-cli/references/troubleshooting.md` says for an unknown submission.
+
+When you know before a create that its command may be cut off (a short time limit, an unattended
+run), give it an ID of your own, a new one for each request:
+
+```bash
+meshy image-to-3d create --image-url "PHOTO_PATH" --texture-model meshy-7 --operation-id OPERATION_ID --format json
+```
+
+The same command, with the same ID and the same sign-in, is then safe to repeat. A create that was
+accepted answers with its task (`result.submission.replayed: true`) and sends nothing; one whose
+outcome is unknown exits 10 and sends nothing; another request under that ID exits 2. A create that
+Meshy refused, for want of credits for one, also exits 2 when repeated (`operation … was already
+rejected`) and sends nothing: once the cause is fixed, send it with a new ID, or first release the
+old one with `meshy operations resolve OPERATION_ID --not-created`. Every `create` command takes the
+flag; `meshy make` does not.
+
+## A shell that may not write the CLI's folder
+
+The CLI records a create before it sends it. Where a sandbox keeps the shell from writing the CLI's
+configuration folder (`~/.config/meshy`), every create stops with exit 11, `error.code: "local_io"`,
+and a message like `cannot create the operations journal under …; nothing was submitted`: no task
+exists and nothing was charged. `meshy doctor --format json` then shows the check `config_dir` as
+`fail`, `… is not writable`.
+
+Reading and waiting on tasks still work on an API key. On a stored browser sign-in they work only
+until its token, which lasts minutes, needs a refresh. From then on every command that calls Meshy, a
+create too, sends nothing and exits 3, `error.code: "auth"`, with a message that the refresh
+`needs to write the credentials file`. That login is not lost: run the same command outside the
+sandbox, and start no new login. The ways out:
+
+- Run the job's `meshy` commands, the waits and downloads as well as the creates, outside the
+  sandbox, or have the user allow the shell to write that folder, as the host asks for approval. A
+  job on a stored sign-in takes this one.
+- On an API key from `MESHY_API_KEY` or `--api-key-file`, set `MESHY_CONFIG_DIR` to a folder the
+  shell may write, the same one for every command of the job. It moves the record of creates, and
+  the stored sign-in too, so the CLI finds no browser sign-in there: never copy one into it.

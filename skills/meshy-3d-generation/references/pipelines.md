@@ -159,7 +159,10 @@ object: `status`, `progress`, `input` (the request), `output` (the files and res
 until it SUCCEEDED), `consumed_credits` and `task_error`. Every later create chains by ID
 (`--input-task-id`, `--rig-task-id`), and every chained create has a
 **new** ID to wait on. `create --wait` waits in the same command; the recipes keep create and
-wait apart so the ID is in your notes before the wait starts. A job that starts from an
+wait apart so the ID is in your notes before the wait starts. Keep `--timeout` below the time limit
+of your shell tool, and repeat the wait ([delivery](delivery.md), *Waiting*). A create that may have
+to be sent again, because its command can be cut off, gets an `--operation-id`
+([troubleshooting](troubleshooting.md), *A create that was cut off*). A job that starts from an
 existing task needs no new generation step: `tasks get` or `tasks wait` on that task.
 
 ## Text and image models
@@ -218,9 +221,10 @@ meshy image-to-3d create --image-url "PHOTO_PATH" --ai-model meshy-6-lite --text
 
 **Multiple views:** supply one to four consistent views of the same object, front first, one
 `--image-urls` per view; it is textured by default like a single image.
-`--geometry-resolution 2k` is the paid high-detail pass here (no 4k). A real object from 2 to 4
-photos is `meshy-7.5` with `meshy-7`; `--texture-model meshy-n1` also paints from every view, and
-`meshy-6-lite` is not offered as a texture model here.
+`--geometry-resolution 2k|4k` is the paid high-detail pass here too, 4k on `meshy-7.5` (the
+default) only. A real object from 2 to 4 photos is `meshy-7.5` with `meshy-7`;
+`--texture-model meshy-n1` also paints from every view, and `meshy-6-lite` is not offered as a
+texture model here.
 
 ```bash
 meshy multi-image-to-3d create --image-urls "FRONT_PATH" --image-urls "SIDE_PATH" --image-urls "BACK_PATH" --texture-model meshy-7 --enable-pbr --texture-resolution 4k --target-formats glb --format json
@@ -344,15 +348,19 @@ meshy convert create --input-task-id RESIZE_ID --target-formats fbx --format jso
 ```
 
 Remesh comes before the resize: the API sizes a remeshed model by a resize of the remesh task.
-Rigging refuses a task resized to a size you set, so a character gets its height from
-`rigging create --height-meters` ([animation](animation.md)).
+For a character that will be rigged, set its height with `rigging create --height-meters`
+([animation](animation.md)). Use `resize` for a static character that needs a specific size.
 
-**Faces.** A budget named up front belongs in the create (`--ai-model meshy-smart-topology-latest`,
+**Faces.** A budget named up front belongs in the create, not a second paid remesh:
+image-to-3d and text-to-3d take a smart topology model (`--ai-model meshy-smart-topology-latest`,
 `meshy-t2.5` for a character to rig, or the smart topology model the user named, with
-`--target-polycount`), which image-to-3d and text-to-3d take; multi-image-to-3d and a model that
-already exists get a remesh (a Meshy T3 Preview task by its GLB, above). On Meshy T3 Preview's
-default quads the target counts quads, two triangles each: for a budget in triangles add
-`--topology triangle`. Aim a little under the limit: the count is a target, not a cap.
+`--target-polycount`); multi-image-to-3d takes no smart topology model, so pass `--should-remesh`
+with `--target-polycount` (100–300,000) and `--topology triangle|quad` on the create instead
+(with `--texture-model meshy-n1`, a remeshed create takes `--topology triangle` only, not `quad`;
+`meshy-6-lite` remeshes by default). Keep a separate `remesh` for a model that already exists (a
+Meshy T3 Preview task by its GLB, above) or approved rework after measuring the result. On Meshy
+T3 Preview's default quads the target counts quads, two triangles each: for a budget in triangles
+add `--topology triangle`. Aim a little under the limit: the count is a target, not a cap.
 
 **Texture.** The API's default is a 2k (2048 px) base color, which is what the web, AR, product
 pages and most game assets take: leave `--texture-resolution 4k` out of the recipes above for

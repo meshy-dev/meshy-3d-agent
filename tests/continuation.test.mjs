@@ -221,6 +221,35 @@ test('tools.md gives the rig its height, one file per set of actions, and routes
   assert.ok(readDoc('meshy-3d-generation/SKILL.md').includes('on the tools or the CLI | [Animation](references/animation.md)'), 'animation.md is listed for both routes');
 });
 
+test('tools.md gives a print without a terminal its order, and repairs only what the check fails', () => {
+  const doc = readDoc('meshy-3d-generation/references/tools.md').replace(/\s+/g, ' ');
+  const order = doc.slice(doc.indexOf('### A model to print'), doc.indexOf('### A model that `remesh_model` refuses'));
+  const steps = ['`text_to_3d_preview`', '`check_printability`', '`repair_printability`', '`texture_model`', '`resize_model` on that model', '`multi_color_print` on the last model'];
+  const at = steps.map(step => order.indexOf(step, order.indexOf('1. **')));
+  assert.ok(at.every((place, i) => place >= 0 && (i === 0 || place > at[i - 1])), `the steps in order: ${at}`);
+  assert.ok(order.includes('For a session with no terminal, where the host lists `check_printability`.'));
+  // The whole sentences that decide whether credits are spent: a changed condition must fail here.
+  for (const rule of [
+    'Create a new one untextured (`should_texture: false`, or `text_to_3d_preview`), also for a color print.',
+    'When the user gave a print size, or the job assumes one, pass it as `print_height` or `print_longest_side`, in meters',
+    '`healthy` or `warning`: go on with the model as it is',
+    'An `error` or `unknown` in it, also for the thin walls alone: `repair_printability` on the model, not on the check, with the same size; then check the repaired model, which is free.',
+    'Go on with it only when it is `healthy` or `warning`. When it still says `error` or `unknown`, stop: report it, start no other paid step unless the user asks for it knowing that, and do not repair a second time.',
+    'When the user asks for a repair after a `warning`, say first that it costs credits',
+    '4. **Color print only:** `texture_model` on that model when it has no texture, as a new or a repaired one has not. A model that still has its texture skips this step',
+    '5. **Size:** `resize_model` on that model, when there is a print size.',
+    '6. **Color print only:** `multi_color_print` on the last model.',
+    'When the check itself refuses a model, such as an older or a resized one, say that it was not checked, and do not pay for a repair in the check\'s place.',
+  ]) assert.ok(order.includes(rule), rule);
+  // A plan that is not possible answers zeros, which are no price.
+  for (const rule of [
+    'When its `status` is `ok` or `over_budget`, quote its `total_credits`, and `max_total_credits` as the most it can cost',
+    '`not_possible` has no price: its zeros do not mean free, so give its reason instead.',
+    'For `needs_purpose`, settle what the model is for, or quote each of its `options`.',
+  ]) assert.ok(doc.includes(rule), rule);
+  assert.match(readDoc('meshy-3d-printing/SKILL.md').replace(/\s+/g, ' '), /Counting faces on a saved file, and what it decides about resizing, is for CLI steps/);
+});
+
 test('tools.md lists all hosted rig/clip GLB and FBX asset keys and notes withheld --list and primary-asset extension behavior in both skills', () => {
   for (const skill of ['meshy-3d-generation', 'meshy-3d-printing']) {
     const doc = readDoc(`${skill}/references/tools.md`).replace(/\s+/g, ' ');

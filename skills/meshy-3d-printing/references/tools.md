@@ -31,25 +31,28 @@ deliver · continuing on the CLI · from the CLI back to the tools · when a too
 | Rig a humanoid or a four-legged character | `check_rigging`, then `rig_model` |
 | Animate a rigged character, or make a motion from words or from a video | `list_animations` and `animate_model`; `text_to_motion`; `video_to_motion`, where the host lists it |
 | A relief plate from a photo, to print, engrave or cut | `image_to_relief` |
+| Check a model for a 3D print, and repair one that fails | `check_printability`, which is free, then `repair_printability`, where the host lists them |
+| A 3MF in separate colors, for a multi-material printer | `multi_color_print`, where the host lists it |
 | Send a file from the user's computer to Meshy | `create_upload`, where the host cannot attach the file itself |
 | Find the user's models and pictures | `list_tasks`, `get_task` |
 | Show a model or picture; open Meshy 3D | `show_model`, `open_meshy_studio`, where the host offers them |
 | A download link in a format `get_task` lists: GLB, FBX, OBJ, USDZ, STL, 3MF or Blender | `download_model` |
 | The credit balance and what a create costs; what the user's plan allows | `get_balance`; `get_account` |
+| The steps, models and price of a whole job, before its first create | `plan_job`, where the host lists it |
 
 The tools do not unwrap UVs, give a textured model a new texture, measure a saved file, or remesh,
 rig, resize or convert a model that is not one of the user's Meshy models (a file on this
-computer, or a link to one). For a print, they do not check or repair printability, split a model
-into parts, make multicolor 3MF files, prepare a file for the printer, run Creative Lab products,
-or open a slicer. Those are CLI steps:
+computer, or a link to one). For a print, they do not split a model into parts, prepare a file for
+the printer, run Creative Lab products, or open a slicer; and where the host does not list the print
+tools above, they do not check, repair or separate colors either. Those are CLI steps:
 
 - **With a terminal:** follow the skill's CLI route for them, as its *How to run it* says. When
   the `meshy` command is missing, the skill installs it; a missing command is not a reason to
   call the step unavailable.
 - **Without a terminal, or once the CLI could not be installed or could not reach Meshy:** say
   that the step is not available in this environment. Never describe a model as UV-unwrapped,
-  repaired or printable when no step did that. For a print, the STL or 3MF download is the
-  handoff; suggest checking it in the user's slicer.
+  repaired or checked for printing when no step did that. For a print, the STL or 3MF download is
+  the handoff; suggest checking it in the user's slicer.
 
 ## Pick the route
 
@@ -70,6 +73,7 @@ or open a slicer. Those are CLI steps:
 | A face budget or LOD levels for a model that exists | `remesh_model` on that model, once per level; never generate it again, unless the tool refuses the model (*A model that `remesh_model` refuses*, below) |
 | A size for a model, or a destination that needs a real one | `resize_model` once the model succeeded. It refuses a model made on the Meshy website: resize that one's saved file on the CLI |
 | A real object to make, and no size given | `auto_size: true` on the create, where the tool lists it: Meshy estimates the real height. Report the size as an estimate; when none could be made, the model keeps its generated size |
+| A model to 3D-print, with no terminal | The print tools, in the order of *A model to print*, below |
 | "My models", "the last one", "that fox" | `list_tasks`, then `get_task` |
 
 - Know what the model is for before the first paid create, as the skill says. The tool
@@ -103,6 +107,38 @@ or open a slicer. Those are CLI steps:
   from `list_animations` in one call. The walking and running animations that come with a rig are
   separate files: `download_model` on the rig, with `animation`.
 
+### A model to print
+
+For a session with no terminal, where the host lists `check_printability`. The order matters: a
+repair removes the texture, and a resized model can no longer be checked.
+
+1. **The plain model.** Create a new one untextured (`should_texture: false`, or
+   `text_to_3d_preview`), also for a color print. A model the user already has goes on from its task
+   ID, textured or not.
+2. **Check it** with `check_printability`. When the user gave a print size, or the job assumes one,
+   pass it as `print_height` or `print_longest_side`, in meters: the walls are judged at that size
+   for an FDM printer, and at 150 mm tall without one. It scales nothing. A check for a resin or
+   full-color printer is a CLI step.
+3. **Read the verdict** in `get_task`'s `printability`. `healthy` or `warning`: go on with the model
+   as it is, and pass on that there was a warning. An `error` or `unknown` in it, also for the thin
+   walls alone: `repair_printability` on the model, not on the check, with the same size; then check
+   the repaired model, which is free. Go on with it only when it is `healthy` or `warning`. When it
+   still says `error` or `unknown`, stop: report it, start no other paid step unless the user asks for
+   it knowing that, and do not repair a second time. When the user asks for a repair after a
+   `warning`, say first that it costs credits, removes the texture and may leave the warning.
+4. **Color print only:** `texture_model` on that model when it has no texture, as a new or a repaired
+   one has not. A model that still has its texture skips this step: the tool refuses it.
+5. **Size:** `resize_model` on that model, when there is a print size.
+6. **Color print only:** `multi_color_print` on the last model. It makes 4 colors; another number of
+   colors, a flat color style, or a printer brand's preset is a CLI step.
+7. **Download** the last model: STL for one color, 3MF for the color print.
+
+A model made on the Meshy website can be checked, but `repair_printability`, `resize_model` and
+`multi_color_print` refuse it. When the check itself refuses a model, such as an older or a resized
+one, say that it was not checked, and do not pay for a repair in the check's place. In the
+hand-over, give the verdict and the size it was checked at. A verdict covers the mesh and its walls,
+not supports, orientation or the material: do not promise that the print will succeed.
+
 ### A model that `remesh_model` refuses
 
 `remesh_model` takes no Meshy T3 model, which is what `meshy-smart-topology-latest` makes today,
@@ -125,6 +161,11 @@ them. For a lower level or another budget of such a model, offer one of these wi
   it is and its price, and wait for their yes.
 - No tool reports what a finished task cost. Give the listed price in the hand-over, as an
   estimate, and never work a cost out of two balances: other tasks and refunds change them too.
+- Where `plan_job` is listed, it prices a job of several steps. When its `status` is `ok` or
+  `over_budget`, quote its `total_credits`, and `max_total_credits` as the most it can cost, with
+  every step that has an `only_if`, such as a print repair. `not_possible` has no price: its zeros do
+  not mean free, so give its reason instead. For `needs_purpose`, settle what the model is for, or
+  quote each of its `options`.
 - When the balance is below the price, say so and do not start.
 - When the plan also has CLI steps, give one price for the whole job: the tools' prices and the
   CLI steps' estimate ([Delivery](delivery.md), *Cost*) together, before the first paid create.

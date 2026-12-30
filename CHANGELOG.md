@@ -45,6 +45,11 @@
 
 ### Changed
 
+- 3D prints without a terminal use Meshy's hosted print tools where the host lists them: a free check
+  at the print size (`check_printability`), a repair only when the check says `error` or `unknown`
+  (`repair_printability`), and the 3MF in separate colors (`multi_color_print`). `references/tools.md`
+  has the order in *A model to print*, and quotes a job of several steps from `plan_job`. With a
+  terminal, print work stays on the CLI.
 - Waiting: each `tasks wait` stays below the shell tool's own time limit and is repeated, in place
   of a rule against a shorter `--timeout`.
 - `references/delivery.md` says how long Meshy keeps a task by how it was made (3 days, 14 on a

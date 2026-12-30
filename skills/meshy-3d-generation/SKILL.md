@@ -58,7 +58,7 @@ Choose the path when you plan the job, and say in the plan which it is:
 | CLI generation and the models to pair for a project, texturing, remeshing, conversion, scale, or 2D images | [Pipelines](references/pipelines.md) |
 | A size, origin, face budget, format or texture limit, stated or implied by where the asset goes (the table holds on the tools too) | [Pipelines](references/pipelines.md), *Ready for where it goes* |
 | Nobody to answer a question: an unattended, batch or non-interactive run | [Delivery](references/delivery.md), *When nobody can answer* |
-| Rigging, animation, or generated motion on the CLI | [Animation](references/animation.md) |
+| Rigging, animation, or generated motion, on the tools or the CLI | [Animation](references/animation.md) |
 | CLI cost, waiting, preview, delivery, or finding a previous model | [Delivery](references/delivery.md) |
 | On the CLI, a chat that shows images or web pages (desktop or IDE agent apps) | [Visual hosts](references/visual-hosts.md) |
 | Failed or uncertain CLI operation | [Troubleshooting](references/troubleshooting.md) |
@@ -143,3 +143,7 @@ requirement with how you know it holds (measured, set by the request, or not che
 assumptions you made, and any concrete limitation; on the CLI, Delivery covers earlier-stage
 preview lookup and actual charges. A rendered image does not establish topology quality or
 provide a 3D viewer.
+
+To place the model in a 3D application that is running on this computer, or to work in its scene,
+use [`meshy-dcc`](https://github.com/meshy-dev/meshy-dcc-core), Meshy's own tool for that, and give
+it the delivered file's path. Ask before installing it.

@@ -67,9 +67,9 @@ REMOVED_COMMANDS = {
 # owns how the CLI is run: install, sign-in, output, errors, waiting and saving. The 3D skills
 # point at its files by the path `meshy skills read` takes: `meshy-cli/references/auth.md`.
 REQUIRES = {"bins": ["meshy"], "skills": ["meshy-cli"]}
-# Meshy's hosted MCP server, which the Claude plugin lists in .mcp.json. A session that has its tools
-# runs what they cover on them and the rest on the CLI: each SKILL.md says which in "How to run it",
-# and references/tools.md, shared by both skills, covers the tools.
+# Meshy's hosted MCP server, which the Claude and Cursor plugins list in .mcp.json. A session that has
+# its tools runs what they cover on them and the rest on the CLI: each SKILL.md says which in
+# "How to run it", and references/tools.md, shared by both skills, covers the tools.
 HOSTED_MCP = {"mcpServers": {"meshy": {"type": "http", "url": "https://mcp.meshy.ai/mcp"}}}
 ROUTING = "## How to run it"
 CLI_SKILLS = ("meshy-cli",)
@@ -365,6 +365,8 @@ def validate_cursor(manifest, root):
     # Cursor-only behaviour lives in rules/, which no other host loads; the viewer rule runs the
     # same command as visual-hosts.md so the two cannot drift apart.
     require(manifest.get("rules") == ["./rules/meshy-viewer.mdc"], ".cursor-plugin/plugin.json: rules must list exactly rules/meshy-viewer.mdc")
+    # Cursor finds only mcp.json by itself, so the plugin names the file it shares with the Claude plugin.
+    require(manifest.get("mcpServers") == "./.mcp.json", ".cursor-plugin/plugin.json: mcpServers must be ./.mcp.json")
     view = next((line for line in (root / "skills" / "meshy-3d-generation" / "references" / "visual-hosts.md").read_text().splitlines() if line.startswith("meshy view ")), None)
     require(view, "visual-hosts.md: no meshy view command to compare rules/meshy-viewer.mdc with")
     require(f"`{view}`" in " ".join((root / "rules" / "meshy-viewer.mdc").read_text().split()), "rules/meshy-viewer.mdc: must run the meshy view command documented in visual-hosts.md")

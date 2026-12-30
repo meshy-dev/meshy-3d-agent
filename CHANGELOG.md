@@ -2,8 +2,66 @@
 
 ## [Unreleased]
 
+### Added
+
+- Animate a character from a video: `references/animation.md` covers `video-to-motion`, which
+  turns a video of a person moving into a motion for a rigged humanoid, its limits, and quoting
+  its price by the video's length. `references/tools.md` names the hosted `video_to_motion` tool
+  where a host lists it.
+- Rigging covers four-legged animals (`--animation-type quadruped`, with the library's quadruped
+  actions), finger bones (`--include-fingers`) and the rigging check
+  (`meshy rigging check create`), which says before the rig whether a model can be rigged and as
+  what.
+- Characters on the hosted tools: `references/tools.md` gives a rig its height
+  (`height_meters`, the user's or a believable one named as an assumption; without it the rig keeps
+  the generated model's size), picks a `skeleton_template` for the engine or application it goes
+  to, and puts several actions into one file with one `animate_model` call, walk and run included.
+  `references/animation.md` is listed for both routes and says what on it is CLI only.
+- More routes on the hosted tools: another face budget for a model `remesh_model` refuses (Meshy T3,
+  or a mesh made in quads) remeshes its GLB on the CLI or makes each level with its own
+  `target_polycount`; a new texture for a textured model is the CLI's `retexture`; `auto_size` on a
+  create covers a real object with no size given; `resize_model` takes no model made on the Meshy
+  website; and `multi_image_to_3d` takes links or uploads.
+- A model made on the Meshy website, which the hosted tools list and the CLI does not find by its
+  ID: `references/tools.md` saves it with `download_model` and passes the file on, and no longer
+  takes the CLI's `not_found` alone as a sign of another account.
+- From the CLI back to the tools: which CLI models the hosted tools and `meshy-dcc` find, and what
+  to do when they answer that a task is not found.
+- `references/troubleshooting.md`: finding the task of a create whose command was killed
+  (`meshy operations list`), `--operation-id` for a create that may have to be repeated, what each
+  outcome of the repeat means, and the ways out when a sandbox keeps the CLI from writing its folder
+  (exit 11, `cannot create the operations journal`; exit 3 once a stored sign-in needs a refresh,
+  which is no reason to sign in again).
+- `INSTALL.md` recommends an API key with restricted permissions and a monthly credit limit for an
+  agent that runs unattended.
+- The generation skill points to `meshy-dcc` for work inside a running 3D application.
+- The contract tests also run on the newest CLI 1.x, on pull requests and weekly
+  (`.github/workflows/validate-newest-cli.yml`), and cover saving a model the hosted tools made,
+  repeating a create under one `--operation-id`, and a CLI folder that cannot be written, on an API
+  key and on a stored sign-in.
+- The Cursor plugin carries Meshy's hosted MCP server, as the Claude plugin does: Cursor lists it
+  with the plugin, and its tools work once you sign in to Meshy there. If you had added the server to
+  Cursor yourself, remove one of the two so that its tools are not listed twice.
+
 ### Changed
 
+- 3D prints without a terminal use Meshy's hosted print tools where the host lists them: a free check
+  at the print size (`check_printability`), a repair only when the check says `error` or `unknown`
+  (`repair_printability`), and the 3MF in separate colors (`multi_color_print`). `references/tools.md`
+  has the order in *A model to print*, and quotes a job of several steps from `plan_job`. With a
+  terminal, print work stays on the CLI.
+- Waiting: each `tasks wait` stays below the shell tool's own time limit and is repeated, in place
+  of a rule against a shorter `--timeout`.
+- `references/delivery.md` says how long Meshy keeps a task by how it was made (3 days, 14 on a
+  Studio team; models of the hosted tools, and Text to 3D and Image to 3D models of a CLI signed in
+  with a browser, as long as those made on the web), links Asset retention, and has the agent look
+  in the user's account before it proposes to generate a model again.
+- On the hosted tools, the hand-over gives the listed price as an estimate, since no tool reports
+  what a task cost; a link that a tool's result gives for a plan or credits is passed on once, and
+  the agent still adds none of its own; and with a terminal the agent saves the file and reports
+  its path, not a link.
+- `README.md`: Claude's plugin directory lists an old release (0.6.0) that is not updated; it gives
+  the commands that install the plugin from this repository in Claude Code.
 - A Free Meshy account signed in with a browser creates tasks with the CLI too: Meshy decides
   which requests each plan covers, and on a Free plan a model's files may need a paid plan or
   extra downloads. `README.md`, `INSTALL.md` and the plugin descriptions no longer say that
@@ -24,6 +82,15 @@
   that reports a save the plan refuses as exit 9 with `plan_upgrade_required`; 1.1.1 exits 1 with
   `the API sent no link to the files of task …`. The temporary package, the validator's
   `MIN_CLI`, the runner contract test and the CLI that CI installs move to 1.2.0.
+
+### Fixed
+
+- `meshy download` saves a model the hosted tools made, from CLI 1.2.0 on a browser sign-in, and it
+  counts as a download where the plan counts them; `references/tools.md` said it finds no file. The
+  account behind the hosted tools can be compared by email (`get_account`, `meshy auth status`).
+- Rigging takes a resized task, and Multi-Image to 3D takes `--geometry-resolution 4k` on Meshy 7.5;
+  `references/animation.md` and `references/pipelines.md` said they do not. A character still gets
+  its height at the rig.
 
 ## [1.2.1] - 2026-12-22
 

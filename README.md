@@ -27,6 +27,17 @@ Paste this into Claude Code, Codex, Cursor, OpenClaw, Hermes Agent, Meta Muse or
 [INSTALL.md](INSTALL.md) walks the agent through the CLI, the skills for its host and one
 browser sign-in.
 
+**Claude users: install from this repository.** Claude's plugin directory lists an old release of
+this plugin (0.6.0) that is not updated. If you installed it from there, uninstall that copy first
+(in Claude Code: `/plugin`, the **Installed** tab). Then use the prompt above, or add the repository
+as a plugin marketplace in Claude Code:
+
+```text
+/plugin marketplace add meshy-dev/meshy-3d-agent
+/plugin install meshy-3d-generation@meshy-3d-agent
+/plugin install meshy-3d-printing@meshy-3d-agent
+```
+
 ## Start by asking for what you want
 
 Once installed, say the thing, in your own words:
@@ -113,26 +124,27 @@ decides between the tools and the CLI from what the session has:
   the CLI, as before.
 - **meshy-3d-printing** runs a print job on the CLI from its first step wherever there is a
   terminal. With the tools and no terminal it makes the model, sizes it and hands over its STL or
-  3MF download, and says that print preparation is not available there.
+  3MF download. Where the host lists the print tools, it also checks the model, repairs one that
+  fails and makes the multicolor 3MF; it says which other print steps are not available there.
 
 [`references/tools.md`](skills/meshy-3d-generation/references/tools.md), shared by both skills,
 covers the tools: which one a request needs, credits and consent, and how the CLI continues from
 a model they made.
 
-The Claude plugin lists the server in [`.mcp.json`](.mcp.json), so installing the plugin offers
-it: in Claude Code it loads with the plugin and waits for a sign-in; in Claude chat, where a skill
-has no terminal for the CLI, it is listed with the plugin for the user to connect. Other hosts
-get the tools only when the user connects the server there themselves. Privacy policy:
-<https://www.meshy.ai/privacy-policy>.
+The Claude and Cursor plugins list the server in [`.mcp.json`](.mcp.json), so installing the plugin
+offers it: in Claude Code and Cursor it loads with the plugin and waits for a sign-in; in Claude
+chat, where a skill has no terminal for the CLI, it is listed with the plugin for the user to
+connect. Other hosts get the tools only when the user connects the server there themselves.
+Privacy policy: <https://www.meshy.ai/privacy-policy>.
 
 ### Cursor plugin
 
 The repository is also a Cursor plugin. [`.cursor-plugin/plugin.json`](.cursor-plugin/plugin.json)
-loads `meshy-3d-generation` and `meshy-3d-printing`, plus a Cursor-only rule,
-[`rules/meshy-viewer.mdc`](rules/meshy-viewer.mdc), that shows previews inline and opens a delivered
-model in Cursor's browser beside the chat. Only the plugin carries that rule: skills installed with
-`npx skills add` or copied into `.cursor/skills/` don't, and there the handover names `meshy view`
-instead. To load the plugin from a clone instead of the marketplace:
+loads `meshy-3d-generation` and `meshy-3d-printing`, [Meshy's hosted tools](#hosted-tools), and a
+Cursor-only rule, [`rules/meshy-viewer.mdc`](rules/meshy-viewer.mdc), that shows previews inline and
+opens a delivered model in Cursor's browser beside the chat. Only the plugin carries the tools and
+that rule: skills installed with `npx skills add` or copied into `.cursor/skills/` don't, and there
+the handover names `meshy view` instead. To load the plugin from a clone instead of the marketplace:
 
 ```bash
 git clone https://github.com/meshy-dev/meshy-3d-agent.git ~/.cursor/plugins/local/meshy-3d-agent

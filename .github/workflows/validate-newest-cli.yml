@@ -1,0 +1,48 @@
+name: validate-newest-cli
+
+# validate-skills runs the contract tests on the minimum CLI the skills name. Users install the newest
+# 1.x (`npm install -g meshy-cli@1`), so this runs them on that one: on every pull request, and weekly,
+# since a CLI release changes nothing in this repository.
+on:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  newest-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install validator dependencies
+        run: pip install pyyaml jsonschema
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install the newest Meshy CLI 1.x
+        run: |
+          npm install --prefix "$RUNNER_TEMP/meshy-cli" --no-audit --no-fund meshy-cli@1
+          echo "MESHY_CLI_BIN=$RUNNER_TEMP/meshy-cli/node_modules/.bin/meshy" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/meshy-cli/node_modules/.bin/meshy" --version
+
+      # The meshy-cli skill this CLI carries must still have every file and section the skills cite.
+      - name: Check the required meshy-cli skill against the CLI
+        run: python scripts/validate_skills.py --cli "$MESHY_CLI_BIN"
+
+      # Every API call stays on loopback with synthetic credentials.
+      - name: Isolated CLI contract tests (no live API)
+        run: node --test tests/*.test.mjs

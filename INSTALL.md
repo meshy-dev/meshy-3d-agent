@@ -137,6 +137,12 @@ second login, and do not ask the user to paste anything back. The CLI stores the
 
 If the code expires, run the same login command again.
 
+For an agent that runs unattended, recommend an API key instead of this sign-in: the user creates
+one on <https://www.meshy.ai/developers/keys> (this needs a Pro plan or higher) with **Access** set
+to **Restricted**, only the permissions the job needs, and a **Monthly credit limit**, and stores it
+as `MESHY_API_KEY` in the agent's secret settings, never in the chat. Creative Lab products need a
+key with full access.
+
 ## Step 4: Verify
 
 ```bash

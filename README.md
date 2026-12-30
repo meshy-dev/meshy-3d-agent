@@ -189,8 +189,8 @@ REST API with an API key. It is gone; its task IDs remain usable from the CLI.
 ### OpenCode
 
 OpenCode 1 and 2 have their own plugin, in [meshy-opencode](https://github.com/meshy-dev/meshy-opencode).
-One install adds Meshy's hosted tools and a pinned copy of both skills, and OpenCode asks before each
-call that may spend credits.
+One install adds Meshy's hosted tools and a pinned copy of both skills. By default, OpenCode asks
+before a call that may spend credits; your own permission rules can allow or deny it without asking.
 
 ## Data and local effects
 

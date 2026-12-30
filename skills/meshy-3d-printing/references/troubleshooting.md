@@ -48,7 +48,7 @@ do not suggest checking the balance or a top-up, even when the CLI's `error.reco
 On an image create that used `nano-banana-pro`, or `--pose-mode` on a nano-banana model, which
 need a Pro plan or above, offer `gpt-image-2-5-flare` with its price and submit it only when the
 user agrees to that model ([delivery.md](delivery.md), *Cost*). Otherwise, or if that create
-gets the same code, do not send it again: tell the user that this step needs a paid plan (plans
+gets the same code, do not send it again: tell the user that this step needs a higher plan (plans
 and prices: <https://www.meshy.ai/pricing>), and go on with the steps that do not depend on it.
 
 On a step that saves files (`-o`, `meshy download`), the plan does not download that file: on a
@@ -63,7 +63,13 @@ reports such a save as exit 1, `the API sent no link to the files of task …`: 
 
 Where each file saved counts as a download, as for a model made on a Free plan, save only the
 files the user wants and the ones a later step needs on disk; a step that takes the task ID
-needs no download.
+needs no download. A file saved into the job folder to be measured is not saved again for the
+hand-over: copy it to the user's path.
+
+`download --list` shows only the files that came with links, so for such a task a missing key does
+not mean a missing file. Ask for the file by its key (`--asset model_urls.obj`, or the keys in
+[tools.md](tools.md), *Continuing on the CLI*), and propose no paid conversion because the list
+lacks it.
 
 ## Creative Lab
 

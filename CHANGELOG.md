@@ -68,13 +68,15 @@
   creating anything needs a paid plan (Pro or above).
 - `plan_upgrade_required` (HTTP 402, CLI exit 9) is read as a refusal of that one request (a kind
   of task, a model, or saving a model's files), not of the account. `references/troubleshooting.md`
-  has the agent tell the user that this step needs a paid plan, suggest no balance check or
+  has the agent tell the user that this step needs a higher plan, suggest no balance check or
   top-up (even when `error.recovery` names `top_up`), and go on with the steps that do not
   depend on it. A refused save keeps the task: later steps can still take its ID, and the same
   save command runs once the plan allows it. Where each file saved counts as a download, only the
   files the user wants and the ones a later step needs on disk are saved, and the recipes that
   save a model to count or measure it say that the save spends no credits but can count as a
-  download or be refused.
+  download or be refused. A measured file is copied to the user's path instead of saved twice, and
+  a key missing from `download --list` is no reason for a paid conversion when the task's files
+  came without links.
 - `references/delivery.md`: `plan_upgrade_required` stops only that step and the steps that
   depend on it; any other exit 9 (`insufficient_credits`, `credit_limit_reached`, or no code)
   still stops every new paid submission.

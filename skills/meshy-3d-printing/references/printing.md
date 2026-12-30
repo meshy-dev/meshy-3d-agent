@@ -131,8 +131,8 @@ meshy download CURRENT_ID --asset model_urls.obj -o "JOB_DIR/white-model" --work
 An OBJ saved into a directory comes with its MTL and textures when present. Read
 `result.downloads.files[].path` to identify OBJ_PATH, then prepare it with the local recipe in
 section 0, writing to the user's requested location. A repaired model is GLB only, so after a
-repair this is the normal path: when `download CURRENT_ID --list` shows no `model_urls.obj`,
-propose conversion of the **current** model to OBJ (`meshy convert create --input-task-id
+repair this is the normal path: when `download CURRENT_ID --list` shows no `model_urls.obj`
+(unless the task's files came without links: [Troubleshooting](troubleshooting.md)), propose conversion of the **current** model to OBJ (`meshy convert create --input-task-id
 CURRENT_ID --target-formats obj`); conversion is an additional paid operation, not a reason to
 regenerate. GLB may instead be delivered for a slicer that supports it. Replace 75 mm with the
 requested height (15 cm = 150 mm).
@@ -288,7 +288,8 @@ the GLB's `x`, `y` and `z` into the 3MF's `x`, `z` and `y`, so a width (the GLB'
 3MF's `x` range and a depth (the GLB's `z`) its `y` range: check that range on the 3MF itself,
 never the one whose value happens to be nearer.
 Read it with a ZIP and XML reader the host already has. With none, measure the GLB the
-3MF was made from, here the resize's (or a file the user brought, given as it is), and report the
+3MF was made from, here the resize's (its download can count or be refused, as
+[Troubleshooting](troubleshooting.md) says; or a file the user brought, given as it is), and report the
 number as measured on that GLB, not on the 3MF, saying a width or depth was not checked on the
 3MF: `inspect model` gives `result.bounds.height` and `result.bounds.size` in metres. A 3MF made
 without a resize need not have its input's size: with no reader, report its size as not

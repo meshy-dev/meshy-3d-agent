@@ -368,8 +368,9 @@ pages and most game assets take: leave `--texture-resolution 4k` out of the reci
 them. Meshy makes no texture smaller than 2k; a 1024 px limit is a local downscale, or a limit to
 report as not met.
 
-**Then measure the model before it goes to the user's path.** It is free, local and needs no
-sign-in. Save the candidate into `JOB_DIR` first: a path that holds one task's file refuses
+**Then measure the model before it goes to the user's path.** Measuring is free, local and needs no
+sign-in; the download can count or be refused where the plan counts them, and then the measured file
+is copied to the user's path, not saved again ([troubleshooting](troubleshooting.md)). Save the candidate into `JOB_DIR` first: a path that holds one task's file refuses
 another task's (exit 11), so a corrected model could not replace a file already delivered.
 
 ```bash
@@ -473,7 +474,8 @@ of megabytes. To take specific files use `meshy download`: `--list` shows the fi
 really has (`result.files[].key`), `--asset KEY` takes one (repeat it for more),
 `--asset model_urls.obj` into a directory takes an OBJ with its MTL and textures, and
 `--asset thumbnail_url` takes the preview. `download` writes the same kind of sidecar. Asset keys
-come from `--list`, never from guesswork. Every writing command carries `--workspace WORKSPACE`.
+come from `--list`, never from guesswork; for a task whose files came without links, which the list
+leaves out, they are in [troubleshooting](troubleshooting.md). Every writing command carries `--workspace WORKSPACE`.
 A `tasks get -o` of a task that has not succeeded yet answers `downloads.state: "not_ready"`
 with exit 0 and a `task_not_ready` warning, and `download` exits 8, so `wait` first.
 

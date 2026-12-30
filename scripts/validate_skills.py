@@ -394,7 +394,7 @@ def validate(root, cli=None):
     for file in [root / "README.md", root / "INSTALL.md", *(root / "skills").rglob("*.md")]:
         for pin in re.findall(r"--package=meshy-cli@([^\s`]+)", file.read_text()):
             require(pin == MIN_CLI, f"{file.relative_to(root)}: temporary package pinned to {pin}, not {MIN_CLI}")
-    for name in (".claude-plugin/plugin.json", ".cursor-plugin/plugin.json", "package.json"):
+    for name in (".claude-plugin/plugin.json", ".cursor-plugin/plugin.json"):
         manifest = json.loads((root / name).read_text())
         require(manifest.get("version") == VERSION, f"{name}: version mismatch")
         require(manifest.get("name"), f"{name}: missing name")

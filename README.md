@@ -104,7 +104,6 @@ Install these directories with your host's skills installer, or copy each **whol
 - Claude Code: `.claude/skills/` (the repository also retains its Claude plugin manifest).
 - Cursor: `.cursor/skills/`, or the whole repository as a plugin (see [Cursor plugin](#cursor-plugin)).
 - Codex: `.agents/skills/`.
-- OpenCode: `.opencode/skills/`, or the whole repository as a plugin (see [OpenCode plugin](#opencode-plugin)).
 
 Replace a prior managed skill directory rather than merging files, so old `scripts/` files are
 removed. Back up personal edits before replacement. Do not remove model projects or CLI state.
@@ -131,9 +130,8 @@ a model they made.
 
 The Claude plugin lists the server in [`.mcp.json`](.mcp.json), so installing the plugin offers
 it: in Claude Code it loads with the plugin and waits for a sign-in; in Claude chat, where a skill
-has no terminal for the CLI, it is listed with the plugin for the user to connect. The
-[OpenCode plugin](#opencode-plugin) adds it too. Other hosts get the tools only when the user
-connects the server there themselves. Privacy policy:
+has no terminal for the CLI, it is listed with the plugin for the user to connect. Other hosts
+get the tools only when the user connects the server there themselves. Privacy policy:
 <https://www.meshy.ai/privacy-policy>.
 
 ### Cursor plugin
@@ -173,56 +171,6 @@ On the China site, use `api.meshy.cn`, `meshy.cn`, `assets.meshy.cn` and `docs.m
 allowlist for everyone in Cursor's dashboard. See
 [Cursor's sandbox reference](https://cursor.com/docs/reference/sandbox).
 
-### OpenCode plugin
-
-The repository is also an [OpenCode](https://opencode.ai) plugin, for OpenCode 1 and 2.
-[`distribution/opencode/index.js`](distribution/opencode/index.js) adds Meshy's hosted MCP server
-and both skills in one install. On OpenCode 2:
-
-```bash
-opencode plugin add github:meshy-dev/meshy-3d-agent
-opencode mcp auth meshy
-```
-
-On OpenCode 1, the first command is `opencode plugin github:meshy-dev/meshy-3d-agent --global`.
-The second command opens Meshy in your browser to sign in; approve within 10 minutes, or run it again.
-The plugin takes a few seconds to load after the install: if `opencode mcp list` shows no servers,
-wait and run it again.
-
-If you already have some of this:
-
-- A server you named `meshy` in `opencode.json` is kept, on both versions. On the China site, add one
-  with `https://mcp.meshy.cn/mcp` there.
-- A skill you installed yourself under the same name is kept on OpenCode 2. On OpenCode 1 the plugin's
-  copy replaces it.
-
-The plugin makes OpenCode ask before each Meshy call that may spend credits; if you decline, no request
-is sent. Tools known to be free, such as `meshy_get_task`, `meshy_get_balance` and `meshy_plan_job`,
-run without asking; every other Meshy tool asks. Commands that create something through
-[meshy-cli](https://github.com/meshy-dev/meshy-cli) ask too, except a `--dry-run`. OpenCode
-recognizes those by the command's text, so it does not see one inside a script. All of this covers
-only a server named `meshy`; one under another name, or added without the plugin, follows your own
-rules.
-
-Your own permission rules win. To run Meshy's tools without asking, add this to `opencode.json` on
-OpenCode 2:
-
-```json
-{ "permissions": [{ "action": "meshy_*", "resource": "*", "effect": "allow" }] }
-```
-
-On OpenCode 1, it is `{ "permission": { "meshy_*": "allow" } }`. A rule that allows everything, or
-every shell command, turns off the asking it covers.
-
-`opencode run` can't ask, so it refuses these calls. Start OpenCode and ask for a model there.
-
-To use the hosted tools without the skills, add only the server (OpenCode 2):
-
-```bash
-opencode mcp add meshy --url https://mcp.meshy.ai/mcp --global
-opencode mcp auth meshy
-```
-
 ### OpenClaw and Hermes Agent
 
 OpenClaw installs one skill per listing, so it gets both workflows in a single skill that lives in
@@ -237,6 +185,12 @@ Hermes Agent reads the same skills from skills.sh, ClawHub or GitHub:
 
 Until the 0.6.0 skills release the OpenClaw skill was a separate Python client that called the
 REST API with an API key. It is gone; its task IDs remain usable from the CLI.
+
+### OpenCode
+
+OpenCode 1 and 2 have their own plugin, in [meshy-opencode](https://github.com/meshy-dev/meshy-opencode).
+One install adds Meshy's hosted tools and a pinned copy of both skills, and OpenCode asks before each
+call that may spend credits.
 
 ## Data and local effects
 
@@ -338,7 +292,6 @@ or billing help, email support@meshy.ai. Report problems with the skills in
 
 [MIT](LICENSE)
 
-This repository contains skills, references, and the manifests and small loader that let hosts install
-them as a plugin; it does not include the Meshy CLI or any of its dependencies. Setup installs the
-[Meshy CLI](https://www.npmjs.com/package/meshy-cli) from npm as a separate tool, under its own MIT
-license.
+This repository contains only skills and references; it does not include the Meshy CLI or any of
+its dependencies. Setup installs the [Meshy CLI](https://www.npmjs.com/package/meshy-cli) from npm
+as a separate tool, under its own MIT license.

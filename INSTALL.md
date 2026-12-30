@@ -70,10 +70,6 @@ In Cursor, the model viewer beside the chat comes from the Meshy plugin's rule (
 Cursor plugin section). Skills installed with this command don't include it; the handover names
 `meshy view` instead.
 
-On **OpenCode**, the repository is also a plugin that adds both skills and Meshy's hosted tools in
-one step: see [OpenCode plugin](README.md#opencode-plugin) in the README. The commands above work
-there too, without the hosted tools.
-
 Hermes Agent can also install the skills from its own hub:
 `hermes skills install meshy-dev/meshy-cli/skills/meshy-cli`, then
 `hermes skills install meshy-dev/meshy-3d-agent/skills/meshy-3d-generation` (and

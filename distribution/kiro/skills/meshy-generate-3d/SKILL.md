@@ -5,11 +5,11 @@ description: Generates 3D models and reference images with Meshy (text to 3D, im
 
 # Meshy 3D generation
 
-Use this power's `meshy` MCP server, not another Meshy server, skill or command line tool that happens to be installed. Where Kiro gives its tools as IDs, they start with `plugin::meshy::tool::meshy::`; the ones that start with `tool::meshy::` belong to a server the user added separately. Every generation spends the user's Meshy credits, so plan first, show the cost, and get a yes before any paid call. A request that already states the models to make and a credit budget counts as that yes, up to the budget. `get_balance`, `plan_job`, `list_tasks` and `get_task` spend nothing, so use them straight away for a question about credits, the plan or past models.
+Use this power's `meshy` MCP server, not another Meshy server, skill or command line tool that happens to be installed. Where Kiro gives its tools as IDs, they start with `plugin::meshy::tool::meshy::`; the ones that start with `tool::meshy::` belong to a server the user added separately. If none of this power's tools are listed, the user isn't signed in: don't guess at tool IDs, go straight to the sign-in under *Limits to know*. Every generation spends the user's Meshy credits, so plan first, show the cost, and get a yes before any paid call. A request that already states the models to make and a credit budget counts as that yes, up to the budget. `get_balance`, `plan_job`, `list_tasks` and `get_task` spend nothing, so use them straight away for a question about credits, the plan or past models.
 
 ## Steps
 
-1. **Know what the model is for.** If neither the request nor the project says (game asset, detailed render, 3D print, AR, a character to animate), ask that one question and end your turn. Don't ask about models, face counts or other settings: choose them from [references/models.md](references/models.md) and keep any the user named.
+1. **Know what the model is for.** If neither the request nor the project says (game asset, detailed render, 3D print, AR, a character to animate), ask that one question and end your turn. Don't ask about models, face counts or other settings: choose them from *Choosing models* below and keep any the user named.
 2. **Plan and confirm.** Call `get_balance` for the live prices, balance and plan, and `plan_job`, which is free, for the price of the whole job. List every paid step with its model and credits: the reference picture, the model, a resize, and for a character the rig, each action and each motion made from words or a video. The prices named after a tool are for its default models; for the models you chose, add their `geometry` and `texture` prices. Give the total and the face budget, then wait for a yes. Quote only numbers those tools return; say so when a price isn't listed. If the balance is too low, say so and don't start. Keep to the face budget you quoted, or say why before you change it. A change of model, settings that change the price, or quantity needs a new yes.
 3. **Start text requests from a picture.** Make it with `text_to_image`, show it to the user, and wait for them to accept it before making the model. A terminal can't display a picture. There, save it, give its path, and ask the user to look at it before they answer. Offer to open it for them. Another try at a picture the user turns down is a new paid call, so say its price first. A humanoid's picture shows the whole body from the front in a T-pose, with hands open and fingers apart, on a plain background. A four-legged animal's shows it standing on all four legs. Skip this step when the user gave an image or asks to skip it. If they skip it for a job that uses `meshy-n1`, texture with `meshy-7` instead, because `meshy-n1` only works from a picture.
 4. **Generate.** Use `image_to_3d` with the accepted picture's URL or the user's image, `multi_image_to_3d` for several views of one object, `text_to_3d_preview` then `text_to_3d_refine` without a picture, or `texture_model` for an untextured model the user already has (it refuses a textured one). Set the face budget with `target_polycount` in this call, not by remeshing afterwards.
@@ -39,3 +39,24 @@ Use this power's `meshy` MCP server, not another Meshy server, skill or command 
 - Download links expire, so save the file as soon as you get its link. A second `download_model` call can count as another download, so don't repeat one whose file is already saved.
 - Before committing large binary files, check how the repository stores them (Git LFS, an assets bucket).
 - If the server lists `open_meshy_studio`, `show_model` or `app_image_to_3d`, don't call them. They open panels Kiro doesn't have.
+
+## Choosing models
+
+Pick by what the model is for. "Shape" is the geometry `ai_model`. "Texture" is `texture_model` on `image_to_3d`, and `ai_model` on `text_to_3d_refine` and on the `texture_model` tool.
+
+| The model is for | Shape | Texture | Settings |
+|---|---|---|---|
+| A character to rig and animate | `meshy-t2.5` | `meshy-n1` | `pose_mode` `t-pose` for a humanoid, left out for a four-legged animal. `target_polycount` for the budget (100 to 30,000 triangles, default 15,000) |
+| A game prop, or many props for a scene | `meshy-smart-topology-latest` | `meshy-n1` | Quads by default (100 to 15,000, default 7,500). Set `topology` to `triangle` for a triangle budget (100 to 30,000) |
+| A detailed hero asset, product render or cinematic prop | `latest` | `meshy-7` | `enable_pbr` true |
+| A real object from 2 to 4 photos | `latest` on `multi_image_to_3d` | Made in the same call | It takes no texture model |
+| A 3D print | `meshy-7.1` | None, or `meshy-7` to print in color | `should_texture` false for one color |
+
+- Use a smart topology model for any face budget. Never remesh a detailed model down to reach one.
+- `meshy-smart-topology-latest` is Meshy T3 Preview today. If the user wants it for a character with finger bones, set `topology` to `triangle`.
+- A GLB always holds triangles. To deliver quads, use FBX or OBJ.
+- A GLB made from quads has about two triangles for each quad, so compare a quad budget with half its triangle count.
+- `meshy-n1` works from a picture alone. Don't send it a `texture_prompt` or `enable_pbr`.
+- An engine's skeleton is `skeleton_template` on `rig_model`: `ue5_mannequin` for Unreal, `unity_humanoid` for Unity. Leave it out otherwise.
+
+Prices come from `get_balance` at the time of the call, never from memory. More: https://docs.meshy.ai/en/api/v2/models

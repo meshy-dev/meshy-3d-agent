@@ -122,7 +122,8 @@ decides between the tools and the CLI from what the session has:
   the CLI, as before.
 - **meshy-3d-printing** runs a print job on the CLI from its first step wherever there is a
   terminal. With the tools and no terminal it makes the model, sizes it and hands over its STL or
-  3MF download, and says that print preparation is not available there.
+  3MF download. Where the host lists the print tools, it also checks the model, repairs one that
+  fails and makes the multicolor 3MF; it says which other print steps are not available there.
 
 [`references/tools.md`](skills/meshy-3d-generation/references/tools.md), shared by both skills,
 covers the tools: which one a request needs, credits and consent, and how the CLI continues from

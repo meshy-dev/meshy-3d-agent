@@ -221,6 +221,17 @@ test('tools.md gives the rig its height, one file per set of actions, and routes
   assert.ok(readDoc('meshy-3d-generation/SKILL.md').includes('on the tools or the CLI | [Animation](references/animation.md)'), 'animation.md is listed for both routes');
 });
 
+test('tools.md gives a print without a terminal its order, and repairs only what the check fails', () => {
+  const doc = readDoc('meshy-3d-generation/references/tools.md').replace(/\s+/g, ' ');
+  const order = doc.slice(doc.indexOf('### A model to print'), doc.indexOf('### A model that `remesh_model` refuses'));
+  const steps = ['`text_to_3d_preview`', '`check_printability`', '`repair_printability`', '`texture_model`', '`resize_model` on that model', '`multi_color_print` on the last model'];
+  const at = steps.map(step => order.indexOf(step, order.indexOf('1. **')));
+  assert.ok(at.every((place, i) => place >= 0 && (i === 0 || place > at[i - 1])), `the steps in order: ${at}`);
+  assert.match(order, /where the host lists `check_printability`/);
+  assert.match(order, /`healthy` or `warning`: go on with the model as it is/);
+  assert.match(order, /do not repair a second time/);
+});
+
 test('tools.md lists all hosted rig/clip GLB and FBX asset keys and notes withheld --list and primary-asset extension behavior in both skills', () => {
   for (const skill of ['meshy-3d-generation', 'meshy-3d-printing']) {
     const doc = readDoc(`${skill}/references/tools.md`).replace(/\s+/g, ' ');

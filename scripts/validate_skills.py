@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the two independently installable skills, the plugin manifests that list them and the MCP server file."""
+"""Validate the two independently installable skills, the plugin manifests that list them, the MCP server file and the Kiro power."""
 import argparse
 import hashlib
 import json
@@ -71,6 +71,11 @@ REQUIRES = {"bins": ["meshy"], "skills": ["meshy-cli"]}
 # runs what they cover on them and the rest on the CLI: each SKILL.md says which in "How to run it",
 # and references/tools.md, shared by both skills, covers the tools.
 HOSTED_MCP = {"mcpServers": {"meshy": {"type": "http", "url": "https://mcp.meshy.ai/mcp"}}}
+# The Kiro power in distribution/kiro/meshy follows Agent Plugins 1.0.0, which refuses keys it does not name
+# and calls the transport "streamable-http": Kiro skips a server whose type is "http", as in .mcp.json.
+KIRO_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/{}.schema.json"
+KIRO_KEYS = {"$schema", "name", "version", "description", "author", "homepage", "repository", "license", "keywords"}
+KIRO_MCP = {"$schema": KIRO_SCHEMA.format("mcp"), "mcpServers": {"meshy": {"type": "streamable-http", "url": "https://mcp.meshy.ai/mcp"}}}
 ROUTING = "## How to run it"
 CLI_SKILLS = ("meshy-cli",)
 CLI_SKILL_PATH = re.compile(r"`((?:%s)(?:/[A-Za-z0-9_.-]+)+\.md)`(?:,\s+sections?\s+(\d+)(?:\s+and\s+(\d+))?)?" % "|".join(CLI_SKILLS))
@@ -386,6 +391,38 @@ def validate_cursor_marketplace(market, manifest, root):
     require((root / entries[0]["source"]).resolve() == root.resolve(), ".cursor-plugin/marketplace.json: the entry's source must be the repository root")
     require(entries[0].get("description") == manifest["description"], ".cursor-plugin/marketplace.json: the entry's description must match .cursor-plugin/plugin.json")
 
+def validate_kiro(folder):
+    """The Kiro power stands alone: its manifest, server, instructions, one skill and every file they point to."""
+    where = "distribution/kiro/meshy"
+    manifest = json.loads((folder / "plugin.json").read_text())
+    require(set(manifest) == KIRO_KEYS and all(manifest.values()), f"{where}: plugin.json must set exactly {', '.join(sorted(KIRO_KEYS))}")
+    require(manifest["$schema"] == KIRO_SCHEMA.format("plugin"), f"{where}: plugin.json must name the Agent Plugins 1.0.0 schema")
+    # The Kiro app names a power imported by link after its last folder, and the server's listed name follows it.
+    require(manifest["name"] == folder.name, f"{where}: plugin.json: name must be the folder's, {folder.name}")
+    require(json.loads((folder / "mcp.json").read_text()) == KIRO_MCP, f"{where}: mcp.json must be exactly {json.dumps(KIRO_MCP)}")
+    # The power has its own version, raised with any change to its files, apart from VERSION.
+    require(re.fullmatch(r"\d+\.\d+\.\d+", str(manifest["version"])), f"{where}: plugin.json: version must be like 0.1.0")
+    require(isinstance(manifest["author"], dict) and set(manifest["author"]) <= {"name", "email", "url"}, f"{where}: plugin.json: author takes only name, email and url")
+    found = sorted(path.name for path in (folder / "skills").iterdir() if path.is_dir())
+    require(found == ["meshy-generate-3d"], f"{where}: skills must hold exactly meshy-generate-3d, not {', '.join(found)}")
+    skill = folder / "skills" / "meshy-generate-3d"
+    match = re.match(r"\A---\n(.*?)\n---", (skill / "SKILL.md").read_text(), re.S)
+    front = yaml.safe_load(match.group(1)) if match else None
+    require(isinstance(front, dict) and front.get("name") == skill.name and front.get("description"), f"{where}: the skill needs frontmatter with its folder's name and a description")
+    instructions = folder / "dev.kiro" / "INSTRUCTIONS.md"
+    require(f"`{skill.name}` skill" in instructions.read_text(), f"{where}: INSTRUCTIONS.md must send the agent to the {skill.name} skill")
+    # Kiro lists a power's server as power-<power>-<server>, the name the user looks for to sign in.
+    listed = f"`power-{manifest['name']}-{next(iter(KIRO_MCP['mcpServers']))}`"
+    for file in (instructions, skill / "SKILL.md"):
+        require(listed in file.read_text(), f"{where}: {file.name} must name the server as Kiro lists it, {listed}")
+    for file in folder.rglob("*.md"):
+        for link in LINK.findall(file.read_text()):
+            if link.startswith(("https://", "#")):
+                continue
+            target = (file.parent / link.split("#")[0]).resolve()
+            # Kiro copies this folder alone, so a file outside it is missing once installed.
+            require(target.is_file() and target.is_relative_to(folder.resolve()), f"{where}: {file.name}: broken link {link}")
+
 def validate(root, cli=None):
     for name in SKILLS:
         validate_skill(root / "skills" / name)
@@ -406,6 +443,7 @@ def validate(root, cli=None):
     listed = {s for plugin in market["plugins"] for s in plugin.get("skills", [])}
     require(all(f"./skills/{name}" in listed for name in SKILLS), "Marketplace does not expose every CLI skill")
     require(json.loads((root / ".mcp.json").read_text()) == HOSTED_MCP, f".mcp.json must be exactly {json.dumps(HOSTED_MCP)}")
+    validate_kiro(root / "distribution" / "kiro" / "meshy")
     validate_requirements(root, cli)
     print(f"Validated CLI skills: {root}")
 

@@ -131,7 +131,8 @@ a model they made.
 The Claude plugin lists the server in [`.mcp.json`](.mcp.json), so installing the plugin offers
 it: in Claude Code it loads with the plugin and waits for a sign-in; in Claude chat, where a skill
 has no terminal for the CLI, it is listed with the plugin for the user to connect. Other hosts
-get the tools only when the user connects the server there themselves. Privacy policy:
+get the tools only when the user connects the server there themselves, except Kiro, whose
+[power](#kiro-power) brings it. Privacy policy:
 <https://www.meshy.ai/privacy-policy>.
 
 ### Cursor plugin
@@ -170,6 +171,30 @@ sign-in or task asks to run outside it. To let the Meshy CLI through, add Meshy'
 On the China site, use `api.meshy.cn`, `meshy.cn`, `assets.meshy.cn` and `docs.meshy.cn` instead. A team admin can set the same
 allowlist for everyone in Cursor's dashboard. See
 [Cursor's sandbox reference](https://cursor.com/docs/reference/sandbox).
+
+### Kiro power
+
+[`distribution/kiro/meshy`](distribution/kiro/meshy) is a separate plugin, or power, for Kiro: one
+skill and Meshy's hosted MCP server, with no CLI to install. The skill asks what the model is for,
+quotes the credits before it spends any, shows a picture first and looks over the finished model
+from five sides. In the Kiro IDE, open a folder, find **Powers** under **Kiro Settings**, choose
+**Add Custom Power**, then **Import power from a repository URL**, and enter:
+
+```text
+https://github.com/meshy-dev/meshy-3d-agent/tree/main/distribution/kiro/meshy
+```
+
+In the Kiro CLI, install it from a clone:
+
+```bash
+kiro-cli powers install /absolute/path/to/meshy-3d-agent/distribution/kiro/meshy
+```
+
+Then sign in to Meshy from Kiro's list of MCP servers, where the server is named
+`power-meshy-meshy`: click **Authenticate** beside it in the IDE, or open `/mcp` in the CLI. The two
+sign in separately. If the CLI doesn't open a browser, paste the link it copied into one. It waits
+about a minute; if the server then shows as failed, start again from `/mcp`. Kiro asks for approval
+before each Meshy call, once for the power and once for the tool.
 
 ### OpenClaw and Hermes Agent
 
@@ -238,7 +263,8 @@ envelope and resolved workspace placeholder on every documented CLI command, and
 manifests, for all three skills. It also checks the Cursor manifests against Cursor's plugin and
 marketplace schemas, downloaded from a pinned commit of cursor/plugins and checked by hash (set
 `CURSOR_SCHEMA_CACHE` to keep them in a folder of your choice), and requires the plugin manifest to
-list exactly the generation and printing skills. Given a CLI (`--cli PATH`, or `MESHY_CLI_BIN`), it
+list exactly the generation and printing skills. For the Kiro power it checks the manifest, server,
+instructions, skill and links. Given a CLI (`--cli PATH`, or `MESHY_CLI_BIN`), it
 also checks that the CLI carries the meshy-cli skill the skills require, with every meshy-cli file
 and section they cite; without one it says that this was not checked. Section 1 of the shared
 `setup.md` holds the install decisions (when to install, when to run the pinned temporary package,

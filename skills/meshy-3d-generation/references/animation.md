@@ -27,6 +27,9 @@ meshy inspect faces --model "JOB_DIR/textured-TEXTURED_ID.glb" --max-faces 38000
 meshy rigging create --input-task-id TEXTURED_ID --height-meters 1.7 --format json
 ```
 
+The download is only for the face count. It costs no credits, though the plan may count it or refuse
+it, as [troubleshooting](troubleshooting.md) says.
+
 `--height-meters` is the character's real height, set at the rig with no resize before it: the
 height the user gave, else a believable one for the character (about 1.7 m for an adult), named as
 your assumption in the hand-over. Without it the rig keeps the model's own size.

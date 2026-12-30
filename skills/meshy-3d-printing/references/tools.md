@@ -259,7 +259,7 @@ parts, is not available for it.
    and some refuse smart topology models.
 3. **Save the model's file once, when a step needs it on disk** (counting faces before a UV
    unwrap, preparing a file locally) or the user wants it. Use the file already saved from
-   `download_model` when there is one. Otherwise, from CLI 1.2.0 and signed in with a browser, the
+   `download_model` when there is one. Otherwise, signed in with a browser, the
    CLI also saves a model the tools made:
 
    ```bash
@@ -281,8 +281,8 @@ parts, is not available for it.
 
    It asks Meshy for the link, which counts as a download on plans that count them, as
    `download_model` does. When only a CLI step needs the file, tell the user that first and go on
-   once they agree. Do not repeat a save that finished: it can count again. With an API key, or a
-   CLI before 1.2.0, it ends with exit 1 and `the API sent no link to the files of task …`: save
+   once they agree. Do not repeat a save that finished: it can count again. With an API key
+   it ends with exit 1 and `the API sent no link to the files of task …`: save
    the file from `download_model` instead. When the file cannot be had, say which step that
    blocks; do not generate the model again to get around it.
 4. **Then follow the CLI route** for that step: its reference, its cost estimate, its delivery.

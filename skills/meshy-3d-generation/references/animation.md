@@ -27,6 +27,10 @@ meshy inspect faces --model "JOB_DIR/textured-TEXTURED_ID.glb" --max-faces 38000
 meshy rigging create --input-task-id TEXTURED_ID --height-meters 1.7 --format json
 ```
 
+The download is only for the face count. It costs no credits, though the plan may count it or refuse
+it, as [troubleshooting](troubleshooting.md) says. A refused download leaves the count unknown: do
+not start the rig, and say why.
+
 `--height-meters` is the character's real height, set at the rig with no resize before it: the
 height the user gave, else a believable one for the character (about 1.7 m for an adult), named as
 your assumption in the hand-over. Without it the rig keeps the model's own size.
@@ -61,7 +65,9 @@ When the user wants the movement of a video they have ("move like this clip"), g
 video-to-motion for a biped, even for a walk or a run: a preset action is not that movement.
 Otherwise choose the motion source in this order; stop at the first that gives the requested action:
 
-1. **Walking or running.** The rig task usually carries both clips (confirm with `download --list`).
+1. **Walking or running.** The rig task usually carries both clips (confirm with `download --list`;
+   where the list has at most previews, download them by key, as
+   [troubleshooting](troubleshooting.md) says).
    Download them; no new task.
 2. **Any other action: the preset animation library.** Look the action up, then apply it to the
    rig. Several actions for one character (idle, walk and attack for a game's state machine) go

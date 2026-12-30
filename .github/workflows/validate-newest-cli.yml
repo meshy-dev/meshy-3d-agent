@@ -46,3 +46,25 @@ jobs:
       # Every API call stays on loopback with synthetic credentials.
       - name: Isolated CLI contract tests (no live API)
         run: node --test tests/*.test.mjs
+
+  # The OpenCode plugin's ask-first rules rest on how OpenCode orders permission rules, so these run
+  # them in the newest release of each version. The model and the Meshy server are stand-ins.
+  newest-opencode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install the newest OpenCode 1.x and 2.x
+        run: |
+          npm install --prefix "$RUNNER_TEMP/opencode-1" --no-audit --no-fund opencode-ai@1
+          npm install --prefix "$RUNNER_TEMP/opencode-2" --no-audit --no-fund @opencode/cli@2
+          echo "OPENCODE_1_BIN=$RUNNER_TEMP/opencode-1/node_modules/.bin/opencode" >> "$GITHUB_ENV"
+          echo "OPENCODE_2_BIN=$RUNNER_TEMP/opencode-2/node_modules/.bin/opencode" >> "$GITHUB_ENV"
+
+      - name: Paid calls wait for approval (no live API)
+        run: node --test tests/opencode-approval.test.mjs

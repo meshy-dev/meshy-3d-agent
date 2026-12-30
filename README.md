@@ -189,23 +189,32 @@ The second command opens Meshy in your browser to sign in; approve within 10 min
 The plugin takes a few seconds to load after the install: if `opencode mcp list` shows no servers,
 wait and run it again.
 
-OpenCode's default permissions run Meshy's tools without asking, including those that spend credits.
-On OpenCode 2, add these rules to `~/.config/opencode/opencode.json` to approve each call yourself.
-The later rules let the tools that only read or plan run without a prompt:
+If you already have some of this:
+
+- A server you named `meshy` in `opencode.json` is kept, on both versions. On the China site, add one
+  with `https://mcp.meshy.cn/mcp` there.
+- A skill you installed yourself under the same name is kept on OpenCode 2. On OpenCode 1 the plugin's
+  copy replaces it.
+
+The plugin makes OpenCode ask before each Meshy call that may spend credits; if you decline, no request
+is sent. Tools known to be free, such as `meshy_get_task`, `meshy_get_balance` and `meshy_plan_job`,
+run without asking; every other Meshy tool asks. Commands that create something through
+[meshy-cli](https://github.com/meshy-dev/meshy-cli) ask too, except a `--dry-run`. OpenCode
+recognizes those by the command's text, so it does not see one inside a script. All of this covers
+only a server named `meshy`; one under another name, or added without the plugin, follows your own
+rules.
+
+Your own permission rules win. To run Meshy's tools without asking, add this to `opencode.json` on
+OpenCode 2:
 
 ```json
-{
-  "permissions": [
-    { "action": "meshy_*", "resource": "*", "effect": "ask" },
-    { "action": "meshy_get_*", "resource": "*", "effect": "allow" },
-    { "action": "meshy_list_*", "resource": "*", "effect": "allow" },
-    { "action": "meshy_plan_job", "resource": "*", "effect": "allow" }
-  ]
-}
+{ "permissions": [{ "action": "meshy_*", "resource": "*", "effect": "allow" }] }
 ```
 
-With these rules, `opencode run` refuses the calls that need approval, since it can't ask. Then start
-OpenCode and ask for a model.
+On OpenCode 1, it is `{ "permission": { "meshy_*": "allow" } }`. A rule that allows everything, or
+every shell command, turns off the asking it covers.
+
+`opencode run` can't ask, so it refuses these calls. Start OpenCode and ask for a model there.
 
 To use the hosted tools without the skills, add only the server (OpenCode 2):
 
@@ -213,10 +222,6 @@ To use the hosted tools without the skills, add only the server (OpenCode 2):
 opencode mcp add meshy --url https://mcp.meshy.ai/mcp --global
 opencode mcp auth meshy
 ```
-
-A server you already named `meshy` in `opencode.json` is kept, so on the China site add one with
-`https://mcp.meshy.cn/mcp` there. On OpenCode 2, a skill you installed yourself under the same name
-is kept too; on OpenCode 1 the plugin's copy replaces it.
 
 ### OpenClaw and Hermes Agent
 

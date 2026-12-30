@@ -191,7 +191,9 @@ kiro-cli powers install /absolute/path/to/meshy-3d-agent/distribution/kiro
 ```
 
 Then sign in to Meshy from Kiro's list of MCP servers (`/mcp` in the CLI), where the server is named
-`power-meshy-meshy`.
+`power-meshy-meshy`. If the CLI doesn't open a browser, paste the link it copied into one. It waits
+about a minute; if the server then shows as failed, start again from `/mcp`. Kiro asks for approval
+before each Meshy call, once for the power and once for the tool.
 
 ### OpenClaw and Hermes Agent
 

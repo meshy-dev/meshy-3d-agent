@@ -65,7 +65,9 @@ When the user wants the movement of a video they have ("move like this clip"), g
 video-to-motion for a biped, even for a walk or a run: a preset action is not that movement.
 Otherwise choose the motion source in this order; stop at the first that gives the requested action:
 
-1. **Walking or running.** The rig task usually carries both clips (confirm with `download --list`).
+1. **Walking or running.** The rig task usually carries both clips (confirm with `download --list`;
+   where the list has at most previews, download them by key, as
+   [troubleshooting](troubleshooting.md) says).
    Download them; no new task.
 2. **Any other action: the preset animation library.** Look the action up, then apply it to the
    rig. Several actions for one character (idle, walk and attack for a game's state machine) go

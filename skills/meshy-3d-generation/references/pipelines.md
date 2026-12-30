@@ -387,7 +387,8 @@ result gives, its materials beside it, or its textures come back unmeasured. For
 lists one, else the GLB of the convert's `--input-task-id` (the resize task of the recipe above),
 and report the numbers as measured on that GLB, with the delivered file a conversion of it.
 Either way, the delivery to the requested path comes from the task that holds the requested
-format (*Asset delivery and recovery*, below).
+format (*Asset delivery and recovery*, below), or is the copy of the measured file where downloads
+are counted.
 
 It reads a GLB, glTF, OBJ or STL and reports numbers; it never says pass or fail. Compare each
 number with the request yourself, and report each requirement with how you know it:

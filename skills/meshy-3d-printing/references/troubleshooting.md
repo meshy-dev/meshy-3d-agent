@@ -64,12 +64,13 @@ reports such a save as exit 1, `the API sent no link to the files of task …`: 
 Where each file saved counts as a download, as for a model made on a Free plan, save only the
 files the user wants and the ones a later step needs on disk; a step that takes the task ID
 needs no download. A file saved into the job folder to be measured is not saved again for the
-hand-over: copy it to the user's path.
+hand-over: copy it to the user's path, with its `_meta.json` under the matching name.
 
-`download --list` shows only the files that came with links, so for such a task a missing key does
-not mean a missing file. Ask for the file by its key (`--asset model_urls.obj`, or the keys in
-[tools.md](tools.md), *Continuing on the CLI*), and propose no paid conversion because the list
-lacks it.
+`download --list` shows only the files that came with links, so for such a task (the list has at
+most previews) a missing key does not mean a missing file. Ask for the file by its key
+(`--asset model_urls.obj`, or the keys in [tools.md](tools.md), *Continuing on the CLI*). Only when
+that answers exit 4 with `parameter_invalid_value` does the task not download in that format, and a
+paid conversion may be proposed.
 
 ## Creative Lab
 

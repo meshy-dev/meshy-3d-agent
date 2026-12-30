@@ -190,6 +190,12 @@ Hermes Agent reads the same skills from skills.sh, ClawHub or GitHub:
 Until the 0.6.0 skills release the OpenClaw skill was a separate Python client that called the
 REST API with an API key. It is gone; its task IDs remain usable from the CLI.
 
+### OpenCode
+
+OpenCode 1 and 2 have their own plugin, in [meshy-opencode](https://github.com/meshy-dev/meshy-opencode).
+One install adds Meshy's hosted tools and a pinned copy of both skills. By default, OpenCode asks
+before a call that may spend credits; your own permission rules can allow or deny it without asking.
+
 ## Data and local effects
 
 The CLI sends prompts, media and task requests to the resolved Meshy API origins (normally

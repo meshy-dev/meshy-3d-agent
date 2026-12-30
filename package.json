@@ -1,5 +1,5 @@
 {
-  "name": "opencode-meshy",
+  "name": "meshy-opencode",
   "version": "1.2.1",
   "description": "Meshy for OpenCode: generate, texture, rig and animate 3D models, and prepare them for 3D printing.",
   "type": "module",

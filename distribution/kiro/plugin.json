@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "meshy",
+  "version": "0.1.0",
+  "description": "Generate, texture, rig and animate 3D models from text or images with Meshy, and save GLB, FBX, OBJ or USDZ files into your project. Needs a Meshy account; generation spends its credits.",
+  "author": {
+    "name": "Meshy",
+    "url": "https://www.meshy.ai"
+  },
+  "homepage": "https://www.meshy.ai",
+  "repository": "https://github.com/meshy-dev/meshy-3d-agent",
+  "license": "MIT",
+  "keywords": [
+    "meshy",
+    "3d model",
+    "3d asset",
+    "3d character",
+    "text to 3d",
+    "image to 3d",
+    "game asset",
+    "glb",
+    "fbx",
+    "usdz",
+    "rig a character"
+  ]
+}

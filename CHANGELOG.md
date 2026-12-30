@@ -39,6 +39,8 @@
   (`.github/workflows/validate-newest-cli.yml`), and cover saving a model the hosted tools made,
   repeating a create under one `--operation-id`, and a CLI folder that cannot be written, on an API
   key and on a stored sign-in.
+- A power for Kiro in `distribution/kiro`: the `meshy-generate-3d` skill and Meshy's hosted MCP
+  server, without the CLI. `validate_skills.py` checks it.
 
 ### Changed
 

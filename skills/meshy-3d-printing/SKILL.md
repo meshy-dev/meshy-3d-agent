@@ -39,7 +39,8 @@ tools are listed, continue as the second row; without them, stop there.
 
 The sections below on authorization and on how commands run are for CLI steps. A step on the
 hosted tools, and the file of a model they made, follow [Tools](references/tools.md); the print
-requirements and the handoff hold on both.
+requirements and the handoff hold on both. Counting faces on a saved file, and what it decides about
+resizing, is for CLI steps: with no terminal, a color print is resized as *A model to print* there says.
 
 | Need | Reference |
 |---|---|

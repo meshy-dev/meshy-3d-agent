@@ -228,8 +228,14 @@ test('tools.md gives a print without a terminal its order, and repairs only what
   const at = steps.map(step => order.indexOf(step, order.indexOf('1. **')));
   assert.ok(at.every((place, i) => place >= 0 && (i === 0 || place > at[i - 1])), `the steps in order: ${at}`);
   assert.match(order, /where the host lists `check_printability`/);
+  // What decides whether credits are spent.
+  assert.match(order, /Create a new one untextured \(`should_texture: false`, or `text_to_3d_preview`\), also for a color print/);
+  assert.match(order, /When the user gave a print size, or the job assumes one, pass it as `print_height` or `print_longest_side`, in meters/);
   assert.match(order, /`healthy` or `warning`: go on with the model as it is/);
-  assert.match(order, /do not repair a second time/);
+  assert.match(order, /An `error` or `unknown` in it, also for the thin walls alone: `repair_printability` on the model/);
+  assert.match(order, /Go on with it only when it is `healthy` or `warning`\. When it still says `error` or `unknown`, stop: .*?start no other paid step .*?do not repair a second time/);
+  assert.match(order, /`texture_model` on that model when it has no texture.*?A model that still has its texture skips this step/);
+  assert.match(readDoc('meshy-3d-printing/SKILL.md').replace(/\s+/g, ' '), /Counting faces on a saved file, and what it decides about resizing, is for CLI steps/);
 });
 
 test('tools.md lists all hosted rig/clip GLB and FBX asset keys and notes withheld --list and primary-asset extension behavior in both skills', () => {

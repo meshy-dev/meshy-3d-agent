@@ -112,8 +112,9 @@ tools above, they do not check, repair or separate colors either. Those are CLI 
 For a session with no terminal, where the host lists `check_printability`. The order matters: a
 repair removes the texture, and a resized model can no longer be checked.
 
-1. **The plain model.** Create it untextured (`should_texture: false`, or `text_to_3d_preview`), also
-   for a color print.
+1. **The plain model.** Create a new one untextured (`should_texture: false`, or
+   `text_to_3d_preview`), also for a color print. A model the user already has goes on from its task
+   ID, textured or not.
 2. **Check it** with `check_printability`. When the user gave a print size, or the job assumes one,
    pass it as `print_height` or `print_longest_side`, in meters: the walls are judged at that size
    for an FDM printer, and at 150 mm tall without one. It scales nothing. A check for a resin or
@@ -121,10 +122,12 @@ repair removes the texture, and a resized model can no longer be checked.
 3. **Read the verdict** in `get_task`'s `printability`. `healthy` or `warning`: go on with the model
    as it is, and pass on that there was a warning. An `error` or `unknown` in it, also for the thin
    walls alone: `repair_printability` on the model, not on the check, with the same size; then check
-   the repaired model, which is free, and go on with it. Report a verdict that still says `error` or
-   `unknown`; do not repair a second time. When the user asks for a repair after a `warning`, say
-   first that it costs credits, removes the texture and may leave the warning.
-4. **Color print only:** `texture_model` on that model.
+   the repaired model, which is free. Go on with it only when it is `healthy` or `warning`. When it
+   still says `error` or `unknown`, stop: report it, start no other paid step unless the user asks for
+   it knowing that, and do not repair a second time. When the user asks for a repair after a
+   `warning`, say first that it costs credits, removes the texture and may leave the warning.
+4. **Color print only:** `texture_model` on that model when it has no texture, as a new or a repaired
+   one has not. A model that still has its texture skips this step: the tool refuses it.
 5. **Size:** `resize_model` on that model, when there is a print size.
 6. **Color print only:** `multi_color_print` on the last model. It makes 4 colors; another number of
    colors, a flat color style, or a printer brand's preset is a CLI step.
@@ -133,9 +136,8 @@ repair removes the texture, and a resized model can no longer be checked.
 A model made on the Meshy website can be checked, but `repair_printability`, `resize_model` and
 `multi_color_print` refuse it. When the check itself refuses a model, such as an older or a resized
 one, say that it was not checked, and do not pay for a repair in the check's place. In the
-hand-over, give the verdict and the size it was checked at.
-A verdict covers the mesh and its walls, not supports, orientation or the material: do not promise
-that the print will succeed.
+hand-over, give the verdict and the size it was checked at. A verdict covers the mesh and its walls,
+not supports, orientation or the material: do not promise that the print will succeed.
 
 ### A model that `remesh_model` refuses
 

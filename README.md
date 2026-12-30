@@ -174,20 +174,20 @@ allowlist for everyone in Cursor's dashboard. See
 
 ### Kiro power
 
-[`distribution/kiro`](distribution/kiro) is a separate plugin, or power, for Kiro: one skill and
+[`distribution/kiro/meshy`](distribution/kiro/meshy) is a separate plugin, or power, for Kiro: one skill and
 Meshy's hosted MCP server, with no CLI to install. The skill asks what the model is for, quotes the
 credits before it spends any, shows a picture first and looks over the finished model from five
 sides. In the Kiro IDE, open the **Powers** panel, choose **Add Custom Power**, then **Import power
 from a repository URL**, and enter:
 
 ```text
-https://github.com/meshy-dev/meshy-3d-agent/tree/main/distribution/kiro
+https://github.com/meshy-dev/meshy-3d-agent/tree/main/distribution/kiro/meshy
 ```
 
 In the Kiro CLI, install it from a clone:
 
 ```bash
-kiro-cli powers install /absolute/path/to/meshy-3d-agent/distribution/kiro
+kiro-cli powers install /absolute/path/to/meshy-3d-agent/distribution/kiro/meshy
 ```
 
 Then sign in to Meshy from Kiro's list of MCP servers (`/mcp` in the CLI), where the server is named

@@ -71,7 +71,7 @@ REQUIRES = {"bins": ["meshy"], "skills": ["meshy-cli"]}
 # runs what they cover on them and the rest on the CLI: each SKILL.md says which in "How to run it",
 # and references/tools.md, shared by both skills, covers the tools.
 HOSTED_MCP = {"mcpServers": {"meshy": {"type": "http", "url": "https://mcp.meshy.ai/mcp"}}}
-# The Kiro power in distribution/kiro follows Agent Plugins 1.0.0, which refuses keys it does not name
+# The Kiro power in distribution/kiro/meshy follows Agent Plugins 1.0.0, which refuses keys it does not name
 # and calls the transport "streamable-http": Kiro skips a server whose type is "http", as in .mcp.json.
 KIRO_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/{}.schema.json"
 KIRO_KEYS = {"$schema", "name", "version", "description", "author", "homepage", "repository", "license", "keywords"}
@@ -393,10 +393,12 @@ def validate_cursor_marketplace(market, manifest, root):
 
 def validate_kiro(folder):
     """The Kiro power stands alone: its manifest, server, instructions, one skill and every file they point to."""
-    where = "distribution/kiro"
+    where = "distribution/kiro/meshy"
     manifest = json.loads((folder / "plugin.json").read_text())
     require(set(manifest) == KIRO_KEYS and all(manifest.values()), f"{where}: plugin.json must set exactly {', '.join(sorted(KIRO_KEYS))}")
     require(manifest["$schema"] == KIRO_SCHEMA.format("plugin"), f"{where}: plugin.json must name the Agent Plugins 1.0.0 schema")
+    # The Kiro app names a power imported by link after its last folder, and the server's listed name follows it.
+    require(manifest["name"] == folder.name, f"{where}: plugin.json: name must be the folder's, {folder.name}")
     require(json.loads((folder / "mcp.json").read_text()) == KIRO_MCP, f"{where}: mcp.json must be exactly {json.dumps(KIRO_MCP)}")
     # The power has its own version, raised with any change to its files, apart from VERSION.
     require(re.fullmatch(r"\d+\.\d+\.\d+", str(manifest["version"])), f"{where}: plugin.json: version must be like 0.1.0")
@@ -441,7 +443,7 @@ def validate(root, cli=None):
     listed = {s for plugin in market["plugins"] for s in plugin.get("skills", [])}
     require(all(f"./skills/{name}" in listed for name in SKILLS), "Marketplace does not expose every CLI skill")
     require(json.loads((root / ".mcp.json").read_text()) == HOSTED_MCP, f".mcp.json must be exactly {json.dumps(HOSTED_MCP)}")
-    validate_kiro(root / "distribution" / "kiro")
+    validate_kiro(root / "distribution" / "kiro" / "meshy")
     validate_requirements(root, cli)
     print(f"Validated CLI skills: {root}")
 

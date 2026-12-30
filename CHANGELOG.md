@@ -39,6 +39,9 @@
   (`.github/workflows/validate-newest-cli.yml`), and cover saving a model the hosted tools made,
   repeating a create under one `--operation-id`, and a CLI folder that cannot be written, on an API
   key and on a stored sign-in.
+- The Cursor plugin carries Meshy's hosted MCP server, as the Claude plugin does: Cursor lists it
+  with the plugin, and its tools work once you sign in to Meshy there. If you had added the server to
+  Cursor yourself, remove one of the two so that its tools are not listed twice.
 
 ### Changed
 

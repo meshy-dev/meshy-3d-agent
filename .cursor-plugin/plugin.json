@@ -38,5 +38,6 @@
   ],
   "rules": [
     "./rules/meshy-viewer.mdc"
-  ]
+  ],
+  "mcpServers": "./.mcp.json"
 }

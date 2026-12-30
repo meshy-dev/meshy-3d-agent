@@ -161,9 +161,11 @@ them. For a lower level or another budget of such a model, offer one of these wi
   it is and its price, and wait for their yes.
 - No tool reports what a finished task cost. Give the listed price in the hand-over, as an
   estimate, and never work a cost out of two balances: other tasks and refunds change them too.
-- Where `plan_job` is listed, it prices a job of several steps: quote its `total_credits`, and
-  `max_total_credits` as the most it can cost, with every step that has an `only_if`, such as a print
-  repair.
+- Where `plan_job` is listed, it prices a job of several steps. When its `status` is `ok` or
+  `over_budget`, quote its `total_credits`, and `max_total_credits` as the most it can cost, with
+  every step that has an `only_if`, such as a print repair. `not_possible` has no price: its zeros do
+  not mean free, so give its reason instead. For `needs_purpose`, settle what the model is for, or
+  quote each of its `options`.
 - When the balance is below the price, say so and do not start.
 - When the plan also has CLI steps, give one price for the whole job: the tools' prices and the
   CLI steps' estimate ([Delivery](delivery.md), *Cost*) together, before the first paid create.

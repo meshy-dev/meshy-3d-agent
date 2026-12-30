@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `meshy-3d-generation` hands its jobs to the `meshy-generate-3d` skill where a session lists both, also
+  when Meshy's hosted tools are signed out. `meshy-3d-printing` hands it the step that makes the
+  model, and keeps the print preparation. That skill comes with Meshy's Devin plugin. Nothing
+  changes where it isn't installed.
+
+## [1.3.0] - 2026-12-30
+
 ### Added
 
 - Animate a character from a video: `references/animation.md` covers `video-to-motion`, which
@@ -39,12 +48,17 @@
   (`.github/workflows/validate-newest-cli.yml`), and cover saving a model the hosted tools made,
   repeating a create under one `--operation-id`, and a CLI folder that cannot be written, on an API
   key and on a stored sign-in.
+- The Cursor plugin carries Meshy's hosted MCP server, as the Claude plugin does: Cursor lists it
+  with the plugin, and its tools work once you sign in to Meshy there. If you had added the server to
+  Cursor yourself, remove one of the two so that its tools are not listed twice.
 
 ### Changed
 
-- `meshy-3d-generation` hands its jobs to the `meshy-generate-3d` skill where a session lists both, also
-  when Meshy's hosted tools are signed out. That skill comes with Meshy's Devin plugin. Nothing changes
-  where it isn't installed.
+- 3D prints without a terminal use Meshy's hosted print tools where the host lists them: a free check
+  at the print size (`check_printability`), a repair only when the check says `error` or `unknown`
+  (`repair_printability`), and the 3MF in separate colors (`multi_color_print`). `references/tools.md`
+  has the order in *A model to print*, and quotes a job of several steps from `plan_job`. With a
+  terminal, print work stays on the CLI.
 - Waiting: each `tasks wait` stays below the shell tool's own time limit and is repeated, in place
   of a rule against a shorter `--timeout`.
 - `references/delivery.md` says how long Meshy keeps a task by how it was made (3 days, 14 on a
@@ -57,6 +71,28 @@
   its path, not a link.
 - `README.md`: Claude's plugin directory lists an old release (0.6.0) that is not updated; it gives
   the commands that install the plugin from this repository in Claude Code.
+- A Free Meshy account signed in with a browser creates tasks with the CLI too: Meshy decides
+  which requests each plan covers, and on a Free plan a model's files may need a paid plan or
+  extra downloads. `README.md`, `INSTALL.md` and the plugin descriptions no longer say that
+  creating anything needs a paid plan (Pro or above).
+- `plan_upgrade_required` (CLI exit 9) is read as a refusal of that one request (a kind
+  of task, a model, or saving a model's files), not of the account. `references/troubleshooting.md`
+  has the agent tell the user that this step needs a higher plan, suggest no balance check or
+  top-up (even when `error.recovery` names `top_up`), and go on with the steps that do not
+  depend on it. A refused save keeps the task: later steps can still take its ID, and the same
+  save command runs once the plan allows it. Where each file saved counts as a download, only the
+  files the user wants and the ones a later step needs on disk are saved, and the recipes that
+  save a model to count or measure it say that the save spends no credits but can count as a
+  download or be refused. A measured file is copied to the user's path instead of saved twice, and
+  a key missing from `download --list` is no reason for a paid conversion when the task's files
+  came without links.
+- `references/delivery.md`: `plan_upgrade_required` stops only that step and the steps that
+  depend on it; any other exit 9 (`insufficient_credits`, `credit_limit_reached`, or no code)
+  still stops every new paid submission.
+- The skills need Meshy CLI 1.2.0 or later (was 1.1.1). On a login, 1.2.0 is the first release
+  that reports a save the plan refuses as exit 9 with `plan_upgrade_required`; 1.1.1 exits 1 with
+  `the API sent no link to the files of task …`. The temporary package, the validator's
+  `MIN_CLI`, the runner contract test and the CLI that CI installs move to 1.2.0.
 
 ### Fixed
 

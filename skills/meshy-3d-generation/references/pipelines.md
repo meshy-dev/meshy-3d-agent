@@ -284,7 +284,8 @@ RESOURCE create` lists every option.
 **UV unwrap:** outputs an untextured UV white model for external texturing; requires GLB and at
 most 40,000 faces, and takes no Meshy T3 Preview quad mesh (one made with `--topology triangle`
 works). The API does not report a face count, so count the GLB itself: download the
-source model (free), check it locally, then submit:
+source model (no credits, though the plan may count the download or refuse it, as
+[troubleshooting](troubleshooting.md) says), check it locally, then submit:
 
 ```bash
 meshy download SOURCE_ID --asset model_urls.glb -o "JOB_DIR/source-SOURCE_ID.glb" --workspace "WORKSPACE" --format json
@@ -367,8 +368,9 @@ pages and most game assets take: leave `--texture-resolution 4k` out of the reci
 them. Meshy makes no texture smaller than 2k; a 1024 px limit is a local downscale, or a limit to
 report as not met.
 
-**Then measure the model before it goes to the user's path.** It is free, local and needs no
-sign-in. Save the candidate into `JOB_DIR` first: a path that holds one task's file refuses
+**Then measure the model before it goes to the user's path.** Measuring is free, local and needs no
+sign-in; the download can count or be refused where the plan counts them, and then the measured file
+is copied to the user's path, not saved again ([troubleshooting](troubleshooting.md)). Save the candidate into `JOB_DIR` first: a path that holds one task's file refuses
 another task's (exit 11), so a corrected model could not replace a file already delivered.
 
 ```bash
@@ -385,7 +387,8 @@ result gives, its materials beside it, or its textures come back unmeasured. For
 lists one, else the GLB of the convert's `--input-task-id` (the resize task of the recipe above),
 and report the numbers as measured on that GLB, with the delivered file a conversion of it.
 Either way, the delivery to the requested path comes from the task that holds the requested
-format (*Asset delivery and recovery*, below).
+format (*Asset delivery and recovery*, below), or is the copy of the measured file where downloads
+are counted.
 
 It reads a GLB, glTF, OBJ or STL and reports numbers; it never says pass or fail. Compare each
 number with the request yourself, and report each requirement with how you know it:
@@ -472,12 +475,17 @@ of megabytes. To take specific files use `meshy download`: `--list` shows the fi
 really has (`result.files[].key`), `--asset KEY` takes one (repeat it for more),
 `--asset model_urls.obj` into a directory takes an OBJ with its MTL and textures, and
 `--asset thumbnail_url` takes the preview. `download` writes the same kind of sidecar. Asset keys
-come from `--list`, never from guesswork. Every writing command carries `--workspace WORKSPACE`.
+come from `--list`, never from guesswork; for a task whose files came without links, which the list
+leaves out, they are in [troubleshooting](troubleshooting.md). Every writing command carries `--workspace WORKSPACE`.
 A `tasks get -o` of a task that has not succeeded yet answers `downloads.state: "not_ready"`
 with exit 0 and a `task_not_ready` warning, and `download` exits 8, so `wait` first.
 
-Rerunning the same `-o` for the same task is safe and free; anything else already at a target is
-refused (exit 11). While Meshy keeps the task ([delivery](delivery.md)), `tasks get -o` and
-`download` fetch its files again, so never regenerate a model to obtain a file. Existing files,
+Rerunning the same `-o` for the same task is safe and spends no credits: it fetches again and
+replaces the files its earlier save listed. A task that came without links to its files, such as
+a model made on a Free plan, has each file handed out again, which can count as another download
+or be refused ([troubleshooting](troubleshooting.md)), so do not rerun a save that finished.
+Anything else already at a target is refused (exit 11). While Meshy keeps the task
+([delivery](delivery.md)), `tasks get -o` and `download` fetch its files again, so never
+regenerate a model to obtain a file. Existing files,
 part-way transfers, task failures, interrupted waits and unknown submissions follow
 [troubleshooting](troubleshooting.md); a failed local save does not erase a remote task.

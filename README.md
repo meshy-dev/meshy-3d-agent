@@ -175,6 +175,11 @@ On the China site, use `api.meshy.cn`, `meshy.cn`, `assets.meshy.cn` and `docs.m
 allowlist for everyone in Cursor's dashboard. See
 [Cursor's sandbox reference](https://cursor.com/docs/reference/sandbox).
 
+### Devin
+
+Devin has its own plugin, in [meshy-devin-plugin](https://github.com/meshy-dev/meshy-devin-plugin):
+one skill and Meshy's hosted MCP server, with no CLI to install.
+
 ### OpenClaw and Hermes Agent
 
 OpenClaw installs one skill per listing, so it gets both workflows in a single skill that lives in

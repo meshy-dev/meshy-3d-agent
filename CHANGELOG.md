@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- `meshy-3d-generation` hands its jobs to the `meshy-generate-3d` skill where a session lists both, also
+  when Meshy's hosted tools are signed out. `meshy-3d-printing` hands it the step that makes the
+  model, and keeps the print preparation. That skill comes with Meshy's Devin plugin. Nothing
+  changes where it isn't installed.
+
 ## [1.3.0] - 2026-12-30
 
 ### Added

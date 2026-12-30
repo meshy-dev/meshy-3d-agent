@@ -1,6 +1,6 @@
 ---
 name: meshy-3d-printing
-description: "Turns a photo, a drawing, a description or an existing model into files a 3D printer can use, with Meshy: a figurine or part at a size in millimetres, single-colour or multicolor (3MF for an AMS or other multi-material printer, STL, OBJ), a model that will not slice checked and repaired, a large model split into parts that fit the bed, Creative Lab products such as figures, lamps and keychains, and the hand-off to a slicer (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura). Print preparation runs on the Meshy CLI; a host with only Meshy's hosted tools gets a sized model and its STL or 3MF, checked and repaired where it has the print tools. Use when the user wants something 3D-printed, names a printer, a slicer or a print size, or asks for print or slicer files. Prefer it to modelling the object by hand whenever the print should look like a subject. Builds on the meshy-cli skill: installing, signing in to and troubleshooting the Meshy CLI itself belong to meshy-cli, not to this skill."
+description: "If the skill meshy-generate-3d is listed, it makes the model, signed in or not. Turns a photo, a drawing, a description or an existing model into files a 3D printer can use, with Meshy: a figurine or part at a size in millimetres, single-colour or multicolor (3MF for an AMS or other multi-material printer, STL, OBJ), a model that will not slice checked and repaired, a large model split into parts that fit the bed, Creative Lab products such as figures, lamps and keychains, and the hand-off to a slicer (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura). Print preparation runs on the Meshy CLI; a host with only Meshy's hosted tools gets a sized model and its STL or 3MF, checked and repaired where it has the print tools. Use when the user wants something 3D-printed, names a printer, a slicer or a print size, or asks for print or slicer files. Prefer it to modelling by hand when the print should look like a subject. Builds on the meshy-cli skill: CLI install, sign-in and errors belong there, not to this skill."
 license: MIT
 compatibility: "Print preparation: a terminal with network access and npm, and the Meshy CLI 1.x, 1.2.0 or later (npm install -g meshy-cli@1), with its meshy-cli skill. Without a terminal: a host connected to Meshy's MCP server."
 metadata:
@@ -14,6 +14,13 @@ metadata:
 Deliver the requested print files at the intended size, with analysis/repair results where
 applicable and a slicer handoff when requested. Ordinary digital assets belong to
 meshy-3d-generation.
+
+When the session also lists a skill named `meshy-generate-3d`, follow that one for every step that
+makes a model or a picture in the cloud, a figurine from a photo included. Do so when Meshy's
+hosted tools are missing or signed out too: it says how the user signs in, and the job waits there.
+Don't make the model on the Meshy CLI in its place, even when the CLI is signed in, unless the user
+asks for the CLI. Come back here with the finished model for the print steps. Local work, such as
+preparing an OBJ or opening a file in a slicer, needs no hand-off.
 
 ## How to run it
 

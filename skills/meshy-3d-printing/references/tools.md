@@ -131,7 +131,9 @@ repair removes the texture, and a resized model can no longer be checked.
 7. **Download** the last model: STL for one color, 3MF for the color print.
 
 A model made on the Meshy website can be checked, but `repair_printability`, `resize_model` and
-`multi_color_print` refuse it. In the hand-over, give the verdict and the size it was checked at.
+`multi_color_print` refuse it. When the check itself refuses a model, such as an older or a resized
+one, say that it was not checked, and do not pay for a repair in the check's place. In the
+hand-over, give the verdict and the size it was checked at.
 A verdict covers the mesh and its walls, not supports, orientation or the material: do not promise
 that the print will succeed.
 

@@ -18,7 +18,7 @@ If `npm` is missing, stop and ask the user to install a current Node.js LTS from
 
 A Free Meshy account can sign in and create tasks too: Meshy decides which requests each plan
 covers. On a Free plan, downloading a model's files may need a paid plan or extra downloads. A
-request the plan does not cover is refused with HTTP 402 `plan_upgrade_required` (CLI exit 9),
+request the plan does not cover is refused with `plan_upgrade_required` (CLI exit 9),
 which is about that one request, not the whole account.
 
 ## Step 1: Install the CLI

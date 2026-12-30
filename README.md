@@ -13,8 +13,8 @@ for the Creative Lab print products (figures, lamps, keychains and the like), wh
 key you save yourself. A Free account can sign in and create tasks with the CLI too. On the CLI
 and the hosted tools alike, Meshy decides what an account can create and download from its plan
 and credits; on a Free plan, downloading a model's files may need a paid plan or extra
-downloads. When the plan does not cover a request, only that request is refused (HTTP 402
-`plan_upgrade_required`, CLI exit 9), and a hosted tool says so when it refuses one. Plans and
+downloads. When the plan does not cover a request, only that request is refused
+(`plan_upgrade_required`, CLI exit 9), and a hosted tool says so when it refuses one. Plans and
 prices: <https://www.meshy.ai/pricing>.
 
 ## Let your agent install it

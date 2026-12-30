@@ -66,7 +66,7 @@
   which requests each plan covers, and on a Free plan a model's files may need a paid plan or
   extra downloads. `README.md`, `INSTALL.md` and the plugin descriptions no longer say that
   creating anything needs a paid plan (Pro or above).
-- `plan_upgrade_required` (HTTP 402, CLI exit 9) is read as a refusal of that one request (a kind
+- `plan_upgrade_required` (CLI exit 9) is read as a refusal of that one request (a kind
   of task, a model, or saving a model's files), not of the account. `references/troubleshooting.md`
   has the agent tell the user that this step needs a higher plan, suggest no balance check or
   top-up (even when `error.recovery` names `top_up`), and go on with the steps that do not

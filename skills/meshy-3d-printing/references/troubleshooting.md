@@ -54,7 +54,8 @@ and prices: <https://www.meshy.ai/pricing>), and go on with the steps that do no
 On a step that saves files (`-o`, `meshy download`), the plan does not download that file: on a
 Free plan, a model's files may need a paid plan or extra downloads. The task SUCCEEDED and stays
 in the account; never generate it again to get the file. Give the user the same save command, to
-run once the plan allows it (a paid plan, or extra downloads). A later step that takes its task
+run once the plan allows it (a paid plan, extra downloads, or, when the message says the download
+limit is reached, next month's allowance). A later step that takes its task
 ID does not need the file (Meshy still decides whether the plan covers that step), while one
 that needs it on disk (a face count, a measurement, the hand-off to a slicer) cannot run: say
 which step that blocks, and report the task ID with what did run. On a login, a CLI before 1.2.0
@@ -68,8 +69,8 @@ hand-over: copy it to the user's path, with its `_meta.json` under the matching 
 
 `download --list` shows only the files that came with links, so for such a task (the list has at
 most previews) a missing key does not mean a missing file. Ask for the file by its key
-(`--asset model_urls.obj`, or the keys in [tools.md](tools.md), *Continuing on the CLI*). Only when
-that answers exit 4 with `parameter_invalid_value` does the task not download in that format, and a
+(`--asset model_urls.obj`, or the keys in [tools.md](tools.md), *Continuing on the CLI*). When
+that answers exit 4 with `parameter_invalid_value`, the task does not download in that format, and a
 paid conversion may be proposed.
 
 ## Creative Lab

@@ -12,15 +12,12 @@
   "license": "MIT",
   "keywords": [
     "meshy",
-    "3d model",
-    "3d asset",
-    "3d character",
+    "generate 3d model",
     "text to 3d",
     "image to 3d",
-    "game asset",
-    "glb",
-    "fbx",
-    "usdz",
-    "rig a character"
+    "3d game asset",
+    "3d character",
+    "rig a character",
+    "3d texturing"
   ]
 }

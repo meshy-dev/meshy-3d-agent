@@ -5,7 +5,7 @@ description: Generates 3D models and reference images with Meshy (text to 3D, im
 
 # Meshy 3D generation
 
-Use this power's `meshy` MCP server, not another Meshy server, skill or command line tool that happens to be installed. Every generation spends the user's Meshy credits, so plan first, show the cost, and get a yes before any paid call. A request that already states the models to make and a credit budget counts as that yes, up to the budget.
+Use this power's `meshy` MCP server, not another Meshy server, skill or command line tool that happens to be installed. Where Kiro gives its tools as IDs, they start with `plugin::meshy::tool::meshy::`; the ones that start with `tool::meshy::` belong to a server the user added separately. Every generation spends the user's Meshy credits, so plan first, show the cost, and get a yes before any paid call. A request that already states the models to make and a credit budget counts as that yes, up to the budget. `get_balance`, `plan_job`, `list_tasks` and `get_task` spend nothing, so use them straight away for a question about credits, the plan or past models.
 
 ## Steps
 
@@ -23,6 +23,7 @@ Use this power's `meshy` MCP server, not another Meshy server, skill or command 
 - Write a new random UUID as `request_id` for every new generation. Reuse the same one only to retry the same generation: for 30 days the server answers a repeat with the first result and charges nothing more.
 - After a timeout or a lost connection, retry with the same `request_id` or look in `list_tasks`. Never start again with a new one while the first result is unknown.
 - When a call is refused, tell the user what the message says in plain words. If it's for credits or their plan, give the balance and what the step needs. Don't switch to a cheaper model without a yes.
+- If Kiro says that a tool it lists doesn't exist, Meshy may have refused the call, for a wrong ID or a plan limit. Check the ID and `get_balance`, and don't send a paid call again with a new `request_id`.
 
 ## Limits to know
 

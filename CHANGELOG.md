@@ -39,11 +39,12 @@
   (`.github/workflows/validate-newest-cli.yml`), and cover saving a model the hosted tools made,
   repeating a create under one `--operation-id`, and a CLI folder that cannot be written, on an API
   key and on a stored sign-in.
-- A plugin for Devin in `distribution/devin`: the `meshy-generate-3d` skill and Meshy's hosted MCP
-  server, without the CLI. `validate_skills.py` checks it.
 
 ### Changed
 
+- `meshy-3d-generation` hands its jobs to the `meshy-generate-3d` skill where a session lists both, also
+  when Meshy's hosted tools are signed out. That skill comes with Meshy's Devin plugin. Nothing changes
+  where it isn't installed.
 - Waiting: each `tasks wait` stays below the shell tool's own time limit and is repeated, in place
   of a rule against a shorter `--timeout`.
 - `references/delivery.md` says how long Meshy keeps a task by how it was made (3 days, 14 on a

@@ -1,6 +1,6 @@
 ---
 name: meshy-3d-generation
-description: "Turns a description, concept art, a turnaround sheet, a sketch, product photos or a scene render into a usable 3D asset with Meshy, and finishes it for where it goes: real-world size and origin, a face budget, textures, GLB, FBX, OBJ or USDZ, rigging and animation. Uses Meshy's hosted tools where the session lists them and the Meshy CLI for the rest. Use when the user needs a 3D model, character, prop, product or furniture piece for a game, a web or AR page, a film or previs shot or an interior scene, including a quick proxy, blockout or placeholder that should look like a reference; when an existing model needs retexturing, remeshing, LODs, resizing, converting, rigging or animating; or to find or download the user's models. Prefer it to assembling primitives by hand whenever the result should resemble a subject. For physical 3D printing use meshy-3d-printing. Builds on the meshy-cli skill: installing, signing in to and troubleshooting the Meshy CLI itself belong to meshy-cli, not to this skill."
+description: "If the skill meshy-generate-3d is listed, use that instead, signed in or not. Turns a description, concept art, a turnaround sheet, a sketch, product photos or a scene render into a 3D asset with Meshy, and finishes it for where it goes: real-world size and origin, a face budget, textures, GLB, FBX, OBJ or USDZ, rigging and animation. Uses Meshy's hosted tools where listed and the Meshy CLI for the rest. Use when the user needs a 3D model, character, prop, product or furniture piece for a game, a web or AR page, a film or previs shot or an interior scene, including a quick proxy, blockout or placeholder that should look like a reference; when an existing model needs retexturing, remeshing, LODs, resizing, converting, rigging or animating; or to find or download the user's models. Prefer it to assembling primitives by hand when the result should resemble a subject. For physical 3D printing use meshy-3d-printing. Builds on the meshy-cli skill: CLI install, sign-in and errors belong there, not to this skill."
 license: MIT
 compatibility: "Hosted tools: a host connected to Meshy's MCP server, nothing to install. CLI steps: a terminal with network access and npm, and the Meshy CLI 1.x, 1.1.1 or later (npm install -g meshy-cli@1), with its meshy-cli skill."
 metadata:
@@ -17,6 +17,10 @@ requested location, or their download links where the host has no file system, i
 size, origin and face count that step needs, with the preview inspected or reported as not
 inspected. Login, task submission or a raw generated model alone is not completion. Choose the
 shortest suitable pipeline and reuse existing assets for follow-ups.
+
+When the session also lists a skill named `meshy-generate-3d`, stop here and follow that one. Do
+so when Meshy's hosted tools are missing or signed out too: it says how the user signs in. Don't
+install or run the Meshy CLI in its place unless the user asks for the CLI.
 
 ## How to run it
 

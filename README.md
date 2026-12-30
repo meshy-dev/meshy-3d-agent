@@ -333,6 +333,7 @@ or billing help, email support@meshy.ai. Report problems with the skills in
 
 [MIT](LICENSE)
 
-This repository contains only skills and references; it does not include the Meshy CLI or any of
-its dependencies. Setup installs the [Meshy CLI](https://www.npmjs.com/package/meshy-cli) from npm
-as a separate tool, under its own MIT license.
+This repository contains skills, references, and the manifests and small loader that let hosts install
+them as a plugin; it does not include the Meshy CLI or any of its dependencies. Setup installs the
+[Meshy CLI](https://www.npmjs.com/package/meshy-cli) from npm as a separate tool, under its own MIT
+license.

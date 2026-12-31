@@ -231,7 +231,7 @@ hosted tools; otherwise ask the user to look on the Meshy website). Only when ne
 that the model has to be generated again and what that costs.
 
 Then run the one step that is actually missing: `remesh` for a polygon budget (by `--model-url`
-with the saved GLB for a Meshy T3 task, which remesh refuses by ID), `convert` for a
+with the saved GLB for a Meshy T3 or T3 Preview task, which remesh refuses by ID), `convert` for a
 format, `resize` for a physical size, `retexture` for a new look, `rigging`/`animations` for
 motion, `mesh prepare-print` for a print-ready OBJ. `tasks get` reads an API task of any type by its ID
 alone; a Creative Lab task is read with its product's own `meshy creative-lab … get` (the

@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- The default low-poly model, `meshy-smart-topology-latest`, is Meshy T3 (`meshy-t3`), which replaces
+  Meshy T3 Preview. The skills name it, take up to 25,000 quads or 50,000 triangles with it (was
+  15,000 and 30,000), and estimate it from the price list's `meshy-t3` column. Requests that name
+  `meshy-t3-preview` keep working.
+
 ## [1.3.0] - 2026-12-30
 
 ### Added

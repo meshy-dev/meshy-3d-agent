@@ -141,7 +141,7 @@ not supports, orientation or the material: do not promise that the print will su
 
 ### A model that `remesh_model` refuses
 
-`remesh_model` takes no Meshy T3 model, which is what `meshy-smart-topology-latest` makes today,
+`remesh_model` takes no Meshy T3 model (`meshy-smart-topology-latest` makes one today), no T3 Preview model,
 and no model whose mesh is made of quads from the start; `get_task` shows no `remeshable` for
 them. For a lower level or another budget of such a model, offer one of these with its price:
 

@@ -24,12 +24,12 @@ human-readable progress text.
 | A model whose exact shape matters: proportions, depth, sides or back one picture cannot show | multi-view text-to-image or image-to-image → the user approves the views → multi-image-to-3d from that task | see *Start from an image* below |
 | A model of a specific object in a photo: concept art, a product shot, a catalogue photo | image-to-3d, textured by default (`--should-texture=false` for a draft) | one clean reference, whole subject visible; pick the models by project (below) |
 | A model from multi-view images of one object (front, side, back) | multi-image-to-3d | every view shows the same object; front first |
-| A game character to rig and animate, from an image | image-to-3d with smart topology (`--ai-model meshy-t2.5`) and `--texture-model meshy-n1`, a humanoid in A/T pose, then rigging | set `--target-polycount`; Meshy T2.5, not the default low-poly model: a Meshy T3 Preview quad mesh rigs without finger bones; see [animation](animation.md) |
+| A game character to rig and animate, from an image | image-to-3d with smart topology (`--ai-model meshy-t2.5`) and `--texture-model meshy-n1`, a humanoid in A/T pose, then rigging | set `--target-polycount`; Meshy T2.5, not the default low-poly model: a Meshy T3 quad mesh rigs without finger bones; see [animation](animation.md) |
 | An indie game asset, many props for a game scene, or user-generated content, from images | image-to-3d with the default low-poly model (`--ai-model meshy-smart-topology-latest`) and `--texture-model meshy-n1 --topology triangle` | one task per prop |
 | Many drafts at a low cost | image-to-3d with `meshy-6-lite` geometry and texture | recipe under *Single image* below |
 | A new look for a model that exists | retexture that task or file | text prompt, style image, or photos of the real object |
 | A low-poly / game-ready asset on a budget | image-to-3d as in the game rows above, or text-to-3d with `--ai-model meshy-smart-topology-latest --topology triangle --target-polycount N`, or remesh a standard model the user already has | ranges under *Single image* below; mobile/web budgets sit at the low end |
-| An LOD chain from a model that exists | remesh the **existing** task, once per level | never regenerate for a second LOD; a Meshy T3 Preview task is remeshed from its GLB (*Texture, topology, formats and scale*) |
+| An LOD chain from a model that exists | remesh the **existing** task, once per level | never regenerate for a second LOD; a Meshy T3 or T3 Preview task is remeshed from its GLB (*Texture, topology, formats and scale*) |
 | A character that must move, or new actions for a rig | textured humanoid in A/T pose, or a four-legged animal standing → rigging → bundled walk/run, a library action, or a generated motion | see [animation](animation.md) |
 | A motion clip without a character, or a character moving as a person does in a video | text-to-motion; video-to-motion | see [animation](animation.md) |
 | A UV-unwrapped white model to texture elsewhere | uv-unwrap | GLB, at most 40,000 faces |
@@ -99,14 +99,13 @@ How the CLI sets each one:
 
 - **Geometry.** `--ai-model`. `meshy-7.5` is the default (`latest`), so it needs no flag; a 3D
   print names `--ai-model meshy-7.1`, as the print workflow does. Smart topology is
-  `--ai-model meshy-smart-topology-latest`, the default low-poly model (Meshy T3 Preview today);
+  `--ai-model meshy-smart-topology-latest`, the default low-poly model (Meshy T3 today);
   its results can change when a newer model takes its place. A game character to rig takes
-  `--ai-model meshy-t2.5`; for anything else, name `meshy-t3-preview`, `meshy-t2.5` or `meshy-t2`
-  only when the user asks for that model. Meshy T3 Preview makes quads by default, which Meshy 7
-  keeps and Meshy N1 also paints. Add `--topology triangle` for a face count in triangles, and
-  with `--texture-model meshy-n1`, the Meshy N1 pairing the price list prices on it. Meshy T2.5
-  and T2 make triangles only. Remesh refuses a Meshy T3 Preview task and UV unwrap its quad mesh
-  (*Texture, topology, formats and scale*). The cheap drafts are `--ai-model meshy-6-lite`.
+  `--ai-model meshy-t2.5`; for anything else, name `meshy-t3`, `meshy-t2.5`, `meshy-t2`
+  or the earlier `meshy-t3-preview` only when the user asks for that model. Meshy T3 makes quads
+  by default, which Meshy 7 keeps and Meshy N1 also paints. Add `--topology triangle` for a
+  face count in triangles. Meshy T2.5 and T2 make triangles only. Remesh refuses a Meshy T3
+  or T3 Preview task and UV unwrap its quad mesh (*Texture, topology, formats and scale*). The cheap drafts are `--ai-model meshy-6-lite`.
   Multi-image-to-3d has no smart topology. Text-to-3d still accepts `--model-type` for older
   scripts: leave it out.
 - **Texture.** `--texture-model meshy-7`, `meshy-n1` or `meshy-6-lite`; multi-image-to-3d takes
@@ -194,9 +193,10 @@ meshy image-to-3d create --image-url "PHOTO_PATH" --texture-model meshy-7 --enab
 
 For a draft use `--should-texture=false` and omit `--texture-model`, `--enable-pbr` and
 `--texture-resolution`. For controllable low-poly output use smart topology:
-`--ai-model meshy-smart-topology-latest` (Meshy T3 Preview today) takes 100–30,000 target
-triangles with `--topology triangle` (default 15,000), or 100–15,000 quads with its default quad
-topology (default 7,500). Named, `meshy-t3-preview` takes the same; `meshy-t2.5` takes 100–30,000
+`--ai-model meshy-smart-topology-latest` (Meshy T3 today) takes 100–50,000 target
+triangles with `--topology triangle` (default 15,000), or 100–25,000 quads with its default quad
+topology (default 7,500). Named, `meshy-t3` takes the same; the earlier
+`meshy-t3-preview` stops at 30,000 triangles or 15,000 quads; `meshy-t2.5` takes 100–30,000
 triangles (default 15,000) and `meshy-t2` 100–15,000 (default 4,000). Standard models need a
 later remesh for polygon control. `--geometry-resolution 2k|4k` adds a paid high-detail geometry
 pass on `meshy-7.5` (the default) or `meshy-7.1` only; never combine it with smart topology. A
@@ -210,7 +210,7 @@ meshy image-to-3d create --image-url "PHOTO_PATH" --ai-model meshy-smart-topolog
 
 Add `--should-texture=false` and drop `--texture-model` for an untextured low-poly mesh; keep
 `--topology triangle` only when the user wants triangles or gives a face count in triangles, or
-the mesh is for UV unwrap, which takes no Meshy T3 Preview quad mesh. Many
+the mesh is for UV unwrap, which takes no Meshy T3 or T3 Preview quad mesh. Many
 drafts at a low cost (`meshy-6-lite` with `meshy-6-lite`): it remeshes to 30,000 faces by default
 and textures at 2k; the API ignores `--image-enhancement` with it and refuses
 `--geometry-resolution`.
@@ -262,8 +262,8 @@ meshy resize create --input-task-id SOURCE_ID --resize-height 0.15 --origin-at b
 
 These are alternatives, not an automatic four-step chain. Each is the answer to exactly one
 follow-up: a polygon budget or an LOD level (remesh), a format (convert), a physical size
-(resize), a new look (retexture). Remesh refuses a Meshy T3 Preview task, which is what
-`meshy-smart-topology-latest` makes today, and a retexture that kept its quads, by
+(resize), a new look (retexture). Remesh refuses a Meshy T3 task (what
+`meshy-smart-topology-latest` makes today), a T3 Preview task, and a retexture that kept its quads, by
 `--input-task-id` (exit 4, no task). For such a model, remesh its saved GLB by `--model-url`, as
 a model from outside Meshy (a GLB stores triangles, so the quads are not kept), or offer a new
 create at the face count wanted; either is a paid task to offer with its cost. Retexture always
@@ -282,7 +282,7 @@ triangles. `--uv-mode` defaults to `auto`, which keeps the model's UVs when they
 RESOURCE create` lists every option.
 
 **UV unwrap:** outputs an untextured UV white model for external texturing; requires GLB and at
-most 40,000 faces, and takes no Meshy T3 Preview quad mesh (one made with `--topology triangle`
+most 40,000 faces, and takes no Meshy T3 or T3 Preview quad mesh (one made with `--topology triangle`
 works). The API does not report a face count, so count the GLB itself: download the
 source model (no credits, though the plan may count the download or refuse it, as
 [troubleshooting](troubleshooting.md) says), check it locally, then submit:
@@ -359,8 +359,8 @@ image-to-3d and text-to-3d take a smart topology model (`--ai-model meshy-smart-
 with `--target-polycount` (100–300,000) and `--topology triangle|quad` on the create instead
 (with `--texture-model meshy-n1`, a remeshed create takes `--topology triangle` only, not `quad`;
 `meshy-6-lite` remeshes by default). Keep a separate `remesh` for a model that already exists (a
-Meshy T3 Preview task by its GLB, above) or approved rework after measuring the result. On Meshy
-T3 Preview's default quads the target counts quads, two triangles each: for a budget in triangles
+Meshy T3 or T3 Preview task by its GLB, above) or approved rework after measuring the result. On Meshy
+T3's default quads the target counts quads, two triangles each: for a budget in triangles
 add `--topology triangle`. Aim a little under the limit: the count is a target, not a cap.
 
 **Texture.** The API's default is a 2k (2048 px) base color, which is what the web, AR, product

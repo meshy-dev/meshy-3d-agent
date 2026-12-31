@@ -335,7 +335,8 @@ Use Auto Split when the user wants the model printed in pieces: to fit the build
 parts in different colours, or to avoid supports. It takes a successful image-to-3d,
 multi-image-to-3d or text-to-3d task whose model was generated with Meshy 6
 or 7, including `meshy-6-lite`, or a retexture, remesh, convert or resize of one. It refuses Smart
-Topology models (`meshy-smart-topology-latest`, `meshy-t3`, `meshy-t2.5`, `meshy-t2`),
+Topology models (`meshy-smart-topology-latest`, `meshy-t3`, `meshy-t3-preview`, `meshy-t2.5`,
+`meshy-t2`),
 repair results, and any model from outside Meshy, even after a remesh, convert or resize; do not
 pay for one of those steps to get a model in. Split before any repair.
 

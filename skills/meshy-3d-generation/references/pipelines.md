@@ -101,11 +101,11 @@ How the CLI sets each one:
   print names `--ai-model meshy-7.1`, as the print workflow does. Smart topology is
   `--ai-model meshy-smart-topology-latest`, the default low-poly model (Meshy T3 today);
   its results can change when a newer model takes its place. A game character to rig takes
-  `--ai-model meshy-t2.5`; for anything else, name `meshy-t3`, `meshy-t2.5` or `meshy-t2`
-  only when the user asks for that model. Meshy T3 makes quads by default, which Meshy 7 keeps and
-  Meshy N1 also paints. Add `--topology triangle` for a face count in triangles. Meshy T2.5
-  and T2 make triangles only. Remesh refuses a Meshy T3 or T3 Preview task and UV unwrap its quad mesh
-  (*Texture, topology, formats and scale*). The cheap drafts are `--ai-model meshy-6-lite`.
+  `--ai-model meshy-t2.5`; for anything else, name `meshy-t3`, `meshy-t2.5`, `meshy-t2`
+  or the earlier `meshy-t3-preview` only when the user asks for that model. Meshy T3 makes quads
+  by default, which Meshy 7 keeps and Meshy N1 also paints. Add `--topology triangle` for a
+  face count in triangles. Meshy T2.5 and T2 make triangles only. Remesh refuses a Meshy T3
+  or T3 Preview task and UV unwrap its quad mesh (*Texture, topology, formats and scale*). The cheap drafts are `--ai-model meshy-6-lite`.
   Multi-image-to-3d has no smart topology. Text-to-3d still accepts `--model-type` for older
   scripts: leave it out.
 - **Texture.** `--texture-model meshy-7`, `meshy-n1` or `meshy-6-lite`; multi-image-to-3d takes
@@ -195,7 +195,8 @@ For a draft use `--should-texture=false` and omit `--texture-model`, `--enable-p
 `--texture-resolution`. For controllable low-poly output use smart topology:
 `--ai-model meshy-smart-topology-latest` (Meshy T3 today) takes 100–50,000 target
 triangles with `--topology triangle` (default 15,000), or 100–25,000 quads with its default quad
-topology (default 7,500). Named, `meshy-t3` takes the same; `meshy-t2.5` takes 100–30,000
+topology (default 7,500). Named, `meshy-t3` takes the same; the earlier
+`meshy-t3-preview` stops at 30,000 triangles or 15,000 quads; `meshy-t2.5` takes 100–30,000
 triangles (default 15,000) and `meshy-t2` 100–15,000 (default 4,000). Standard models need a
 later remesh for polygon control. `--geometry-resolution 2k|4k` adds a paid high-detail geometry
 pass on `meshy-7.5` (the default) or `meshy-7.1` only; never combine it with smart topology. A
